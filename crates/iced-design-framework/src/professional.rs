@@ -1,6 +1,6 @@
 //! Professional desktop preset. The JSON files are the single source of truth.
 use crate::runtime_design::{self, Tokens};
-use iced::{widget::{button, container, text_input}, Border, Color, Font, Shadow};
+use iced::{widget::{button as iced_button, container, text_input}, Border, Color, Font, Shadow};
 use serde::Deserialize;
 use std::sync::OnceLock;
 
@@ -81,7 +81,7 @@ pub fn panel(emphasized: bool) -> container::Style {
     }
 }
 
-pub fn button(primary: bool, destructive: bool, status: button::Status) -> button::Style {
+pub fn button(primary: bool, destructive: bool, status: iced_button::Status) -> iced_button::Style {
     let t = tokens();
     let u = ui();
     let ink = runtime_design::rgb(t.ink);
@@ -95,21 +95,21 @@ pub fn button(primary: bool, destructive: bool, status: button::Status) -> butto
         (runtime_design::rgb(t.surface), ink, runtime_design::rgb(t.border))
     };
     match status {
-        button::Status::Disabled => {
+        iced_button::Status::Disabled => {
             bg = color(&u.disabled_surface); fg = color(&u.disabled_text); line = color(&u.divider);
         }
-        button::Status::Hovered | button::Status::Pressed => {
+        iced_button::Status::Hovered | iced_button::Status::Pressed => {
             if destructive {
                 bg = color(&u.danger_hover); fg = Color::WHITE; line = bg;
             } else if primary {
-                bg = color(if matches!(status, button::Status::Pressed) { &u.primary_pressed } else { &u.primary_hover }); line = bg;
+                bg = color(if matches!(status, iced_button::Status::Pressed) { &u.primary_pressed } else { &u.primary_hover }); line = bg;
             } else {
                 bg = color(&u.secondary_hover); line = accent;
             }
         }
         _ => {}
     }
-    button::Style { background: Some(bg.into()), text_color: fg,
+    iced_button::Style { background: Some(bg.into()), text_color: fg,
         border: stroke(line, t.border_width as f32, t.button_radius), shadow: Shadow::default() }
 }
 

@@ -1,0 +1,4 @@
+thread = luồng
+process = tiến trình
+memory = bộ nhớ
+system call = lời gọi hệ thống

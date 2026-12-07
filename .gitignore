@@ -1,2 +1,17 @@
-/target/
+
+# Local data and logs
+/work/
 /logs/
+/target/
+.env
+
+/desktop-settings.json
+/desktop-settings.*.tmp
+
+/appearance.json
+
+/appearance.json.tmp
+/theme-registry.json
+/theme-registry.json.tmp
+/engine-settings.json
+/dashboard-layout.json

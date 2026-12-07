@@ -1,20 +1,77 @@
-# AI Book Translator v0.6.0 — Rust Iced Design Framework / Multi-Provider AI
+# AI Book Translator v0.6.2 — Book Library & PDF Covers
 
-Rust + Iced (RawBlock, ShopVibe, Flip7, Verdana Health), Axum, SQLite, lopdf. Dịch sách Anh–Việt bằng ChatGPT Workspace qua MCP hoặc trực tiếp bằng Ollama, OpenAI, Gemini và Claude. Không cần Python. MCP và Ollama không cần OpenAI API key; các chế độ API cloud cần key riêng. MCP cung cấp nội dung và lưu bản dịch; ChatGPT thực hiện dịch. Tự tiếp tục qua nhiều phiên cần Workspace Agent có lịch chạy và quyền gọi công cụ phù hợp.
+Rust + Iced (Translator Professional, RawBlock, ShopVibe, Flip7, Verdana Health), Axum, SQLite, lopdf. Dịch sách Anh–Việt bằng ChatGPT Workspace qua MCP hoặc trực tiếp bằng Ollama, OpenAI, Gemini và Claude. Không cần Python. MCP và Ollama không cần OpenAI API key; các chế độ API cloud cần key riêng. MCP cung cấp nội dung và lưu bản dịch; ChatGPT thực hiện dịch. Tự tiếp tục qua nhiều phiên cần Workspace Agent có lịch chạy và quyền gọi công cụ phù hợp.
 
 > **Trạng thái:** bản mã nguồn thử nghiệm. Chưa biên dịch hoặc chạy Rust trong môi trường đóng gói; chưa kiểm chứng kết nối OAuth/ChatGPT thực tế. Ngrok/cloudflared là executable bên ngoài được Rust điều khiển, không phải SDK tunnel nhúng. OAuth cần Authorization Server tương thích do bạn cung cấp. Không công khai sách thật khi chưa kiểm thử xác thực.
 
-## 0. Rust Iced Design Framework (v0.6.0)
+## Mới trong v0.6.2 — Thư viện nhiều sách
 
-Framework được tách thành crate `crates/iced-design-framework`, chứa design tokens, registry, widget helpers, layout schema và preset. Có thể dùng crate này từ ứng dụng Iced 0.13 khác. Ví dụ widget `components::action`, `components::panel`, `components::input`. Trong trang GIAO DIỆN, theme tùy chỉnh có thanh chỉnh bán kính card và spacing; nút REVERSE DASHBOARD / RESET LAYOUT đổi thứ tự các panel. Muốn đặt thứ tự bất kỳ, sao chép `designs/dashboard-layout.example.json` thành `dashboard-layout.json` ở thư mục gốc, sửa thứ tự bốn mục và khởi động lại. Không phải trình thiết kế kéo thả tổng quát.
+### Bắt đầu nhanh (Windows, VS Code)
+
+1. Giải nén bản mới vào thư mục riêng. Sao lưu và chép `work/` cũ sang thư mục mới hoặc chọn đúng thư mục checkpoint cũ. Không xóa `state.sqlite`, `config.json`, `source.pdf` hoặc `font.ttf`.
+2. Chạy `cargo check --workspace`, `cargo build --workspace`, `cargo test --workspace`, sau đó `cargo run -p translator-desktop`. Nếu cấu hình cũ trỏ đến executable của phiên bản cũ, đổi **Rust backend executable** trong thư viện hoặc dùng cấu hình mới.
+3. Mở **Thư viện sách** (Alt+2), kiểm tra Font xuất PDF trong cấu hình nâng cao. Bấm **+ Thêm nhiều PDF**, chọn các sách bằng Ctrl/Shift và nhấn Open. Các sách được đăng ký tuần tự, ở background thread. Kết quả thêm mới, trùng nội dung và lỗi đăng ký được hiển thị riêng.
+4. Các sách đã đăng ký hiện dưới dạng lưới bìa, tự xuống hàng theo chiều rộng cửa sổ, tối đa 12 thẻ mỗi trang. Chọn các thẻ cần xử lý. Tìm theo tên, lọc sách chưa có PDF, đã xuất PDF hoặc lỗi checkpoint. Chọn tất cả theo lọc chọn **mọi trang** phù hợp; Bỏ chọn tất cả xóa cả lựa chọn ngoài trang đang xem.
+5. Chọn **Xem checkpoint** để đưa cuốn sách đó lên Tổng quan; **Mở gốc** hoặc **Mở dịch** để mở bằng trình đọc PDF của hệ điều hành. Mở bản dịch chỉ khả dụng khi `book_vi.pdf` tồn tại.
+
+### Hiển thị bìa thật của PDF — PDFium
+
+Rust gọi `pdfium-render` (0.8.35) để render trang đầu của `source.pdf`, kể cả trang có hình minh họa và chữ. Không dùng hình bìa trực tuyến, không dùng AI, không có mã Python. Thư viện này cần một binary PDFium native tương thích ở runtime; không cần để build mã nguồn.
+
+Windows 64-bit:
+
+- Tải từ [PDFium binaries, API build 7350](https://github.com/bblanchon/pdfium-binaries/releases/tag/chromium%2F7350), chọn `pdfium-win-x64.tgz`. Giải nén bằng 7-Zip hoặc `tar -xf pdfium-win-x64.tgz`.
+- Sao chép `bin/pdfium.dll` vào thư mục `native/` tại gốc project. Hoặc đặt `BOOK_PDFIUM_LIBRARY` bằng đường dẫn tuyệt đối đến DLL đáng tin cậy.
+- Mở lại GUI, vào Thư viện sách; nếu trước đó báo thiếu renderer, bấm **Thử lại bìa**. Nếu đã tạo cache nhưng cần tạo lại, đóng GUI và chỉ xóa `cover-v1.png` của sách đó.
+
+Linux: tải bản tương thích với kiến trúc máy, đặt `lib/libpdfium.so` thành `native/libpdfium.so`. macOS: đặt `libpdfium.dylib` vào `native/`. Có thể dùng biến môi trường `BOOK_PDFIUM_LIBRARY` với đường dẫn tuyệt đối cho cả ba hệ điều hành. Chỉ cài native library từ nguồn tin cậy, dùng bản được duy trì tương thích và chỉ mở PDF đáng tin cậy. ZIP là mã nguồn, không kèm DLL. Nếu thiếu native library hoặc PDF không render được, ứng dụng hiện placeholder và lỗi rõ ràng; thư viện, SQLite và dịch vẫn dùng được.
+
+Bìa được tạo ở background, tối đa ba sách mỗi lượt, với kích thước render giới hạn 360 x 520 pixel; chỉ tạo bìa của trang thư viện hiện đang xem. Ảnh lưu ở `work/<book_key>/cover-v1.png`. Hệ thống không thay thế hoặc sửa PDF gốc.
+
+### Dịch nhiều sách và tiến độ
+
+- Mỗi thẻ có số khối đã lưu, tổng số khối, số còn lại và phần trăm. Dữ liệu được đọc read-only từ SQLite ở background mỗi chu kỳ khoảng 3 giây (có thể lâu hơn khi DB bận); không phải số trang. Trạng thái phân biệt chưa dịch, đã lưu một phần, trong hàng đợi, worker đang chạy, chờ xuất PDF, PDF sẵn sàng, lỗi. MCP chỉ cung cấp tiến độ đã lưu, không có telemetry xác nhận Agent đang dịch.
+- Với Ollama, OpenAI, Gemini hoặc Claude: chọn provider/model ở Cấu hình AI, chọn các thẻ rồi bấm **Dịch các sách đã chọn**. Dừng MCP trước. Worker dịch tuần tự theo thứ tự thư viện, mỗi cuốn giữ checkpoint riêng; bỏ qua sách đã xuất PDF hoặc checkpoint lỗi. Giới hạn khối áp dụng cho từng sách; để trống nếu muốn dịch hết. Hàng đợi dừng khi có lỗi; bấm dừng sẽ hủy hàng đợi và tiến trình hiện tại. Bản dịch đã commit được giữ. Danh sách hàng đợi chỉ lưu trong RAM, khi mở lại ứng dụng chọn sách và chạy tiếp. Không chạy thêm worker từ terminal/MCP trên cùng checkpoint: chưa có khóa liên tiến trình.
+- Với ChatGPT Workspace: chọn sách, bấm **Sao chép danh sách cho Agent** và dán vào Agent đã kết nối MCP. Lựa chọn không tự giới hạn quyền của MCP, không tự kích hoạt ChatGPT. Lịch chạy vẫn tùy quyền Workspace.
+- Sách đã tồn tại được phát hiện theo SHA-256 (`book_id`), giữ nguyên checkpoint. Sách mới có `source_name` trong config và key riêng dựa trên tên + hash. Sách cũ không có metadata này hiển thị theo key cũ. Nếu file không có lớp văn bản, PDF mã hóa hoặc parser/font lỗi, đăng ký thất bại và hiển thị thông báo; chưa có OCR, không tự bỏ qua trang scan. Mỗi checkpoint hợp lệ nằm trực tiếp dưới thư mục cha của `work` đang chọn.
+
+Cấu trúc ví dụ:
+
+```text
+work/
+  rust-atomics-<hash>/
+    config.json
+    source.pdf
+    state.sqlite
+    font.ttf
+    cover-v1.png       # cache, có thể tạo lại
+    book_vi.pdf        # chỉ khi hoàn tất
+  reinforcement-learning-<hash>/
+    ...
+```
+
+Lệnh mới trong Command Bar: `pick pdfs`, `select all books`, `clear books`, `select book <key>`, `unselect book <key>`, `start selected`, `copy selected`, `retry covers`. Để truy cập bằng bàn phím, dùng Ctrl+K rồi nhập lệnh. Các chức năng của v0.6.1 được giữ lại. Kiểm thử mới: `cargo test -p translator-desktop catalog::tests`. Các test Rust đã được viết nhưng chưa chạy trong môi trường đóng gói do không có Cargo/PDFium native.
+
+## Giao diện Professional (v0.6.2)
+
+- Sidebar 6 màn hình: Tổng quan, Thư viện sách, Cấu hình AI, Kết nối MCP, Giao diện, Trợ giúp. Thiết kế dựa trên quy trình công khai UI/UX Pro Max; CLI upstream không chạy được trong môi trường đóng gói.
+- `DESIGN.md`: đặc tả UI/UX và ma trận WCAG 2.2 AA áp dụng cho desktop; `design-tokens.json`: token schema v1 tương thích runtime; `designs/desktop-ui-tokens.json`: token chuyên biệt cho UI native. Xem `designs/CONTRAST-REPORT.md` để biết kết quả tính tương phản; `designs/preview.html` là bản xem trước tĩnh có số liệu minh họa.
+- Mặc định dùng Translator Professional nếu chưa có `appearance.json`. Nếu nâng cấp và muốn dùng giao diện mới, chọn Giao diện → Translator Professional, hoặc nhập `theme Translator Professional` trong ô lệnh. Theme cũ vẫn còn.
+- Alt+1…6 chuyển màn hình, F1 trợ giúp, F5 làm mới, Tab/Shift+Tab chuyển trường có thể focus, Ctrl+K đưa focus vào ô lệnh. Nhập `help` rồi Enter để xem lệnh. Không nhập API key hoặc token vào ô lệnh; không thực thi lệnh shell.
+- Model/URL/giới hạn khối và key được hiển thị theo AI provider. API key chỉ đọc từ biến môi trường. Mở MCP/Tunnel chỉ khi cần Workspace. Định dạng SQLite và pipeline dịch được giữ nguyên. v0.6.2 bổ sung source_name tùy chọn trong config.json cho sách mới.
+- Đã kiểm tra schema và các cặp màu token. Chưa kiểm thử UI native/AT, focus, scale 200% hoặc biên dịch; không tuyên bố đạt toàn bộ WCAG AA. Xem checklist trong DESIGN.md.
+
+## 0. Rust Iced Design Framework (v0.6.2)
+
+Framework được tách thành crate `crates/iced-design-framework`, chứa design tokens, registry, widget helpers, layout schema và preset. Có thể dùng crate này từ ứng dụng Iced 0.13 khác. Ví dụ widget `components::action`, `components::panel`, `components::input`. Trong trang Giao diện, theme tùy chỉnh có thanh chỉnh bán kính card và spacing; nút Đảo thứ tự / Khôi phục mặc định đổi thứ tự các panel. Muốn đặt thứ tự bất kỳ, sao chép `designs/dashboard-layout.example.json` thành `dashboard-layout.json` ở thư mục gốc, sửa thứ tự bốn mục và khởi động lại. Không phải trình thiết kế kéo thả tổng quát.
 
 ## 0A. Chạy AI trực tiếp (không cần MCP)
 
 1. Build `cargo build --workspace`, mở `cargo run -p translator-desktop`.
-2. Đăng ký sách trong CẤU HÌNH hoặc mở checkpoint cũ. Dừng MCP và tunnel trước khi chạy direct translation.
-3. Mở AI ENGINE, chọn Ollama / OpenAI / Gemini / Claude, nhập model ID thực tế có quyền truy cập. Với Ollama nhập base URL, mặc định `http://127.0.0.1:11434`. Chọn model đã tải bằng `ollama list`.
+2. Đăng ký sách trong Thư viện sách hoặc mở checkpoint cũ. Dừng MCP và tunnel trước khi chạy direct translation.
+3. Mở Cấu hình AI, chọn Ollama / OpenAI / Gemini / Claude, nhập model ID thực tế có quyền truy cập. Với Ollama nhập base URL, mặc định `http://127.0.0.1:11434`. Chọn model đã tải bằng `ollama list`.
 4. Với API cloud, đặt biến môi trường trước khi mở GUI. Không nhập key vào model hay URL. Git Bash: `read -rs -p 'API key: ' OPENAI_API_KEY; export OPENAI_API_KEY` (thay tên biến theo bảng). PowerShell: `$env:OPENAI_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'API key' -AsSecureString)).Password`.
-5. Giới hạn khối mặc định 5; để trống để chạy hết sách. Bấm START TRANSLATION; STOP dừng tiến trình, bản dịch đã commit vẫn giữ nguyên. Bấm START lại để tiếp tục. SAVE lưu provider, model, URL và giới hạn; không lưu key. Theo dõi `logs/translation.log`. Khi không còn khối, backend tự xuất `book_vi.pdf`.
+5. Giới hạn khối mặc định 5; để trống để chạy hết sách. Bấm Bắt đầu dịch; Dừng dịch dừng tiến trình, bản dịch đã commit vẫn giữ nguyên. Bấm Bắt đầu dịch lại để tiếp tục. Lưu cấu hình AI lưu provider, model, URL và giới hạn; không lưu key. Theo dõi `logs/translation.log`. Khi không còn khối, backend tự xuất `book_vi.pdf`.
 
 | Provider | Biến môi trường | Model ID |
 |---|---|---|
@@ -37,10 +94,10 @@ Tài liệu API: https://platform.openai.com/docs/api-reference/chat ; https://a
 ### Sử dụng ngay
 
 1. Mở GUI bằng `cargo run -p translator-desktop` sau khi build toàn bộ workspace.
-2. Chọn **GIAO DIỆN** trên thanh điều hướng.
-3. Nhấn **IMPORT THEME**, mở `designs/runtime-example.json` hoặc `designs/runtime-example.md`.
+2. Chọn **Giao diện** trên thanh điều hướng.
+3. Nhấn **Import theme**, mở `designs/runtime-example.json` hoặc `designs/runtime-example.md`.
 4. Theme Midnight Blue sẽ được kiểm tra, lưu vào registry và áp dụng ngay nếu hợp lệ. Hai file mẫu có cùng tên; chỉ import một trong hai, hoặc đổi trường `name` trước khi import bản còn lại.
-5. Chuyển qua lại bằng danh sách theme trên thanh điều hướng. **EXPORT JSON** xuất theme tùy chỉnh đang chọn; **XÓA THEME ĐANG CHỌN** xóa theme tùy chỉnh khỏi registry và quay về RawBlock. Bốn preset không thể xóa.
+5. Chuyển qua lại bằng danh sách theme trong trang Giao diện. **Xuất JSON** xuất theme tùy chỉnh đang chọn; **Xóa theme** xóa theme tùy chỉnh khỏi registry và quay về Translator Professional. Năm preset không thể xóa.
 
 Không cần restart, build lại, API hoặc gọi MCP để đổi theme. Các tác vụ dịch, tunnel, OAuth và SQLite tiếp tục dùng Application State hiện tại. Preview trong trang Giao diện dùng dữ liệu mẫu, không phản ánh trạng thái MCP thật.
 
@@ -61,7 +118,7 @@ Theme thực thi dùng JSON schema version 1. Xem `designs/runtime-example.json`
 | shadow | true hoặc false |
 | headline_font, body_font, mono_font | system, archivo_black, work_sans, space_mono, poppins, nunito, plus_jakarta_sans, dm_sans, fira_code, monospace |
 
-Validator từ chối thuộc tính lạ, dữ liệu sai kiểu, màu sai định dạng, token ngoài giới hạn, tên trùng và độ tương phản dưới 4.5:1 của chữ trên nền/surface/input và chữ trên nút chính. Giới hạn file 128 KiB, tối đa 32 theme tùy chỉnh. Không tải font hay tài nguyên từ Internet. Font cần cài trên máy. Một số widget (dropdown/checkbox) dùng palette Iced mặc định. Chưa có trình chỉnh sửa token trực quan; sửa file JSON rồi import với tên mới. Không tái tạo layout độc lập, animation hoặc CSS phức tạp từ tài liệu thiết kế.
+Validator từ chối thuộc tính lạ, dữ liệu sai kiểu, màu sai định dạng, token ngoài giới hạn, tên trùng và độ tương phản dưới 4.5:1 của chữ trên nền/surface/input và chữ trên nút chính. Giới hạn file 128 KiB, tối đa 32 theme tùy chỉnh. Không tải font hay tài nguyên từ Internet. Font cần cài trên máy. Một số widget (menu/slider) dùng palette Iced mặc định. Có trình chỉnh radius và gap cơ bản cho custom theme; với token khác, sửa file JSON rồi import với tên mới. Không tái tạo layout độc lập, animation hoặc CSS phức tạp từ tài liệu thiết kế.
 
 ### Lưu cấu hình và phục hồi
 
@@ -74,15 +131,16 @@ Nếu muốn reset giao diện, đóng ứng dụng và đổi tên `appearance.
 ### Kiểm thử
 
 ```bash
-cargo test -p translator-desktop runtime_design::tests
-cargo test -p translator-desktop design::tests
+cargo test -p iced-design-framework runtime_design::tests
+cargo test -p iced-design-framework design::tests
+cargo test -p iced-design-framework professional::tests
 ```
 
 Test thủ công: import file mẫu, chuyển preset khi MCP đang chạy, kiểm tra PID/URL/checkpoint giữ nguyên, đóng và mở lại GUI, thử import màu sai/tên trùng, export rồi import lại với tên khác. Các test Rust đã viết nhưng chưa chạy trong môi trường đóng gói do không có Cargo.
 
-## 1. Nâng cấp từ v0.5.5, v0.5.4 hoặc v0.5.3
+## 1. Nâng cấp từ v0.6.0 hoặc phiên bản cũ
 
-Dừng Agent, MCP và tunnel cũ. Sao lưu `work/` (đặc biệt `state.sqlite`, `config.json`, `source.pdf`, `font.ttf`), sau đó giải nén ZIP mới và chép đè các file mã nguồn. Không xóa `work/`. Định dạng checkpoint không thay đổi; chưa chạy kiểm thử migration thực tế. Nếu giải nén vào thư mục khác, chép thư mục `work/` hoặc chọn lại đường dẫn trong GUI. Cấu hình lưu trong `desktop-settings.json`; nếu di chuyển project, kiểm tra lại các đường dẫn tuyệt đối.
+Dừng Agent, MCP và tunnel cũ. Sao lưu `work/` (đặc biệt `state.sqlite`, `config.json`, `source.pdf`, `font.ttf`), sau đó giải nén ZIP mới và chép đè các file mã nguồn. Không xóa `work/`. Định dạng checkpoint và các module backend không thay đổi; chưa chạy kiểm thử migration thực tế. Nếu giải nén vào thư mục khác, chép thư mục `work/` hoặc chọn lại đường dẫn trong GUI. Cấu hình lưu trong `desktop-settings.json`; nếu di chuyển project, kiểm tra lại các đường dẫn tuyệt đối.
 
 ```bash
 cargo check --workspace
@@ -140,7 +198,7 @@ curl -i http://127.0.0.1:8765/mcp \
 
 Health có `status: ok`, `oauth: false`. Hai POST trả JSON-RPC hợp lệ. GET /mcp trả 405 (server dùng Streamable HTTP stateless, không cần SSE GET). Khi bật OAuth, unauthenticated POST/GET /mcp trả 401, hoặc 503 nếu đang chờ public URL. Dừng CLI bằng Ctrl+C trước khi khởi động cùng port trong GUI. Không đưa chế độ local qua tunnel; GUI từ chối mở tunnel nếu chưa xác minh OAuth.
 
-## 4. Cấu hình OAuth (bắt buộc trước khi START TUNNEL)
+## 4. Cấu hình OAuth (bắt buộc trước khi Khởi động tunnel)
 
 Cloudflare / ngrok chỉ vận chuyển HTTPS, không thay thế OAuth. Backend là OAuth **Resource Server**, không phải Authorization Server. Bạn cần IdP/Authorization Server HTTPS tương thích với yêu cầu MCP của ChatGPT: Authorization Code + PKCE S256, OAuth discovery, CIMD/DCR hoặc client đã đăng ký, resource indicator được đưa vào `aud`, token introspection RFC 7662, scope `books:translate`. Đăng ký chính xác redirect URI hiển thị trong trang quản lý MCP của ChatGPT. Nhà cung cấp phải trả đủ `active`, `iss`, `sub`, `aud`, `exp`, `scope` qua introspection; nếu có `nbf` thì phải hợp lệ. Một số IdP không cung cấp các claim hoặc hỗ trợ resource indicator mặc định; phải cấu hình hoặc chọn IdP khác. Không dùng OAuth đăng nhập ngrok thay cho OAuth MCP.
 
@@ -167,9 +225,9 @@ Không commit secret. GUI chỉ lưu cấu hình không bí mật, không lưu t
 2. Chạy lệnh do ngrok cung cấp (`ngrok config add-authtoken YOUR_AUTHTOKEN`) trên máy của bạn. Đây không phải OpenAI API Key. Agent lưu token trong cấu hình riêng của ngrok; ứng dụng không lưu token đó. Có thể dùng `NGROK_AUTHTOKEN` nếu agent hỗ trợ.
 3. Kiểm tra `ngrok config check`, bảo đảm web interface chỉ bind `127.0.0.1:4040` mặc định. Dừng agent ngrok khác đang chiếm port 4040.
 4. Cấu hình OAuth như mục 4, chạy `cargo run -p translator-desktop`.
-5. Trong TỔNG QUAN, chọn `NGROK` ở Tunnel Manager. Để Public HTTPS URL trống để tự khám phá, hoặc nhập URL dev domain đã biết. Nhấn LƯU CẤU HÌNH, KHỞI ĐỘNG MCP. Sau khi local OAuth challenge/pending được xác nhận, nhấn START TUNNEL.
+5. Trong Kết nối MCP, chọn Ngrok ở Tunnel Manager. Để Public HTTPS URL trống để tự khám phá, hoặc nhập URL dev domain đã biết. Nhấn Lưu cấu hình, Khởi động MCP. Sau khi local OAuth challenge/pending được xác nhận, nhấn Khởi động tunnel.
 6. Rust tự chạy ngrok, lấy URL từ `http://127.0.0.1:4040/api/endpoints` (fallback `/api/tunnels`), kiểm tra upstream đúng port. Với URL tự khám phá, gắn URL vào OAuth audience trong backend; URL được lưu vào settings. Cấu hình audience tương ứng trong IdP.
-7. Chờ `PUBLIC HTTPS VERIFIED`, nhấn COPY HTTPS, dùng URL đó trong ChatGPT. Trạng thái này chỉ chứng minh health, OAuth challenge và metadata; chưa kiểm chứng access token thật hoặc ChatGPT gọi tool thành công.
+7. Chờ `HTTPS đã xác minh`, nhấn Sao chép HTTPS, dùng URL đó trong ChatGPT. Trạng thái này chỉ chứng minh health, OAuth challenge và metadata; chưa kiểm chứng access token thật hoặc ChatGPT gọi tool thành công.
 
 Không cần tự mở terminal chạy `ngrok http 8765` khi dùng GUI. Bản Rust quản lý tiến trình ngrok CLI, chạy với `--inspect=false` để giảm lưu nội dung request, và chỉ copy URL công khai sau khi probe thành công. Nếu Ngrok đã có public URL cố định thì ứng dụng dùng `--url` để tái kết nối cùng địa chỉ. Ngrok Free có hạn mức dịch vụ riêng; kiểm tra dashboard ngrok.
 
@@ -185,20 +243,20 @@ printf '\n'
 export TUNNEL_TOKEN
 ```
 
-Cấu hình OAuth và nhập `https://mcp-books.example.com/mcp` vào GUI. Chọn CLOUDFLARE NAMED, khởi động MCP rồi START TUNNEL. Rust chạy `cloudflared tunnel run` với token từ biến môi trường, kiểm tra URL đã nhập. Không tự mua domain, tạo DNS hoặc Named Tunnel mới. Nếu đã cài dịch vụ cloudflared Windows, dừng connector cũ hoặc quản lý riêng để tránh chạy trùng.
+Cấu hình OAuth và nhập `https://mcp-books.example.com/mcp` vào GUI. Chọn CLOUDFLARE NAMED, khởi động MCP rồi Khởi động tunnel. Rust chạy `cloudflared tunnel run` với token từ biến môi trường, kiểm tra URL đã nhập. Không tự mua domain, tạo DNS hoặc Named Tunnel mới. Nếu đã cài dịch vụ cloudflared Windows, dừng connector cũ hoặc quản lý riêng để tránh chạy trùng.
 
 ## 7. Cloudflare Quick Tunnel — chỉ thử nghiệm
 
-Không cần domain/token. Cài cloudflared, cấu hình OAuth mục 4, chọn `CLOUDFLARE QUICK (TEST)` trước khi START MCP. Public URL do cloudflared cấp, Rust đọc log và tự gắn audience. Sau khi phát hiện URL, cần cấu hình lại IdP cho URL đó. Quick Tunnel không hỗ trợ SSE, URL thay đổi khi tạo mới và không đảm bảo uptime. Không khuyến nghị cho sách riêng tư hoặc tác vụ dài. Dùng sách mẫu và kiểm thử xác thực trước.
+Không cần domain/token. Cài cloudflared, cấu hình OAuth mục 4, chọn `CLOUDFLARE QUICK (TEST)` trước khi Khởi động MCP. Public URL do cloudflared cấp, Rust đọc log và tự gắn audience. Sau khi phát hiện URL, cần cấu hình lại IdP cho URL đó. Quick Tunnel không hỗ trợ SSE, URL thay đổi khi tạo mới và không đảm bảo uptime. Không khuyến nghị cho sách riêng tư hoặc tác vụ dài. Dùng sách mẫu và kiểm thử xác thực trước.
 
 Nếu log báo `quick tunnel provisioning failed with status 429: [10000] Tunnelstore request failed`, GUI phát hiện rate limit và có thể retry trước khi cấp URL. Sau khi URL đã gắn với OAuth, nếu tunnel lỗi/dừng, ứng dụng không tự thay URL: dừng MCP, chạy lại và cập nhật audience/Plugin. Nếu lỗi 429 kéo dài, chuyển sang Ngrok (mục 8). Không cần đăng ký domain để thử Ngrok hoặc Quick Tunnel.
 
 ## 8. Retry, chuyển provider và lưu cấu hình
 
-- `Tự retry có giới hạn`: phát hiện HTTP 429 trong log tunnel, API ngrok và probe HTTPS; cũng xử lý tiến trình thoát / timeout xác minh 60 giây. Exponential backoff: 5, 10, 20, 40, 80 giây cho tối đa 5 lần retry trong một chuỗi lỗi. GUI kiểm tra lịch retry theo tick 3 giây, nên thời gian thực tế có thể dài hơn. Dừng retry bằng STOP TUNNEL hoặc bỏ chọn checkbox. Sau probe thành công, bộ đếm reset. Bản này chưa đọc Retry-After của dịch vụ.
-- Không tự chuyển provider. Nhấn STOP TUNNEL, DỪNG MCP, chọn provider mới, kiểm tra Public URL/OAuth audience và LƯU CẤU HÌNH, khởi động lại MCP/tunnel. Việc chuyển provider có thể cần cấu hình lại IdP và MCP Plugin. Không mất dữ liệu sách.
-- `desktop-settings.json`: lưu provider, URL Ngrok/Named, port, thư mục checkpoint, font, đường dẫn backend, tùy chọn retry. URL Quick không lưu vì tạm thời. Không lưu token/secret. Nút LƯU CẤU HÌNH lưu thay đổi; tự lưu khi khám phá URL. Nếu file lỗi, GUI dùng mặc định và thông báo.
-- `TEST LOCAL + PUBLIC`: probe local `/health` + MCP initialize/challenge, public health + challenge + metadata (khi tunnel do GUI quản lý đang chạy). Không dùng access token thật trong diagnostics. Probe định kỳ khoảng 12 giây, không chạy chồng trong cùng thế hệ kết nối. Nếu mất xác nhận OAuth local, dừng tunnel.
+- `Tự retry có giới hạn`: phát hiện HTTP 429 trong log tunnel, API ngrok và probe HTTPS; cũng xử lý tiến trình thoát / timeout xác minh 60 giây. Exponential backoff: 5, 10, 20, 40, 80 giây cho tối đa 5 lần retry trong một chuỗi lỗi. GUI kiểm tra lịch retry theo tick 3 giây, nên thời gian thực tế có thể dài hơn. Dừng retry bằng Dừng tunnel hoặc nhấn Tắt retry. Sau probe thành công, bộ đếm reset. Bản này chưa đọc Retry-After của dịch vụ.
+- Không tự chuyển provider. Nhấn Dừng tunnel, Dừng MCP, chọn provider mới, kiểm tra Public URL/OAuth audience và Lưu cấu hình, khởi động lại MCP/tunnel. Việc chuyển provider có thể cần cấu hình lại IdP và MCP Plugin. Không mất dữ liệu sách.
+- `desktop-settings.json`: lưu provider, URL Ngrok/Named, port, thư mục checkpoint, font, đường dẫn backend, tùy chọn retry. URL Quick không lưu vì tạm thời. Không lưu token/secret. Nút Lưu cấu hình lưu thay đổi; tự lưu khi khám phá URL. Nếu file lỗi, GUI dùng mặc định và thông báo.
+- `Test local + public`: probe local `/health` + MCP initialize/challenge, public health + challenge + metadata (khi tunnel do GUI quản lý đang chạy). Không dùng access token thật trong diagnostics. Probe định kỳ khoảng 12 giây, không chạy chồng trong cùng thế hệ kết nối. Nếu mất xác nhận OAuth local, dừng tunnel.
 - Nhật ký `logs/mcp.log`, `logs/tunnel.log`. Không gửi toàn bộ log nếu chứa dữ liệu nhạy cảm. Nếu GUI thoát bình thường, các tiến trình con được dừng. Nếu máy/GUI bị kill đột ngột, kiểm tra và dừng tiến trình ngrok/cloudflared/backend còn sót trước khi mở lại.
 
 ## 9. Kết nối ChatGPT
@@ -209,7 +267,7 @@ Chỉ dùng Public URL đã xác minh. ChatGPT Workspace > Plugins > Add custom 
 |---|---|
 | Name | AI Book Translator |
 | Connection | Server URL |
-| Server URL | URL HTTPS từ COPY HTTPS, kết thúc `/mcp` |
+| Server URL | URL HTTPS từ Sao chép HTTPS, kết thúc `/mcp` |
 | Authentication | OAuth |
 | Icon | Mặc định nếu được phép |
 
@@ -231,7 +289,7 @@ Kỳ vọng: 200 health với `oauth:true, oauth_pending:false`; metadata 200 v�
 
 ## 10. Đăng ký nhiều sách, dịch và xuất PDF
 
-Trong CẤU HÌNH: chọn PDF nguồn, đường dẫn checkpoint mới chưa tồn tại, font TTF, backend executable. Nhấn ĐĂNG KÝ SÁCH. Không tạo thư mục cuối bằng tay. Các checkpoint cùng thư mục cha, ví dụ `work/rust-book`, `work/linux-book` — server `--work work/book serve` dùng thư viện `work/`. Chọn sách trong TỔNG QUAN để đọc tiến trình. KHÔI PHỤC dùng checkpoint hiện hữu. XUẤT PDF khi toàn bộ khối đã lưu. Không xóa `work/`.
+Trong Thư viện sách: chọn PDF nguồn, đường dẫn checkpoint mới chưa tồn tại, font TTF, backend executable. Nhấn ĐĂNG KÝ SÁCH. Không tạo thư mục cuối bằng tay. Các checkpoint cùng thư mục cha, ví dụ `work/rust-book`, `work/linux-book` — server `--work work/book serve` dùng thư viện `work/`. Chọn sách trong TỔNG QUAN để đọc tiến trình. KHÔI PHỤC dùng checkpoint hiện hữu. XUẤT PDF khi toàn bộ khối đã lưu. Không xóa `work/`.
 
 ```bash
 cargo run -p ai-book-translator -- --work work/rust-book init --input book.pdf --font 'C:/Windows/Fonts/arial.ttf' --glossary glossary.example.txt
@@ -253,11 +311,11 @@ Chỉ xuất `work/<book_key>/book_vi.pdf` khi mọi chunk đã lưu. PDF giữ 
 | `ngrok` not found | Cài agent, mở lại VS Code, kiểm tra PATH. |
 | `4040 đang sử dụng` | Dừng agent cũ hoặc khôi phục cấu hình web_addr mặc định, chỉ loopback. |
 | `401` khi không token | Bình thường trong OAuth mode; kiểm tra challenge/metadata. Nếu token thật vẫn 401: kiểm tra issuer, subject, audience, scope, exp và introspection. |
-| `503` khi OAuth pending | Tunnel chưa cấp URL hoặc file binding chưa có URL hợp lệ. START TUNNEL hoặc kiểm tra log. |
+| `503` khi OAuth pending | Tunnel chưa cấp URL hoặc file binding chưa có URL hợp lệ. Khởi động tunnel hoặc kiểm tra log. |
 | `403` | Local mode bị proxy, Origin không hợp lệ hoặc chính sách mạng. Không bỏ kiểm tra auth. |
 | `502` / Cloudflare 1033 | Tunnel hoặc MCP chưa hoạt động; kiểm tra port, token, route và hostname. |
 | `Plugin settings rejected` | Dùng HTTPS /mcp, kiểm tra 200 health, metadata, 401 challenge, OAuth client/redirect, quyền Workspace và MCP Inspector. |
-| `PUBLIC HTTPS VERIFIED` nhưng ChatGPT không kết nối | Probe chưa thử token thật; kiểm tra IdP, ChatGPT transport, browser-warning và policy Workspace. |
+| `HTTPS đã xác minh` nhưng ChatGPT không kết nối | Probe chưa thử token thật; kiểm tra IdP, ChatGPT transport, browser-warning và policy Workspace. |
 
 ## 12. Kiểm thử và giới hạn
 

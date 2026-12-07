@@ -15,3 +15,8 @@
 /theme-registry.json.tmp
 /engine-settings.json
 /dashboard-layout.json
+
+# Optional platform renderer (not distributed in the source ZIP)
+/native/*.dll
+/native/*.so
+/native/*.dylib

@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "name": "Translator Professional",
+  "background": "#F4F7FB",
+  "surface": "#FFFFFF",
+  "ink": "#172338",
+  "primary": "#1D4ED8",
+  "success": "#166534",
+  "danger": "#B42318",
+  "border": "#748298",
+  "input": "#FFFFFF",
+  "button_ink": "#FFFFFF",
+  "card_radius": 12,
+  "button_radius": 8,
+  "input_radius": 8,
+  "border_width": 1,
+  "gap": 16,
+  "heading_size": 32,
+  "shadow": false,
+  "headline_font": "system",
+  "body_font": "system",
+  "mono_font": "monospace"
+}

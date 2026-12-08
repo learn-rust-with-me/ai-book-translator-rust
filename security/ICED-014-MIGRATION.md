@@ -11,3 +11,9 @@ Read-only migration probe generates an actual candidate lock, exports public gen
 Acceptance: no affected lru versions (must be absent or >=0.18.2 per observed RUSTSEC-2026-0253); no regressions in strict lint/test/build; GUI smoke tests of library, PDF viewer, keyboard focus, themes, Vietnamese editor/IME and image rendering. Full audit and native integration remain required.
 
 Upstream reference: https://github.com/iced-rs/iced/tree/0.14.0 and https://github.com/iced-rs/iced/blob/0.14.0/CHANGELOG.md.
+
+## First actual probe (4f2883b)
+
+Cargo resolution succeeded; generated lock contains 638 packages (old 652), Iced 0.14.0, cryoglyph 0.1.0, lru 0.16.4. The older rustybuzz and wasm-timer dependencies are absent, and old ttf-parser versions are removed. `lru` remains below 0.18.2: RUSTSEC-2026-0253 is NOT resolved. This is an experimental candidate lock, not a security-approved release. Preserve the prior SQLite/lopdf/PDFium patch versions. Import exact lock and formatted desktop main from runner logs only after verifying blob SHAs. First compiler error: Iced 0.14 Pixels no longer accepts u16; convert headline size to u32. Further compile errors may remain.
+
+Evidence: https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48095501745. See https://rustsec.org/advisories/RUSTSEC-2026-0253.html. Do not merge while security remains unresolved.

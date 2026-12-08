@@ -10,7 +10,7 @@ pub fn body<'a>(d: Design, value: impl Into<String>) -> iced::widget::Text<'a> {
         .shaping(iced::widget::text::Shaping::Advanced)
 }
 pub fn heading<'a>(d: Design, value: impl Into<String>, size: u16) -> iced::widget::Text<'a> {
-    body(d, value).font(d.head()).size(d.headline_size(size))
+    body(d, value).font(d.head()).size(u32::from(d.headline_size(size)))
 }
 pub fn action<'a, M: Clone + 'a>(
     d: Design,

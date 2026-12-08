@@ -36,7 +36,7 @@ $env:BOOK_OCR_LANG = 'eng'
 cargo run -p ai-book-translator --locked -- doctor
 ```
 
-PDFium vẫn phải tương thích `pdfium-render = 0.8.35` / API build 7350. Tải từ nguồn tin cậy, xác minh đúng CPU architecture và checksum. Tesseract cài riêng. Các biến môi trường trên chỉ áp dụng trong terminal đó và tiến trình con. Với shortcut Windows, cấu hình biến môi trường người dùng một cách có chủ ý hoặc khởi chạy executable từ terminal đã cấu hình. Không tải tự động binary từ Internet.
+PDFium vẫn phải tương thích `pdfium-render = 0.8.36` / API build 7350. Tải từ nguồn tin cậy, xác minh đúng CPU architecture và checksum. Tesseract cài riêng. Các biến môi trường trên chỉ áp dụng trong terminal đó và tiến trình con. Với shortcut Windows, cấu hình biến môi trường người dùng một cách có chủ ý hoặc khởi chạy executable từ terminal đã cấu hình. Không tải tự động binary từ Internet.
 
 ## 3. Windows: portable và installer
 

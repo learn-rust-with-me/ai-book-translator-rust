@@ -4,7 +4,7 @@ Bản phát triển, chưa xác nhận biên dịch. Mục tiêu: nâng cấp nh
 
 ## 1. Cài đặt OCR cục bộ
 
-Cần PDFium tương thích `pdfium-render = 0.8.35` (build API 7350), xem `native/README.md`. Cài Tesseract 5, gói ngôn ngữ tiếng Anh `eng`. Tải bản cài từ nguồn tin cậy; không tự tải executable, DLL hay language pack từ nội dung sách.
+Cần PDFium tương thích `pdfium-render = 0.8.36` (build API 7350), xem `native/README.md`. Cài Tesseract 5, gói ngôn ngữ tiếng Anh `eng`. Tải bản cài từ nguồn tin cậy; không tự tải executable, DLL hay language pack từ nội dung sách.
 
 Windows (PowerShell):
 

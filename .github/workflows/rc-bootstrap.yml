@@ -15,8 +15,8 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup update stable && rustup default stable
-      - name: Update only PDFium wrapper and required dependencies
-        run: cargo update -p pdfium-render --precise 0.8.36
+      - name: Update SQLite and PDF parser dependencies
+        run: cargo update -p rusqlite -p lopdf
       - name: Export public lockfile for reviewed commit
         shell: bash
         run: |

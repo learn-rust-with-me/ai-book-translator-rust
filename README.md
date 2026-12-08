@@ -104,7 +104,7 @@ OCR chỉ chạy khi cả lopdf và PDFium không trích xuất được lớp t
 
 Thư viện Iced cho phép chọn nhiều PDF, hiển thị bìa trang đầu, tiến độ riêng mỗi cuốn, tìm kiếm/lọc/phân trang, dịch các sách đã chọn theo thứ tự và mở PDF gốc/bản dịch. Bìa cache `cover-v1.png` trong mỗi checkpoint. Nếu thiếu PDFium, hiển thị placeholder; một số sách lỗi CMap cần PDFium để đăng ký được.
 
-Xem [native/README.md](native/README.md). `pdfium-render = 0.8.35` theo dependency hiện tại; sử dụng thư viện PDFium tương thích, tải từ nguồn đáng tin, kiểm tra checksum/chữ ký do nhà cung cấp công bố và kiến trúc máy. Đặt DLL trong `native/pdfium.dll` trên Windows hoặc `native/libpdfium.so` trên Linux. Có thể khai báo đường dẫn tuyệt đối `BOOK_PDFIUM_LIBRARY`. Không tự tải DLL hoặc tìm DLL qua PATH hệ thống trong backend.
+Xem [native/README.md](native/README.md). `pdfium-render = 0.8.36` theo dependency hiện tại; sử dụng thư viện PDFium tương thích, tải từ nguồn đáng tin, kiểm tra checksum/chữ ký do nhà cung cấp công bố và kiến trúc máy. Đặt DLL trong `native/pdfium.dll` trên Windows hoặc `native/libpdfium.so` trên Linux. Có thể khai báo đường dẫn tuyệt đối `BOOK_PDFIUM_LIBRARY`. Không tự tải DLL hoặc tìm DLL qua PATH hệ thống trong backend.
 
 Chọn **Thư viện sách (Alt+2)**, thêm các file PDF. Có thể giữ thư mục cha `work/` cho toàn bộ thư viện. Font PDF mặc định trên Windows: `C:/Windows/Fonts/arial.ttf`, trên Ubuntu: `/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf`. Font phải có TrueType outlines và dấu tiếng Việt.
 

@@ -77,11 +77,37 @@ jobs:
           for name, version in [('libsqlite3-sys', '0.40.0'), ('lopdf', '0.45.0'), ('pdfium-render', '0.8.36')]:
               assert any(p['name'] == name and p['version'] == version for p in packages), name
           PY
-      - name: Compile actual patched cryoglyph against the workspace lock
+      - name: Install Linux desktop build requirements
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev libxkbcommon-dev libwayland-dev libx11-dev libfontconfig1-dev libgtk-3-dev
+      - name: Compare active CPU and GPU dependency graphs
         shell: bash
         run: |
           set -euo pipefail
-          cargo --config "patch.crates-io.cryoglyph.path=\"$ABT_CRYOGLYPH\"" check -p cryoglyph --locked
+          patch="patch.crates-io.cryoglyph.path=\"$ABT_CRYOGLYPH\""
+          cargo --config "$patch" tree -p translator-desktop --locked --edges normal,build --prefix none > "$RUNNER_TEMP/abt-cpu-tree.txt"
+          if grep -E '^(cryoglyph|lru|iced_wgpu) v' "$RUNNER_TEMP/abt-cpu-tree.txt"; then
+            echo "ABT-CPU-GPU-DEPS active"
+          else
+            echo "ABT-CPU-GPU-DEPS absent"
+          fi
+          # Activate the optional GPU renderer in this runner only; checking an
+          # inactive lockfile package directly panicked in Cargo's resolver.
+          cargo --config "$patch" tree -p translator-desktop --features iced/wgpu --edges normal,build --prefix none > "$RUNNER_TEMP/abt-gpu-tree.txt"
+          grep -E '^(cryoglyph|lru|iced_wgpu) v' "$RUNNER_TEMP/abt-gpu-tree.txt"
+          grep -qE '^cryoglyph v0\.1\.0 ' "$RUNNER_TEMP/abt-gpu-tree.txt"
+          grep -qE '^lru v0\.18\.5([[:space:]]|$)' "$RUNNER_TEMP/abt-gpu-tree.txt"
+          python3 - <<'PY'
+          import pathlib, tomllib
+          packages = tomllib.loads(pathlib.Path('Cargo.lock').read_text())['package']
+          assert [p['version'] for p in packages if p['name'] == 'lru'] == ['0.18.5']
+          for name, version in [('libsqlite3-sys', '0.40.0'), ('lopdf', '0.45.0'), ('pdfium-render', '0.8.36')]:
+              assert any(p['name'] == name and p['version'] == version for p in packages), name
+          PY
+      - name: Compile activated GPU renderer and patched cryoglyph
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo --config "patch.crates-io.cryoglyph.path=\"$ABT_CRYOGLYPH\"" check -p translator-desktop --features iced/wgpu --all-targets --locked
       - name: Confirm no repository mutation was published
         if: ${{ always() }}
         shell: bash

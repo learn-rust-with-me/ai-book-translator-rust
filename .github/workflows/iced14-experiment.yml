@@ -1,0 +1,44 @@
+name: Iced 0.14 migration experiment (read-only)
+on:
+  push:
+    branches: ['experiment/iced-0.14-renderer']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  resolve-and-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev libxkbcommon-dev libwayland-dev libx11-dev libfontconfig1-dev libgtk-3-dev
+      - run: rustup update stable && rustup default stable
+      - name: Resolve candidate lock with Cargo
+        run: cargo update -p iced --precise 0.14.0
+      - name: Record dependency graph and candidate lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo metadata --locked --format-version 1 > "${RUNNER_TEMP}/iced14.json"
+          python3 - <<'PY'
+          import json, os
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "iced14.json")) as f:
+              data = json.load(f)
+          names = {p["id"]: p for p in data["packages"]}
+          watched = {"iced", "iced_renderer", "iced_widget", "iced_wgpu", "iced_tiny_skia", "iced_glyphon", "cryoglyph", "lru", "cosmic-text", "ttf-parser", "rustybuzz", "paste", "instant", "pin-utils"}
+          for node in data["resolve"]["nodes"]:
+              package = names[node["id"]]
+              if package["name"] in watched:
+                  print("ABT-RESOLVE", package["name"], package["version"], node["features"])
+                  if package["name"] == "lru":
+                      for parent in data["resolve"]["nodes"]:
+                          if node["id"] in parent["dependencies"]:
+                              print("ABT-LRU-PARENT", names[parent["id"]]["name"], names[parent["id"]]["version"])
+          PY
+          printf 'ABT-BEGIN:Cargo.lock:%s:%s\n' "$(git hash-object Cargo.lock)" "$(wc -c < Cargo.lock | tr -d ' ')"
+          base64 -w 120 Cargo.lock | sed 's/^/ABT-DATA:/'
+          echo ABT-END
+      - name: Collect Iced API migration diagnostics
+        run: cargo check --workspace --all-targets --locked

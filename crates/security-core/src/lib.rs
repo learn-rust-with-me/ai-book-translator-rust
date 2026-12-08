@@ -56,7 +56,7 @@ pub fn secret(name: &str) -> Result<Zeroizing<String>> {
         if value.trim().is_empty() {
             bail!("Empty credential: {name}");
         }
-        return Ok(value);
+        Ok(value)
     }
     #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
     bail!("Set {name} in environment; no native credential store on this target")
@@ -142,18 +142,14 @@ pub fn safe_book_key(key: &str) -> bool {
                 | "LPT9"
         )
 }
+#[cfg(windows)]
 fn is_link(meta: &fs::Metadata) -> bool {
-    if meta.file_type().is_symlink() {
-        return true;
-    }
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::MetadataExt;
-        if meta.file_attributes() & 0x400 != 0 {
-            return true;
-        }
-    }
-    false
+    use std::os::windows::fs::MetadataExt;
+    meta.file_type().is_symlink() || meta.file_attributes() & 0x400 != 0
+}
+#[cfg(not(windows))]
+fn is_link(meta: &fs::Metadata) -> bool {
+    meta.file_type().is_symlink()
 }
 pub fn direct_book(root: &Path, key: &str) -> Result<PathBuf> {
     if !safe_book_key(key) {

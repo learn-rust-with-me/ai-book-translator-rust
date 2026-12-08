@@ -435,12 +435,12 @@ impl Design {
             return text_input::Style {
                 background: runtime_rgb(t.input).into(),
                 border: border(
-                    if matches!(status, text_input::Status::Focused { .. }) {
+                    if matches!(status, text_input::Status::Focused) {
                         self.primary()
                     } else {
                         self.line()
                     },
-                    if matches!(status, text_input::Status::Focused { .. }) {
+                    if matches!(status, text_input::Status::Focused) {
                         (t.border_width + 1) as f32
                     } else {
                         t.border_width as f32
@@ -463,7 +463,7 @@ impl Design {
             Color::WHITE
         };
         let (stroke, width) = match status {
-            text_input::Status::Focused { .. } => (self.primary(), 2.0),
+            text_input::Status::Focused => (self.primary(), 2.0),
             text_input::Status::Hovered => (self.primary(), 1.0),
             text_input::Status::Disabled => {
                 bg = rgb(0xf1f5f9);

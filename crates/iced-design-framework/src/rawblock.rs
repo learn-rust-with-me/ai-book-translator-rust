@@ -4,7 +4,6 @@ use iced::{
 };
 pub const BLACK: Color = Color::BLACK;
 pub const WHITE: Color = Color::WHITE;
-pub const GREEN: Color = Color::from_rgb(0.0, 0.5, 0.0);
 pub const RED: Color = Color::from_rgb(1.0, 0.0, 0.0);
 pub const GRAY: Color = Color::from_rgb(0.8, 0.8, 0.8);
 pub const SUNKEN: Color = Color::from_rgb(0.94, 0.94, 0.94);
@@ -60,7 +59,7 @@ pub fn button_style(primary: bool, destructive: bool, status: button::Status) ->
 }
 pub fn input(_: &Theme, status: text_input::Status) -> text_input::Style {
     let (bg, b) = match status {
-        text_input::Status::Focused { .. } => (SUNKEN, border(BLACK, 5.0)),
+        text_input::Status::Focused => (SUNKEN, border(BLACK, 5.0)),
         text_input::Status::Hovered => (Color::from_rgb(0.91, 0.91, 0.91), border(BLACK, 3.0)),
         text_input::Status::Disabled => (Color::from_rgb(0.96, 0.96, 0.96), border(GRAY, 3.0)),
         _ => (SUNKEN, border(BLACK, 3.0)),

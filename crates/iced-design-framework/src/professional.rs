@@ -160,7 +160,7 @@ pub fn input(status: text_input::Status) -> text_input::Style {
     let ink = runtime_design::rgb(t.ink);
     let focus = color(&u.focus);
     let (bg, line, width, value) = match status {
-        text_input::Status::Focused { .. } => (runtime_design::rgb(t.input), focus, 3.0, ink),
+        text_input::Status::Focused => (runtime_design::rgb(t.input), focus, 3.0, ink),
         text_input::Status::Hovered => (runtime_design::rgb(t.input), focus, 1.0, ink),
         text_input::Status::Disabled => (
             color(&u.disabled_surface),

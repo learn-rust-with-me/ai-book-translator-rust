@@ -237,3 +237,125 @@ async fn memory_hit_does_not_charge_http_attempt() {
     assert_eq!(b.progress().unwrap()["remaining"], 1);
     server.abort();
 }
+
+#[tokio::test]
+async fn kill_during_http_preserves_budget_and_unrelated_lease() {
+    use std::{
+        process::{Child, Stdio},
+        time::Duration,
+    };
+
+    // Always stop and reap the child even if a test assertion panics.
+    struct ChildGuard(Child);
+    impl Drop for ChildGuard {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let b = checkpoint(root, "a", "a");
+    let q = Queue::open(root).unwrap();
+    let entered = Arc::new(tokio::sync::Notify::new());
+    let calls = Arc::new(AtomicUsize::new(0));
+    let app = Router::new().route(
+        "/api/chat",
+        post({
+            let entered = entered.clone();
+            let calls = calls.clone();
+            move || {
+                let entered = entered.clone();
+                let calls = calls.clone();
+                async move {
+                    calls.fetch_add(1, Ordering::SeqCst);
+                    entered.notify_one();
+                    std::future::pending::<StatusCode>().await
+                }
+            }
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+
+    let id = q
+        .enqueue(
+            &["a".into()],
+            &Spec {
+                engine: "ollama".into(),
+                model: "test".into(),
+                local_url: url.clone(),
+                cloud_consent: false,
+                remote_consent: false,
+                max_chunks: Some(2),
+                max_requests: Some(1),
+            },
+        )
+        .unwrap()[0];
+
+    let mut command = Command::new(env!("CARGO_BIN_EXE_ai-book-translator"));
+    security_core::strip_secrets(&mut command);
+    let mut child = ChildGuard(
+        command
+            .arg("--work")
+            .arg(root.join("book"))
+            .args([
+                "jobs",
+                "run",
+                "--engine",
+                "ollama",
+                "--model",
+                "test",
+                "--local-url",
+                &url,
+            ])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap(),
+    );
+
+    // Arrival at the loopback server proves the request was sent. The server
+    // deliberately withholds its response, so no translation can be saved.
+    tokio::time::timeout(Duration::from_secs(30), entered.notified())
+        .await
+        .expect("scheduler did not send mock request before timeout");
+    assert!(child.0.try_wait().unwrap().is_none());
+    assert!(q.runner().is_err());
+    let running = q.get(id).unwrap();
+    assert_eq!(running.state, "running");
+    assert_eq!(running.chunks_started, 1);
+    assert_eq!(running.requests_started, 1);
+    assert_eq!(b.progress().unwrap()["completed"], 0);
+
+    let unrelated = b.reserve(1, WORKER_TTL).unwrap();
+    assert_eq!(unrelated["chunks"][0]["id"], 1);
+
+    child.0.kill().unwrap();
+    assert!(!child.0.wait().unwrap().success());
+
+    // Recovery must retain the charged request even without a response.
+    // It must release only the receipt belonging to the terminated scheduler.
+    read(cli(root, &["run"]).await);
+    let recovered = q.get(id).unwrap();
+    assert_eq!(recovered.state, "limited");
+    assert_eq!(recovered.chunks_started, 1);
+    assert_eq!(recovered.requests_started, 1);
+    assert_eq!(calls.load(Ordering::SeqCst), 1);
+    assert_eq!(b.progress().unwrap()["completed"], 0);
+    assert!(q.runner().unwrap().receipt(id).unwrap().is_none());
+
+    let available = b.reserve(2, WORKER_TTL).unwrap();
+    let chunks = available["chunks"].as_array().unwrap();
+    assert_eq!(chunks.len(), 1);
+    assert_eq!(chunks[0]["id"], 0);
+    let db = rusqlite::Connection::open(b.root().join("state.sqlite")).unwrap();
+    let integrity: String = db
+        .query_row("PRAGMA quick_check", [], |row| row.get(0))
+        .unwrap();
+    assert_eq!(integrity, "ok");
+    server.abort();
+}

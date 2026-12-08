@@ -46,6 +46,9 @@ pub struct UiTokens {
     pub library_card_padding: u16,
     pub library_card_width: u16,
     pub library_grid_gap: u16,
+    pub workspace_preview_height: u16,
+    pub workspace_editor_height: u16,
+    pub workspace_glossary_height: u16,
 }
 
 pub fn tokens() -> Tokens {

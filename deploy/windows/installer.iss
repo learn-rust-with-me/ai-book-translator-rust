@@ -1,0 +1,32 @@
+; Inno Setup 6 source; compile only after a successful release build and tests.
+#define AppName "AI Book Translator"
+#define AppVersion "0.9.5"
+[Setup]
+AppId=AI.Book.Translator.Desktop
+AppName={#AppName}
+AppVersion={#AppVersion}
+DefaultDirName={localappdata}\Programs\AI Book Translator
+DefaultGroupName={#AppName}
+PrivilegesRequired=lowest
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+DisableProgramGroupPage=yes
+UninstallDisplayIcon={app}\translator-desktop.exe
+OutputDir=..\..\dist
+OutputBaseFilename=AI-Book-Translator-0.9.5-win-x64-setup
+Compression=lzma2
+SolidCompression=yes
+CloseApplications=yes
+RestartApplications=no
+[Files]
+Source: "..\..\dist\windows-staging\translator-desktop.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\dist\windows-staging\ai-book-translator.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\dist\windows-staging\installed.marker"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\dist\windows-staging\README.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\dist\windows-staging\DEPLOYMENT.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\dist\windows-staging\native\pdfium.dll"; DestDir: "{app}\native"; Flags: ignoreversion skipifsourcedoesntexist
+[Icons]
+Name: "{group}\AI Book Translator"; Filename: "{app}\translator-desktop.exe"; WorkingDir: "{app}"
+[Run]
+Filename: "{app}\translator-desktop.exe"; Description: "Launch AI Book Translator"; Flags: nowait postinstall skipifsilent
+; Data is stored separately under LocalAppData/AI Book Translator/data. Never delete user data in uninstall.

@@ -2,7 +2,7 @@
 //! bounded vocabulary to existing application messages; it never executes shell.
 use super::{App, Message, Page, Field, Engine, Provider, Design, ui::{Available, PAGES}};
 
-pub const HELP: &str = "page 1..6 | refresh | pick pdf/work/font/backend | pick pdfs | select all books | clear books\nstart selected | copy selected | retry covers | select book <key> | unselect book <key>\nregister | save | ai workspace/ollama/openai/gemini/claude | save ai\nstart translation | stop translation | start mcp | stop mcp\ntest | copy local | tunnel ngrok/named/quick | start tunnel | stop tunnel\nretry on/off | copy public | build | open pdf | copy instructions\nbook <checkpoint name> | theme <name> | import theme | export theme | remove theme\nradius <0..64> | gap <4..48> | reverse layout | reset layout | help\nset pdf/work/font/backend/port/public/model/local/limit <value> (use blank for empty)";
+pub const HELP: &str = "page 1..9 | refresh | pick pdf/work/font/backend | pick pdfs | select all books | clear books\nstart selected | copy selected | retry covers | select book <key> | unselect book <key>\nregister | save | ai workspace/ollama/openai/gemini/claude | save ai\nstart translation | stop translation | start queue | pause all jobs | pause job <id> | resume job <id> | cancel job <id> | start mcp | stop mcp\ntest | copy local | tunnel ngrok/named/quick | start tunnel | stop tunnel\nretry on/off | copy public | build | open pdf | copy instructions\nbook <checkpoint name> | theme <name> | import theme | export theme | remove theme\nradius <0..64> | gap <4..48> | reverse layout | reset layout | help\nset pdf/work/font/backend/port/public/model/local/limit/requests <value> (use blank for empty)";
 
 pub fn resolve(a: &App, command: &str) -> Result<Message, String> {
     let av=Available::new(a);
@@ -25,7 +25,8 @@ pub fn resolve(a: &App, command: &str) -> Result<Message, String> {
         "register"=>allowed(av.register,Message::Init,"Cần chọn PDF và dừng worker trước khi đăng ký."),
         "save"=>Ok(Message::SaveConfig), "save ai"=>Ok(Message::SaveEngine),
         "start translation"=>allowed(av.start_worker,Message::StartTranslation,"Kiểm tra sách, model, API key (nếu cần), giới hạn khối và dừng MCP trước."),
-        "stop translation"=>allowed(a.worker.is_some()||a.catalog.batch_running,Message::StopTranslation,"Worker chưa chạy."),
+        "start queue"=>allowed(av.idle,Message::StartQueue,idle_reason),
+        "stop translation"|"pause all jobs"=>allowed(!a.busy,Message::StopTranslation,idle_reason),
         "start mcp"=>allowed(av.idle,Message::Start,idle_reason),
         "stop mcp"=>allowed(a.child.is_some(),Message::Stop,"MCP chưa chạy."),
         "test"=>allowed(!a.probe_busy,Message::TestMcp,"Đang kiểm tra kết nối."),
@@ -58,10 +59,12 @@ pub fn resolve(a: &App, command: &str) -> Result<Message, String> {
                         "model"=>(a.worker.is_none(),Message::Model(value)),
                         "local"=>(a.worker.is_none()&&a.engine.engine==Engine::Ollama,Message::LocalUrl(value)),
                         "limit"=>(a.worker.is_none(),Message::ChunkLimit(value)),
+                        "requests"=>(a.worker.is_none(),Message::RequestLimit(value)),
                         _=>return Err("Trường không hỗ trợ; không nhập API key hoặc secret vào ô lệnh".into()),
                     };allowed(ok,message,idle_reason)
                 },
-                "page"=>arg.parse::<usize>().ok().and_then(|n|n.checked_sub(1)).and_then(|n|PAGES.get(n)).map(|(p,_)|Message::Navigate(*p)).ok_or_else(||"Chọn page 1..6".into()),
+                "pause"|"resume"|"cancel"=>{let id=arg.strip_prefix("job ").and_then(|s|s.parse::<i64>().ok()).ok_or_else(||"Dùng pause/resume/cancel job <id>".to_owned())?;let c=match verb.to_ascii_lowercase().as_str(){"pause"=>task_scheduler::Control::Pause,"resume"=>task_scheduler::Control::Resume,_=>task_scheduler::Control::Cancel};allowed(!a.busy&&a.jobs.iter().any(|j|j.id==id),Message::QueueControl(id,c),"Job không có trong thư viện đang chọn hoặc ứng dụng đang bận.")},
+                "page"=>arg.parse::<usize>().ok().and_then(|n|n.checked_sub(1)).and_then(|n|PAGES.get(n)).map(|(p,_)|Message::Navigate(*p)).ok_or_else(||"Chọn page 1..9".into()),
                 "ai"=>{let e=match arg.to_ascii_lowercase().as_str(){"workspace"=>Engine::Workspace,"ollama"=>Engine::Ollama,"openai"=>Engine::Openai,"gemini"=>Engine::Gemini,"claude"=>Engine::Claude,_=>return Err("Nhà cung cấp AI không hợp lệ".into())};allowed(a.worker.is_none(),Message::ChooseEngine(e),idle_reason)},
                 "tunnel"=>{let p=match arg.to_ascii_lowercase().as_str(){"ngrok"=>Provider::Ngrok,"named"=>Provider::Cloudflare,"quick"=>Provider::Quick,_=>return Err("Tunnel provider không hợp lệ".into())};allowed(av.change_provider,Message::Provider(p),"Dừng MCP/tunnel trước khi đổi provider.")},
                 "select"|"unselect"=>{let key=arg.strip_prefix("book ").ok_or_else(||"Dùng select book <key>".to_owned())?;let b=a.books.iter().find(|b|b.as_str()==key).ok_or_else(||"Không tìm thấy checkpoint.".to_owned())?;Ok(Message::SelectCatalog(b.clone(),verb.eq_ignore_ascii_case("select")))},

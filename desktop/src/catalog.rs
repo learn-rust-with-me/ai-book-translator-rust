@@ -1,23 +1,33 @@
 //! Local book library, with read-only progress and cached first-page previews.
 //! No network calls, Python, or AI credentials are required by this module.
 use super::{backend_command, Progress};
-use pdfium_render::prelude::*;
 use rusqlite::{Connection, OpenFlags};
 use sha2::{Digest, Sha256};
-use std::{collections::{BTreeMap, BTreeSet, VecDeque}, fs, io::{self, Read}, path::{Path, PathBuf}, time::Duration};
+use std::{collections::{BTreeMap, BTreeSet}, fs, io::{self, Read}, path::{Path, PathBuf}, time::Duration};
 
 pub const PAGE_SIZE: usize = 12;
-pub const COVER_WIDTH: i32 = 360;
-pub const COVER_HEIGHT: i32 = 520;
 const COVER: &str = "cover-v1.png";
 
 #[derive(Debug, Clone)]
 pub struct Entry {
+    pub analysis: Option<ExtractionSummary>,
+    pub quality: Option<QualitySummary>,
     pub key: String,
     pub title: String,
     pub directory: PathBuf,
     pub cover: Option<PathBuf>,
     pub progress: Result<Progress, String>,
+}
+#[derive(Debug,Clone)]
+pub struct ExtractionSummary {pub pages:u64,pub ocr:usize,pub review:usize,pub preserved:u64}
+fn analysis(v:&serde_json::Value)->Option<ExtractionSummary>{let e=&v["extraction"];if e["strategy"]!="structured_pdf_v1"{return None;}Some(ExtractionSummary{pages:e["page_count"].as_u64()?,ocr:e["ocr_pages"].as_array()?.len(),review:e["review_pages"].as_array()?.len(),preserved:e["preserved_blocks"].as_u64()?})}
+#[derive(Debug,Clone)]
+pub struct QualitySummary {pub checked:u64,pub flagged:u64,pub reused:u64}
+fn quality_summary(dir:&Path)->Option<QualitySummary>{
+    for f in ["state.sqlite-wal","state.sqlite-shm","state.sqlite-journal"]{security_core::checked_file(dir,f,true).ok()?;}
+    let db=Connection::open_with_flags(security_core::checked_file(dir,"state.sqlite",false).ok()?,OpenFlags::SQLITE_OPEN_READ_ONLY).ok()?;
+    db.busy_timeout(Duration::from_millis(300)).ok()?;
+    db.query_row("SELECT count(*),count(CASE WHEN warning_count>0 THEN 1 END),count(CASE WHEN method='memory' THEN 1 END) FROM quality_records",[],|r|Ok(QualitySummary{checked:r.get(0)?,flagged:r.get(1)?,reused:r.get(2)?})).ok()
 }
 impl Entry {
     pub fn pdf(&self, translated: bool) -> PathBuf {
@@ -58,9 +68,6 @@ pub struct Catalog {
     pub importing: bool,
     pub import_summary: String,
     pub import_errors: Vec<String>,
-    pub batch: VecDeque<String>,
-    pub batch_running: bool,
-    pub worker_errors: BTreeMap<String,String>,
 }
 impl Catalog {
     pub fn set_parent(&mut self, parent: PathBuf) {
@@ -68,7 +75,7 @@ impl Catalog {
             self.parent = parent;
             self.generation=self.generation.wrapping_add(1);
             self.items.clear(); self.selected.clear(); self.page=0;
-            self.cover_errors.clear(); self.worker_errors.clear(); self.scan_error=None;
+            self.cover_errors.clear(); self.scan_error=None;
             self.import_summary.clear(); self.import_errors.clear();
             // Keep outstanding task flags until their result arrives; stale results are ignored.
         }
@@ -85,19 +92,19 @@ impl Catalog {
         self.items.iter().filter(|e|self.selected.contains(&e.key)&&e.progress.as_ref().is_ok_and(|p|p.total>0&&!p.pdf_ready)).map(|e|e.key.clone()).collect()
     }
     pub fn accept_scan(&mut self, mut entries: Vec<Entry>) {
-        for entry in &mut entries {if entry.cover.is_none(){let cached=entry.directory.join(COVER);if cached.is_file(){entry.cover=Some(cached);}}}
+        for entry in &mut entries {if entry.cover.is_none(){if let Ok(cached)=security_core::checked_file(&entry.directory,COVER,false){entry.cover=Some(cached);}}}
         let present:BTreeSet<_>=entries.iter().map(|e|e.key.clone()).collect();
         self.selected.retain(|k|present.contains(k));
         self.cover_errors.retain(|k,_|present.contains(k));
-        self.worker_errors.retain(|k,_|present.contains(k));
         self.items=entries; self.scan_error=None; self.clamp_page();
     }
 }
 fn checkpoint_progress(dir: &Path) -> Result<Progress,String> {
-    let db=Connection::open_with_flags(dir.join("state.sqlite"),OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(|e|e.to_string())?;
+    for f in ["state.sqlite-wal","state.sqlite-shm","state.sqlite-journal"]{security_core::checked_file(dir,f,true).map_err(|e|e.to_string())?;}
+    let db=Connection::open_with_flags(security_core::checked_file(dir,"state.sqlite",false).map_err(|e|e.to_string())?,OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(|e|e.to_string())?;
     db.busy_timeout(Duration::from_millis(300)).map_err(|e|e.to_string())?;
     let (total, completed):(u64,u64)=db.query_row("SELECT count(*),count(translation) FROM blocks",[],|r|Ok((r.get(0)?,r.get(1)?))).map_err(|e|e.to_string())?;
-    Ok(Progress {total, completed, remaining:total.saturating_sub(completed), pdf_ready:dir.join("book_vi.pdf").is_file()})
+    Ok(Progress {total, completed, remaining:total.saturating_sub(completed), pdf_ready:security_core::checked_file(dir,"book_vi.pdf",true).map_err(|e|e.to_string())?.is_file()})
 }
 pub fn scan(parent: &Path) -> Result<Vec<Entry>,String> {
     let dirs=match fs::read_dir(parent) { Ok(v)=>v, Err(e) if e.kind()==io::ErrorKind::NotFound=>return Ok(Vec::new()), Err(e)=>return Err(format!("{}: {e}",parent.display())) };
@@ -105,50 +112,31 @@ pub fn scan(parent: &Path) -> Result<Vec<Entry>,String> {
     for item in dirs {
         let item=item.map_err(|e|e.to_string())?;
         if !item.file_type().map_err(|e|e.to_string())?.is_dir(){continue;}
-        let dir=item.path(); let config=dir.join("config.json");
-        if !config.is_file(){continue;}
         let key=item.file_name().to_string_lossy().into_owned();
-        let meta=fs::read(&config).map_err(|e|e.to_string()).and_then(|b|serde_json::from_slice::<serde_json::Value>(&b).map_err(|e|e.to_string()));
+        let Ok(dir)=security_core::direct_book(parent,&key)else{continue};
+        let config=dir.join("config.json");
+        let meta=security_core::bounded_read(&config,security_core::MAX_CONFIG).map_err(|e|e.to_string()).and_then(|b|serde_json::from_slice::<serde_json::Value>(&b).map_err(|e|e.to_string()));
         let title=meta.as_ref().ok().and_then(|v|v["source_name"].as_str()).filter(|s|!s.trim().is_empty()).map(|s|s.strip_suffix(".pdf").or_else(||s.strip_suffix(".PDF")).unwrap_or(s).to_owned()).unwrap_or_else(||key.clone());
+        let analysis=meta.as_ref().ok().and_then(analysis);
         let progress=meta.and_then(|v|{if v["book_id"].as_str().filter(|s|!s.is_empty()).is_none(){Err("config.json thiếu book_id".into())}else{checkpoint_progress(&dir)}});
-        let cover=dir.join(COVER);
-        result.push(Entry{key,title,directory:dir,cover:cover.is_file().then_some(cover),progress});
+        let cover=security_core::checked_file(&dir,COVER,false).ok();
+        let quality=quality_summary(&dir);
+        result.push(Entry{key,title,directory:dir,cover,progress,analysis,quality});
     }
     result.sort_by(|a,b|a.title.to_lowercase().cmp(&b.title.to_lowercase()).then(a.key.cmp(&b.key)));
     Ok(result)
 }
 
-/// Resolve PDFium only from an explicitly configured library, a trusted installation
-/// directory, or the OS library search path. No automatic DLL download.
-fn pdfium(root:&Path)->Result<Pdfium,String>{
-    if let Some(path)=std::env::var_os("BOOK_PDFIUM_LIBRARY") {
-        let path=PathBuf::from(path);
-        if !path.is_absolute() || !path.is_file(){return Err("BOOK_PDFIUM_LIBRARY must name an existing absolute library path".into());}
-        return Pdfium::bind_to_library(&path).map(Pdfium::new).map_err(|e|format!("PDFium {}: {e:?}",path.display()));
-    }
-    let exe=std::env::current_exe().ok().and_then(|v|v.parent().map(Path::to_path_buf));
-    for dir in [Some(root.join("native")),exe].into_iter().flatten(){
-        let path=Pdfium::pdfium_platform_library_name_at_path(&dir);
-        if path.is_file(){return Pdfium::bind_to_library(&path).map(Pdfium::new).map_err(|e|format!("PDFium {}: {e:?}",path.display()));}
-    }
-    Pdfium::bind_to_system_library().map(Pdfium::new).map_err(|e|format!("PDFium chưa được cài hoặc không tương thích. Xem README (native/): {e:?}"))
-}
-/// Render only the first page. The cached PNG stays beside the immutable source PDF.
-/// All work is called from a single blocking task at a time.
-pub fn render_covers(root:&Path, requests: Vec<(String,PathBuf)>) -> Vec<(String,Result<PathBuf,String>)> {
-    let pdfium=pdfium(root);
+/// Cover rendering is delegated to the backend's bounded PDF worker.
+pub fn render_covers(root:&Path, backend:&str, requests:Vec<(String,PathBuf)>)->Vec<(String,Result<PathBuf,String>)>{
     requests.into_iter().map(|(key,dir)|{
-        let result=(|| {
-            let out=dir.join(COVER); if out.is_file(){return Ok(out);}
-            let pdfium=pdfium.as_ref().map_err(Clone::clone)?;
-            let doc=pdfium.load_pdf_from_file(&dir.join("source.pdf"),None).map_err(|e|format!("PDF: {e:?}"))?;
-            let page=doc.pages().get(0).map_err(|e|format!("Trang bìa: {e:?}"))?;
-            let bmp=page.render_with_config(&PdfRenderConfig::new().set_target_width(COVER_WIDTH as _).set_maximum_height(COVER_HEIGHT as _)).map_err(|e|format!("Render: {e:?}"))?;
-            // Unique temporary filename avoids incomplete cache reads.
-            let tmp=dir.join(format!(".cover-{}.tmp",std::process::id()));
-            let r=bmp.as_image().save_with_format(&tmp,image::ImageFormat::Png).map_err(|e|e.to_string()).and_then(|_|fs::rename(&tmp,&out).map_err(|e|e.to_string()));
-            if let Err(e)=r {let _=fs::remove_file(&tmp);if !out.is_file(){return Err(e);}}
-            Ok(out)
+        let result=(||->Result<PathBuf,String>{
+            let out=security_core::checked_file(&dir,COVER,true).map_err(|e|e.to_string())?;
+            if out.is_file(){return Ok(out);}
+            let mut cmd=backend_command(root,backend)?;
+            let result=cmd.arg("--work").arg(&dir).arg("cover").output().map_err(|e|e.to_string())?;
+            if !result.status.success(){return Err(String::from_utf8_lossy(&result.stderr).chars().take(4096).collect());}
+            security_core::checked_file(&dir,COVER,false).map_err(|e|e.to_string())
         })(); (key,result)
     }).collect()
 }
@@ -170,6 +158,7 @@ pub fn import_many(root:&Path,parent:&Path,backend:&str,font:&Path,files:Vec<Pat
     for source in files {
         let r=(||->Result<(String,bool),String>{
             if !source.is_file() || !source.extension().is_some_and(|x|x.to_string_lossy().eq_ignore_ascii_case("pdf")){return Err("Không phải file PDF".into());}
+            if fs::metadata(&source).map_err(|e|e.to_string())?.len()>security_core::MAX_PDF{return Err("PDF exceeds 256 MiB".into());}
             let id=digest(&source)?;
             if let Some(key)=by_hash.get(&id){return Ok((key.clone(),false));}
             let base=format!("{}-{}",slug(&source),&id[..12]);
@@ -199,7 +188,7 @@ mod tests {
         fs::remove_file(dir.join("state.sqlite")).unwrap();let e=scan(&parent).unwrap();assert!(e[0].progress.is_err());assert!(!dir.join("state.sqlite").exists());fs::remove_dir_all(parent).unwrap();
     }
     #[test] fn selection_and_pagination(){
-        let entry=|i:usize|Entry{key:format!("book-{i:02}"),title:format!("Book {i:02}"),directory:PathBuf::from(format!("missing-{i}")),cover:None,progress:Ok(Progress{total:10,completed:if i==0{10}else{3},remaining:if i==0{0}else{7},pdf_ready:i==0})};
+        let entry=|i:usize|Entry{analysis:None,quality:None,key:format!("book-{i:02}"),title:format!("Book {i:02}"),directory:PathBuf::from(format!("missing-{i}")),cover:None,progress:Ok(Progress{total:10,completed:if i==0{10}else{3},remaining:if i==0{0}else{7},pdf_ready:i==0})};
         let mut c=Catalog::default();c.accept_scan((0..25).map(entry).collect());assert_eq!(c.page_count(),3);c.select_filtered();assert_eq!(c.selected.len(),25);assert_eq!(c.ready_selection().len(),24);c.filter=Filter::Complete;c.clamp_page();assert_eq!(c.visible().len(),1);assert_eq!(c.selected.len(),25);c.query="not present".into();assert!(c.visible().is_empty());c.set_parent(PathBuf::from("another-library"));assert!(c.selected.is_empty());
     }
     #[test] fn duplicate_file_reuses_checkpoint(){

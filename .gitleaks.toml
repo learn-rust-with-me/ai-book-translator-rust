@@ -1,0 +1,9 @@
+title = "AI Book Translator secret scanning"
+[extend]
+useDefault = true
+
+[[rules]]
+id = "book-translator-secret-assignment"
+description = "Potential explicit provider, OAuth or tunnel credential"
+regex = '''(?i)(?:OPENAI_API_KEY|GEMINI_API_KEY|ANTHROPIC_API_KEY|BOOK_OAUTH_CLIENT_SECRET|NGROK_AUTHTOKEN|TUNNEL_TOKEN)\s*[:=]\s*["']?([A-Za-z0-9_\-./+=]{20,})'''
+secretGroup = 1

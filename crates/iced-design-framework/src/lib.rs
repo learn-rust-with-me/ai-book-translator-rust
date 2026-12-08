@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 pub mod design;
 pub mod runtime_design;
 mod rawblock;

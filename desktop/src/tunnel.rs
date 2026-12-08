@@ -25,7 +25,7 @@ impl Config {
     pub fn url(&self)->&str { match self.provider {Provider::Ngrok=>&self.ngrok_url,Provider::Cloudflare=>&self.cloudflare_url,Provider::Quick=>""} }
     pub fn set_url(&mut self,v:String){match self.provider{Provider::Ngrok=>self.ngrok_url=v,Provider::Cloudflare=>self.cloudflare_url=v,Provider::Quick=>{}}}
 }
-pub fn canonical_url(s:&str)->Result<String,String>{let u=url::Url::parse(s.trim()).map_err(|e|e.to_string())?;if u.scheme()!="https"||u.host_str().is_none()||!u.username().is_empty()||u.password().is_some()||u.query().is_some()||u.fragment().is_some()||!matches!(u.path(),"/"|"/mcp"){return Err("Nhập HTTPS origin hoặc URL kết thúc /mcp; không có query, fragment hoặc credentials.".into());}Ok(format!("{}/mcp",u.origin().ascii_serialization()))}
+pub fn canonical_url(s:&str)->Result<String,String>{let u=url::Url::parse(s.trim()).map_err(|e|e.to_string())?;if u.scheme()!="https"||u.host_str().is_none()||!u.username().is_empty()||u.password().is_some()||u.query().is_some()||u.fragment().is_some()||!matches!(u.path(),"/"|"/mcp"){return Err("Nhập HTTPS origin hoặc URL kết thúc /mcp; không có query, fragment hoặc credentials.".into());}let public=match u.host(){Some(url::Host::Domain(h))=>{let h=h.trim_end_matches('.').to_ascii_lowercase();h.contains('.')&&!h.ends_with(".local")&&!h.ends_with(".internal")&&!h.ends_with(".localhost")&&h!="localhost"},_=>false};if !public{return Err("Public MCP URL phải là hostname HTTPS công khai, không phải IP hoặc hostname nội bộ.".into())}Ok(format!("{}/mcp",u.origin().ascii_serialization()))}
 pub fn rate_limited(s:&str)->bool{let s=s.to_ascii_lowercase();s.contains("429")&&(s.contains("status")||s.contains("http")||s.contains("rate")||s.contains("provision"))||s.contains("too many requests")||s.contains("rate limit exceeded")}
 pub fn quick_url(log:&str)->Option<String>{
     for word in log.split_whitespace(){let word=word.trim_matches(|c:char|matches!(c,'|'|'"'|'\''|','|';'|')'|'('|'['|']'));if let Ok(u)=url::Url::parse(word){if u.scheme()=="https"&&u.host_str().is_some_and(|h|h.ends_with(".trycloudflare.com")){if let Ok(v)=canonical_url(word){return Some(v)}}}}None
@@ -46,11 +46,13 @@ impl Manager {
         let mut c=match provider {
             Provider::Ngrok=>{if std::net::TcpStream::connect_timeout(&std::net::SocketAddr::from(([127,0,0,1],4040)),Duration::from_millis(150)).is_ok(){return Err("Port 4040 đang được sử dụng. Dừng ngrok cũ trước khi chạy.".into());}let mut c=Command::new("ngrok");c.args(["http",&format!("http://127.0.0.1:{port}"),"--inspect=false","--log=stdout","--log-format=json"]);if !origin.is_empty(){c.args(["--url",origin]);}c},
             Provider::Quick=>{let mut c=Command::new("cloudflared");c.args(["tunnel","--url",&format!("http://127.0.0.1:{port}")]);c.env_remove("TUNNEL_TOKEN");c},
-            Provider::Cloudflare=>{let t=std::env::var("TUNNEL_TOKEN").map_err(|_|"Thiếu TUNNEL_TOKEN".to_string())?;if t.trim().is_empty(){return Err("TUNNEL_TOKEN rỗng".into())}let mut c=Command::new("cloudflared");c.args(["tunnel","run"]).env("TUNNEL_TOKEN",t);c}
+            Provider::Cloudflare=>{let mut c=Command::new("cloudflared");c.args(["tunnel","run"]);c}
         };
         // Never pass OAuth resource-server secrets to the tunnel agent.
-        c.env_remove("BOOK_OAUTH_CLIENT_SECRET").env_remove("OPENAI_API_KEY").stdin(Stdio::null()).stdout(Stdio::from(log)).stderr(Stdio::from(err));
-        if provider==Provider::Ngrok{c.env_remove("TUNNEL_TOKEN");}else{c.env_remove("NGROK_AUTHTOKEN");}
+        security_core::strip_secrets(&mut c);
+        if provider==Provider::Ngrok{if let Ok(v)=security_core::secret("NGROK_AUTHTOKEN"){c.env("NGROK_AUTHTOKEN",v.as_str());}}
+        if provider==Provider::Cloudflare{let v=security_core::secret("TUNNEL_TOKEN").map_err(|e|e.to_string())?;c.env("TUNNEL_TOKEN",v.as_str());}
+        c.stdin(Stdio::null()).stdout(Stdio::from(log)).stderr(Stdio::from(err));
         self.discovered=None;self.child=Some(c.spawn().map_err(|e|format!("Không thể khởi động {provider}: {e}"))?);self.started=Some(Instant::now());self.retry_at=None;self.verified=false;Ok(())
     }
     pub fn log_429(&mut self,root:&Path)->bool{use std::io::{Read,Seek,SeekFrom};let Ok(mut f)=fs::File::open(root.join("logs/tunnel.log"))else{return false};let len=f.metadata().map(|m|m.len()).unwrap_or(0);let offset=self.log_offset.min(len).max(len.saturating_sub(131072));if f.seek(SeekFrom::Start(offset)).is_err(){return false}let mut bytes=Vec::new();if f.take(131072).read_to_end(&mut bytes).is_err(){return false}self.log_offset=offset+bytes.len() as u64;let log=String::from_utf8_lossy(&bytes);if self.discovered.is_none(){self.discovered=quick_url(&log);}rate_limited(&log)}

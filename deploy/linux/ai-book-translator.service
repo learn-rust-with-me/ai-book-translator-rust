@@ -1,0 +1,41 @@
+[Unit]
+Description=AI Book Translator local Ollama scheduler
+After=network.target
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=booktranslator
+Group=booktranslator
+StateDirectory=ai-book-translator
+WorkingDirectory=/var/lib/ai-book-translator
+Environment=BOOK_MIN_AVAILABLE_MIB=512
+Environment=BOOK_PDFIUM_LIBRARY=/opt/ai-book-translator/native/libpdfium.so
+Environment=BOOK_OCR_EXECUTABLE=/usr/bin/tesseract
+Environment=BOOK_OCR_LANG=eng
+ExecStart=/opt/ai-book-translator/ai-book-translator --work /var/lib/ai-book-translator/work/book jobs run --engine ollama --model qwen2.5:3b --local-url http://127.0.0.1:11434 --watch
+# Do not restart on an ordinary provider error: preserve the scheduler circuit breaker.
+Restart=on-abnormal
+RestartSec=15
+TimeoutStopSec=30
+KillMode=control-group
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+MemoryHigh=768M
+MemoryMax=1536M
+CPUQuota=150%
+TasksMax=128
+
+[Install]
+WantedBy=multi-user.target

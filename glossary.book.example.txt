@@ -1,0 +1,4 @@
+# Example book-specific override; replace with your actual terminology.
+thread = luồng thực thi
+atomic operation = thao tác nguyên tử
+memory ordering = thứ tự bộ nhớ

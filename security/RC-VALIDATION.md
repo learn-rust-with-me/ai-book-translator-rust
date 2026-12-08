@@ -29,3 +29,13 @@ Status: not approved for release. Keep PR #1 in draft until the release gates pa
 ## Pending
 
 Locked builds, Rustfmt, Clippy, tests, renewed audit and deny checks, native PDFium/OCR integration, recovery testing, and artifact packaging. Keep security checks unchanged. Do not tag v1.0.0 until verified.
+
+## Round 2: findings on 3aa0493
+
+- Windows and Ubuntu locked cargo check and rustfmt passed; the only reported Clippy error was `unnecessary_map_or` in task-scheduler. Replace with `is_none_or`, preserving the existing cloud-consent check.
+- Cargo Audit no longer listed the SQLite or lopdf vulnerabilities. It still rejected 16 warnings (14 unmaintained package/version entries and 2 lru unsoundness advisories). No advisory exception added.
+- Lock graph traces lru 0.12.5 to iced_glyphon 0.6.0 -> iced_wgpu. Iced 0.13.1 supports a software-only tiny-skia renderer. Disable default GPU features in both GUI crates; explicitly retain tiny-skia, fonts, theme detection, desktop image and Tokio features. See https://docs.rs/crate/iced/0.13.1/source/Cargo.toml and https://rustsec.org/advisories/RUSTSEC-2026-0253.html. Verify the lockfile removes lru and iced_glyphon; confirm image/text rendering on real desktop before release. This is an intentional software-rendering default, not a verified performance improvement.
+- Make tests and build run after successful cargo check even if strict Clippy fails, and cargo-deny run even if audit fails. The original failing steps still fail the workflow; no continue-on-error and no release exemption.
+- Remaining unmaintained dependencies need parent upgrades or separately reviewed replacements. See the audited lock graph, especially PDFium/chrono, Iced text stack, wasm-timer and DBus dependencies. Do not suppress them.
+
+Evidence: https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48022243886 and https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48022243701.

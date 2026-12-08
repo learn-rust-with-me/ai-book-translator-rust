@@ -15,8 +15,8 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup update stable && rustup default stable
-      - name: Update SQLite and PDF parser dependencies
-        run: cargo update -p rusqlite -p lopdf
+      - name: Refresh Iced feature resolution with existing version
+        run: cargo update -p iced --precise 0.13.1
       - name: Export public lockfile for reviewed commit
         shell: bash
         run: |

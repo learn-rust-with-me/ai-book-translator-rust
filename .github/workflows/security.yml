@@ -20,9 +20,14 @@ jobs:
       - name: Require committed Cargo.lock
         run: git ls-files --error-unmatch Cargo.lock
       - run: cargo install --locked cargo-audit
-      - run: cargo install --locked cargo-deny
+      - name: Install cargo-deny
+        id: deny_install
+        run: cargo install --locked cargo-deny
       - run: cargo audit --deny warnings
-      - run: cargo deny --locked check
+      # Collect the independent policy result even when audit rejects an advisory.
+      - name: Cargo deny policy
+        if: ${{ !cancelled() && steps.deny_install.outcome == 'success' }}
+        run: cargo deny --locked check
   secret-scan:
     runs-on: ubuntu-latest
     timeout-minutes: 15

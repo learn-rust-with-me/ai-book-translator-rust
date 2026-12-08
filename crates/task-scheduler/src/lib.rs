@@ -338,7 +338,7 @@ impl Runner {
             .collect::<rusqlite::Result<Vec<_>>>()?;
         drop(s);
         let mut job = jobs.into_iter().find(|j| {
-            filter.map_or(true, |(e, m, u)| {
+            filter.is_none_or(|(e, m, u)| {
                 j.spec.engine == e && j.spec.model == m && j.spec.local_url == u
             }) && (j.spec.engine == "ollama" || allow_cloud)
                 && (!j.spec.remote_consent || allow_remote)

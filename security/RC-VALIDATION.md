@@ -39,3 +39,11 @@ Locked builds, Rustfmt, Clippy, tests, renewed audit and deny checks, native PDF
 - Remaining unmaintained dependencies need parent upgrades or separately reviewed replacements. See the audited lock graph, especially PDFium/chrono, Iced text stack, wasm-timer and DBus dependencies. Do not suppress them.
 
 Evidence: https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48022243886 and https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48022243701.
+
+### Renderer experiment result (712c648)
+
+The read-only runner succeeded, but neither the targeted update nor a fresh `cargo generate-lockfile` removed `lru`. Fresh lock SHA `f408268afb9090bcb6f58efcc9e06b997047d1b9` exactly matched the existing committed lock. `cargo metadata` reported that iced itself enabled only tiny-skia, fonts, theme detection, image and Tokio, but iced_renderer 0.13.0 still resolved iced_wgpu 0.13.5 with `image`, including iced_glyphon and lru. Restore original Iced manifests to preserve GPU support and avoid claiming this was a security fix. A reviewed renderer dependency migration (e.g. a newer Iced release) or maintained upstream fix is required. Do not omit image support, edit the lock manually, or suppress lru advisories.
+
+Evidence: https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48027081245 and https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48026763656.
+
+Round-2 scheduler lint fix and independent strict CI diagnostics are retained. Further Clippy/test/build results remain pending; do not mark them successful until the runner reports completion.

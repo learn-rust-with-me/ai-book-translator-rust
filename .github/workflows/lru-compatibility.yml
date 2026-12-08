@@ -22,7 +22,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import hashlib, os, pathlib, tarfile, tomllib
+          import copy, hashlib, os, pathlib, re, tarfile, tomllib
           lock = tomllib.loads(pathlib.Path('Cargo.lock').read_text())
           entries = [p for p in lock['package'] if p['name'] == 'cryoglyph']
           assert len(entries) == 1
@@ -42,11 +42,22 @@ jobs:
           path = root / 'cryoglyph-0.1.0'
           manifest = path / 'Cargo.toml'
           text = manifest.read_text()
-          original = '[dependencies.lru]\ndefault-features = false\nversion = "0.16"'
-          replacement = '[dependencies.lru]\ndefault-features = false\nversion = "=0.18.5"'
-          assert text.count(original) == 1, 'upstream manifest changed; review required'
-          assert tomllib.loads(text)['package']['license'] == 'MIT OR Apache-2.0 OR Zlib'
-          manifest.write_text(text.replace(original, replacement))
+          before = tomllib.loads(text)
+          assert before['package']['license'] == 'MIT OR Apache-2.0 OR Zlib'
+          dependency = before['dependencies']['lru']
+          print('ABT-LRU-ORIGINAL', dependency)
+          assert dependency['version'] == '0.16', 'unexpected lru requirement'
+          assert dependency.get('default-features') is False
+          sections = list(re.finditer(r'(?ms)^\[dependencies\.lru\][ \t]*\n(.*?)(?=^\[|\Z)', text))
+          assert len(sections) == 1, 'unexpected lru section'
+          section = sections[0]
+          body, count = re.subn(r'(?m)^([ \t]*version[ \t]*=[ \t]*).+$', r'\g<1>"=0.18.5"', section.group(1))
+          assert count == 1, 'unexpected lru version field'
+          patched = text[:section.start(1)] + body + text[section.end(1):]
+          expected = copy.deepcopy(before)
+          expected['dependencies']['lru']['version'] = '=0.18.5'
+          assert tomllib.loads(patched) == expected, 'unexpected manifest changes'
+          manifest.write_text(patched)
           print('ABT-CRATE-SHA256', digest)
           print('ABT-PATCH', 'cryoglyph 0.1.0: lru 0.16 -> =0.18.5; no other source changes')
           with open(os.environ['GITHUB_ENV'], 'a') as env:

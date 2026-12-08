@@ -1,0 +1,105 @@
+name: Native PDF and OCR validation (synthetic)
+on:
+  push:
+    branches: ['experiment/iced-0.14-rc']
+    paths: ['.github/workflows/native-validation.yml', 'src/extract.rs', 'src/ocr.rs', 'src/pdf.rs', 'src/workers.rs', 'tests/advanced_pdf.rs', 'tests/fixtures/**', 'Cargo.lock']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup update stable && rustup default stable
+      - name: Install OCR and test font from Ubuntu repositories
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng fonts-dejavu-core pkg-config libdbus-1-dev
+      - name: Verify matching PDFium publisher asset before extracting one library
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, re, tarfile, urllib.request
+          tag = 'chromium/7350'
+          name = 'pdfium-linux-x64.tgz'
+          asset_url = 'https://github.com/bblanchon/pdfium-binaries/releases/download/chromium%2F7350/' + name
+          api = 'https://api.github.com/repos/bblanchon/pdfium-binaries/releases/tags/chromium%2F7350'
+          req = urllib.request.Request(api, headers={'Accept': 'application/vnd.github+json', 'User-Agent': 'abt-native-test'})
+          with urllib.request.urlopen(req, timeout=30) as response:
+              release = json.loads(response.read(2 * 1024 * 1024))
+          assert release['tag_name'] == tag and not release['draft']
+          assets = [a for a in release['assets'] if a['name'] == name]
+          assert len(assets) == 1
+          asset = assets[0]
+          assert asset['browser_download_url'].replace('/chromium/7350/', '/chromium%2F7350/') == asset_url
+          digest = asset.get('digest') or ''
+          assert re.fullmatch(r'sha256:[0-9a-f]{64}', digest), 'publisher SHA-256 missing; fail closed'
+          size = asset['size']
+          # Pin the exact asset verified by run 48099439959.
+          assert asset['id'] == 281345410
+          assert digest == 'sha256:5a53c802a970d7d1414c0d2fdd8a0900e239b3e7e4eff7a5ddcbd433322606f2'
+          assert size == 2948065
+          root = pathlib.Path(os.environ['RUNNER_TEMP']) / 'abt-native'
+          root.mkdir(exist_ok=False)
+          archive = root / name
+          with urllib.request.urlopen(asset_url, timeout=90) as response:
+              blob = response.read(size + 1)
+          assert len(blob) == size
+          assert hashlib.sha256(blob).hexdigest() == digest.removeprefix('sha256:')
+          archive.write_bytes(blob)
+          print('ABT-PDFIUM-ASSET', asset['id'], digest, size)
+          with tarfile.open(archive, 'r:gz') as tar:
+              members = [m for m in tar if m.name.removeprefix('./') == 'lib/libpdfium.so']
+              assert len(members) == 1
+              member = members[0]
+              assert member.isfile() and 0 < member.size <= 128 * 1024 * 1024
+              with tar.extractfile(member) as source:
+                  binary = source.read(member.size + 1)
+              assert len(binary) == member.size and binary.startswith(b'\x7fELF')
+          library = root / 'libpdfium.so'
+          library.write_bytes(binary)
+          library.chmod(0o644)
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              env.write('BOOK_PDFIUM_LIBRARY=' + str(library) + '\n')
+              env.write('BOOK_OCR_EXECUTABLE=/usr/bin/tesseract\n')
+              env.write('BOOK_OCR_LANG=eng\n')
+              env.write('BOOK_TEST_FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf\n')
+              env.write('BOOK_TEST_SCAN=' + str(pathlib.Path('tests/fixtures/mixed-document.pdf').resolve()) + '\n')
+          PY
+      - name: Verify actual native integration on committed synthetic fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test -p ai-book-translator --locked --test advanced_pdf -- --ignored --nocapture
+          cargo test -p ai-book-translator --locked --lib scanned_pdf_integration -- --ignored --nocapture
+      - name: Exercise CLI import, PDF preview and checkpoint backup restore
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build -p ai-book-translator --locked
+          bin="$PWD/target/debug/ai-book-translator"
+          root="$(mktemp -d "$RUNNER_TEMP/abt-native-check.XXXXXX")"
+          trap 'rm -rf -- "$root"' EXIT
+          "$bin" --work "$root/book" init --input "$BOOK_TEST_SCAN" --font "$BOOK_TEST_FONT"
+          "$bin" --work "$root/book" preview-page --page 2 --output "$root/preview.png"
+          "$bin" --work "$root/book" status > "$root/before.json"
+          "$bin" --work "$root/book" backup --output "$root/snapshot" --confirm-offline
+          "$bin" --work "$root/restored" restore --snapshot "$root/snapshot" --confirm-offline
+          "$bin" --work "$root/restored" status > "$root/after.json"
+          python3 - "$root" <<'PY'
+          import json, pathlib, struct, sys
+          root = pathlib.Path(sys.argv[1])
+          png = (root / 'preview.png').read_bytes()
+          assert png[:8] == b'\x89PNG\r\n\x1a\n'
+          assert png[12:16] == b'IHDR'
+          width, height = struct.unpack('>II', png[16:24])
+          assert 0 < width <= 1200 and 0 < height <= 1800
+          before = json.loads((root / 'before.json').read_text())
+          after = json.loads((root / 'after.json').read_text())
+          assert before == after and before['total'] > 0
+          print('ABT-NATIVE-PREVIEW', width, height)
+          print('ABT-NATIVE-BACKUP-RESTORE verified')
+          PY

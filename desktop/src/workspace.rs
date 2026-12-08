@@ -130,7 +130,7 @@ pub struct State {
 }
 fn content(c: &text_editor::Content) -> String {
     c.lines()
-        .map(|l| l.to_string())
+        .map(|l| l.text.into_owned())
         .collect::<Vec<_>>()
         .join("\n")
 }
@@ -519,9 +519,9 @@ fn editor_style(
     status: text_editor::Status,
 ) -> text_editor::Style {
     use iced::widget::text_input::Status as Input;
-    let focused = matches!(status, text_editor::Status::Focused);
+    let focused = matches!(status, text_editor::Status::Focused { .. });
     let input = match status {
-        text_editor::Status::Active | text_editor::Status::Focused => Input::Active,
+        text_editor::Status::Active | text_editor::Status::Focused { .. } => Input::Active,
         text_editor::Status::Hovered => Input::Hovered,
         text_editor::Status::Disabled => Input::Disabled,
     };
@@ -533,7 +533,6 @@ fn editor_style(
     text_editor::Style {
         background: t.background,
         border: t.border,
-        icon: t.icon,
         placeholder: t.placeholder,
         value: t.value,
         selection: t.selection,
@@ -757,7 +756,7 @@ pub fn view(a: &App) -> Element<'_, AppMessage> {
         let edit = text_editor(&s.editor)
             .height(Length::Fixed(u.workspace_editor_height as f32))
             .font(d.body())
-            .size(u.body_size)
+            .size(u32::from(u.body_size))
             .padding(u.input_padding)
             .style(move |_, status| editor_style(d, status));
         let edit = if write && editable {
@@ -897,7 +896,7 @@ pub fn view(a: &App) -> Element<'_, AppMessage> {
         let g = text_editor(&s.global)
             .height(Length::Fixed(u.workspace_glossary_height as f32))
             .font(d.body())
-            .size(u.body_size)
+            .size(u32::from(u.body_size))
             .padding(u.input_padding)
             .style(move |_, status| editor_style(d, status));
         let g = if write {
@@ -908,7 +907,7 @@ pub fn view(a: &App) -> Element<'_, AppMessage> {
         let b = text_editor(&s.terms)
             .height(Length::Fixed(u.workspace_glossary_height as f32))
             .font(d.body())
-            .size(u.body_size)
+            .size(u32::from(u.body_size))
             .padding(u.input_padding)
             .style(move |_, status| editor_style(d, status));
         let b = if write {
@@ -952,4 +951,16 @@ pub fn view(a: &App) -> Element<'_, AppMessage> {
         ));
     }
     out.into()
+}
+
+#[cfg(test)]
+mod editor_content_tests {
+    use super::*;
+
+    #[test]
+    fn preserves_vietnamese_code_and_blank_lines() {
+        let input = "Cấp phát bộ nhớ\n\nfn main() {}";
+        let editor = text_editor::Content::with_text(input);
+        assert_eq!(content(&editor), input);
+    }
 }

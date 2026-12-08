@@ -227,6 +227,7 @@ impl Design {
                 text: self.ink(),
                 primary: self.primary(),
                 success: self.success(),
+                warning: pro::color(&pro::ui().warning),
                 danger: self.danger(),
             },
         )
@@ -259,6 +260,7 @@ impl Design {
         }
         if let Self::Custom(t) = self {
             return container::Style {
+                snap: true,
                 text_color: Some(self.ink()),
                 background: Some(runtime_rgb(t.surface).into()),
                 border: border(self.line(), t.border_width as f32, t.card_radius as f32),
@@ -278,6 +280,7 @@ impl Design {
             _ => 8.0,
         };
         container::Style {
+            snap: true,
             text_color: Some(self.ink()),
             background: Some(Color::WHITE.into()),
             border: border(
@@ -296,6 +299,7 @@ impl Design {
         if self == Self::Professional {
             let t = pro::tokens();
             return container::Style {
+                snap: true,
                 text_color: Some(runtime_rgb(t.button_ink)),
                 background: Some(self.primary().into()),
                 border: border(self.primary(), 0.0, t.card_radius as f32),
@@ -304,6 +308,7 @@ impl Design {
         }
         if let Self::Custom(t) = self {
             return container::Style {
+                snap: true,
                 text_color: Some(runtime_rgb(t.button_ink)),
                 background: Some(self.primary().into()),
                 border: border(self.line(), 0.0, t.card_radius as f32),
@@ -319,6 +324,7 @@ impl Design {
             _ => self.primary(),
         };
         container::Style {
+            snap: true,
             text_color: Some(Color::WHITE),
             background: Some(bg.into()),
             border: border(bg, 0.0, 8.0),
@@ -355,6 +361,7 @@ impl Design {
                 _ => {}
             }
             return button::Style {
+                snap: true,
                 background: Some(bg.into()),
                 text_color: fg,
                 border: border(self.line(), t.border_width as f32, t.button_radius as f32),
@@ -417,6 +424,7 @@ impl Design {
             _ => {}
         }
         button::Style {
+            snap: true,
             background: Some(bg.into()),
             text_color: fg,
             border: border(line, width, radius),
@@ -435,12 +443,12 @@ impl Design {
             return text_input::Style {
                 background: runtime_rgb(t.input).into(),
                 border: border(
-                    if matches!(status, text_input::Status::Focused) {
+                    if matches!(status, text_input::Status::Focused { .. }) {
                         self.primary()
                     } else {
                         self.line()
                     },
-                    if matches!(status, text_input::Status::Focused) {
+                    if matches!(status, text_input::Status::Focused { .. }) {
                         (t.border_width + 1) as f32
                     } else {
                         t.border_width as f32
@@ -463,7 +471,7 @@ impl Design {
             Color::WHITE
         };
         let (stroke, width) = match status {
-            text_input::Status::Focused => (self.primary(), 2.0),
+            text_input::Status::Focused { .. } => (self.primary(), 2.0),
             text_input::Status::Hovered => (self.primary(), 1.0),
             text_input::Status::Disabled => {
                 bg = rgb(0xf1f5f9);

@@ -95,12 +95,12 @@ fn valid_limit(s: &str) -> bool {
 pub(super) fn body<'a>(d: Design, value: impl Into<String>) -> iced::widget::Text<'a> {
     text(value.into())
         .font(d.body())
-        .size(pro::ui().body_size)
+        .size(u32::from(pro::ui().body_size))
         .shaping(iced::widget::text::Shaping::Advanced)
 }
 pub(super) fn muted<'a>(d: Design, value: impl Into<String>) -> iced::widget::Text<'a> {
     body(d, value)
-        .size(pro::ui().small_size)
+        .size(u32::from(pro::ui().small_size))
         .color(if d == Design::Professional {
             pro::color(&pro::ui().muted)
         } else {
@@ -108,10 +108,14 @@ pub(super) fn muted<'a>(d: Design, value: impl Into<String>) -> iced::widget::Te
         })
 }
 pub(super) fn title<'a>(d: Design, value: impl Into<String>) -> iced::widget::Text<'a> {
-    body(d, value).font(d.head()).size(d.headline_size(48))
+    body(d, value)
+        .font(d.head())
+        .size(u32::from(d.headline_size(48)))
 }
 pub(super) fn heading<'a>(d: Design, value: impl Into<String>) -> iced::widget::Text<'a> {
-    body(d, value).font(d.head()).size(d.headline_size(32))
+    body(d, value)
+        .font(d.head())
+        .size(u32::from(d.headline_size(32)))
 }
 fn code<'a>(d: Design, value: impl Into<String>) -> iced::widget::Text<'a> {
     body(d, value).font(d.mono()).size(14)
@@ -189,7 +193,7 @@ fn choice<'a, T: Clone + PartialEq + ToString + 'a>(
     pick_list(values, selected, on_select)
         .placeholder("Chọn một mục")
         .font(d.body())
-        .text_size(pro::ui().body_size)
+        .text_size(u32::from(pro::ui().body_size))
         .padding([12, 12])
         .width(Length::Fill)
         .style(move |theme: &Theme, s| {
@@ -209,7 +213,7 @@ fn choice<'a, T: Clone + PartialEq + ToString + 'a>(
                     } else {
                         pro::color(&u.focus)
                     },
-                    width: if s == pick_list::Status::Opened {
+                    width: if matches!(s, pick_list::Status::Opened { .. }) {
                         2.0
                     } else {
                         1.0
@@ -271,7 +275,7 @@ fn text_field<'a>(
 ) -> Element<'a, Message> {
     let mut input = text_input("Nhập giá trị…", value)
         .font(d.body())
-        .size(pro::ui().body_size)
+        .size(u32::from(pro::ui().body_size))
         .padding(pro::ui().input_padding)
         .width(Length::Fill)
         .style(move |_, s| d.input(s));
@@ -312,7 +316,11 @@ fn book_select<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
 fn metric<'a>(d: Design, label: &str, value: impl Into<String>) -> Element<'a, Message> {
     panel(
         d,
-        column![muted(d, label), code(d, value).size(pro::ui().metric_size)].spacing(6),
+        column![
+            muted(d, label),
+            code(d, value).size(u32::from(pro::ui().metric_size))
+        ]
+        .spacing(6),
         false,
     )
 }
@@ -338,7 +346,7 @@ fn progress<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
     let mut content = column![
         row![
             heading(d, "Tiến trình dịch"),
-            Space::with_width(Length::Fill),
+            Space::new().width(Length::Fill),
             status(d, phase.0, phase.1)
         ]
         .align_y(iced::Alignment::Center),
@@ -354,7 +362,7 @@ fn progress<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
                     .unwrap_or_else(|| "—".into())
             )
             .size(40),
-            Space::with_width(Length::Fill),
+            Space::new().width(Length::Fill),
             muted(d, "Tính theo khối văn bản")
         ]
         .align_y(iced::Alignment::Center)
@@ -363,7 +371,7 @@ fn progress<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
     if let Some(value) = percent {
         content = content.push(
             progress_bar(0.0..=100.0, value)
-                .height(pro::ui().progress_height as f32)
+                .girth(pro::ui().progress_height as f32)
                 .style(move |theme| {
                     if d == Design::Professional {
                         iced::widget::progress_bar::Style {
@@ -549,7 +557,7 @@ fn dashboard<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
         ),
         row![
             body(d, format!("AI: {}", a.engine.engine)),
-            Space::with_width(Length::Fill),
+            Space::new().width(Length::Fill),
             action(
                 d,
                 "+ Đăng ký sách",
@@ -561,7 +569,7 @@ fn dashboard<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
         .align_y(iced::Alignment::Center),
         book_select(a, av)
     ]
-    .spacing(d.gap());
+    .spacing(u32::from(d.gap()));
     // Preserve the user's existing dashboard layout. Adjacent connection sections
     // share a row at the minimum supported desktop width.
     let mut iter = a.layout.sections.iter().peekable();
@@ -593,7 +601,7 @@ fn dashboard<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
         if let Some(cpu) = s.cpu_percent {
             monitor = monitor
                 .push(body(d, format!("CPU: {:.1}%", cpu)))
-                .push(progress_bar(0.0..=100.0, cpu).height(pro::ui().progress_height as f32));
+                .push(progress_bar(0.0..=100.0, cpu).girth(pro::ui().progress_height as f32));
         } else {
             monitor = monitor.push(body(d, "CPU: không có số liệu"));
         }
@@ -612,7 +620,7 @@ fn dashboard<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
                 ))
                 .push(
                     progress_bar(0.0..=100.0, pct.clamp(0.0, 100.0))
-                        .height(pro::ui().progress_height as f32),
+                        .girth(pro::ui().progress_height as f32),
                 );
         } else {
             monitor = monitor.push(body(d, "RAM: không có số liệu"));
@@ -709,7 +717,7 @@ fn book_tile<'a>(a: &'a App, e: &'a Entry, av: &Available) -> Element<'a, Messag
             .push(code(d, format!("{pct:.1}%")).size(22))
             .push(
                 progress_bar(0.0..=100.0, pct)
-                    .height(12.0)
+                    .girth(12.0)
                     .style(move |theme| {
                         if d == Design::Professional {
                             iced::widget::progress_bar::Style {
@@ -946,7 +954,7 @@ fn library<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
         content=content.push(panel(d,column![heading(d,if c.scanning{"Đang đọc thư viện…"}else{"Không có sách phù hợp"}),muted(d,"Thêm PDF hoặc thay đổi bộ lọc. Sách scan: cấu hình BOOK_OCR_EXECUTABLE để OCR cục bộ (xem README).")].spacing(8),false));
     } else {
         let mut cards = iced::widget::Row::new()
-            .spacing(pro::ui().library_grid_gap)
+            .spacing(u32::from(pro::ui().library_grid_gap))
             .width(Length::Fill);
         for e in visible {
             cards = cards.push(book_tile(a, e, av));
@@ -1017,7 +1025,9 @@ fn ai_engine<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
             form=form.push(body(d,format!("Biến môi trường: {k}"))).push(status(d,if key_present{"Đã thiết lập biến môi trường (chưa xác thực API)"}else{"Không có biến môi trường — backend sẽ thử OS keyring"},if key_present{Tone::Neutral}else{Tone::Warning})).push(muted(d,"Văn bản sách sẽ được gửi đến nhà cung cấp này. Key có thể được lưu qua lệnh secrets set, không lưu vào JSON."));
         }
         if key.is_some() {
-            let check=checkbox("Tôi đồng ý gửi nội dung, thuật ngữ và ngữ cảnh (nếu bật) của các job khớp provider/model này đến Cloud API",a.cloud_consent);
+            let check = checkbox(a.cloud_consent).label(
+                "Tôi đồng ý gửi nội dung, thuật ngữ và ngữ cảnh (nếu bật) của các job khớp provider/model này đến Cloud API",
+            );
             form = form.push(if editable {
                 check.on_toggle(Message::CloudConsent)
             } else {
@@ -1025,9 +1035,8 @@ fn ai_engine<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
             });
         }
         if engine == Engine::Ollama {
-            let check = checkbox(
+            let check = checkbox(a.remote_consent).label(
                 "Cho phép gửi nội dung các job khớp cấu hình đến endpoint Ollama từ xa qua HTTPS",
-                a.remote_consent,
             );
             form = form.push(if editable {
                 check.on_toggle(Message::RemoteConsent)
@@ -1122,7 +1131,7 @@ fn ai_engine<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
             false
         )
     ]
-    .spacing(d.gap())
+    .spacing(u32::from(d.gap()))
     .into()
 }
 fn connection<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
@@ -1326,7 +1335,7 @@ fn connection<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
             true
         )
     ]
-    .spacing(d.gap())
+    .spacing(u32::from(d.gap()))
     .into()
 }
 fn appearance<'a>(a: &'a App) -> Element<'a, Message> {
@@ -1351,11 +1360,11 @@ fn appearance<'a>(a: &'a App) -> Element<'a, Message> {
         )
         .into()
     };
-    column![title(d,"Giao diện"),muted(d,"Đổi theme không ảnh hưởng đến tiến trình dịch hoặc kết nối."),panel(d,column![heading(d,"Design System"),choice(d,designs,Some(d),Message::ChangeDesign),muted(d,"Translator Professional là giao diện mặc định được kiểm tra tương phản. Theme cũ và theme import không mặc nhiên đạt AA."),row![action(d,"Import theme",Some(Message::ImportTheme),true,false),action(d,"Xuất JSON",(matches!(d,Design::Custom(_))||d==Design::Professional).then_some(Message::ExportTheme),false,false),action(d,"Xóa theme",matches!(d,Design::Custom(_)).then_some(Message::RemoveTheme),false,true)].spacing(8),muted(d,format!("{} / 32 theme tùy chỉnh",a.themes.len())),editor].spacing(12),false),panel(d,column![heading(d,"Bố cục dashboard"),row![action(d,"Đảo thứ tự",Some(Message::ReverseLayout),false,false),action(d,"Khôi phục mặc định",Some(Message::ResetLayout),false,false)].spacing(8)].spacing(12),false),panel(d,column![heading(d,"Xem trước component"),body(d,"Văn bản tiếng Việt • 0123456789"),status(d,"Đã hoàn thành — ví dụ",Tone::Success),status(d,"Cần kiểm tra — ví dụ",Tone::Warning),status(d,"Lỗi kết nối — ví dụ",Tone::Error),row![action(d,"Primary",Some(Message::Navigate(Page::Appearance)),true,false),action(d,"Secondary",Some(Message::Navigate(Page::Appearance)),false,false),action(d,"Disabled",None,false,false)].spacing(8)].spacing(12),true)].spacing(d.gap()).into()
+    column![title(d,"Giao diện"),muted(d,"Đổi theme không ảnh hưởng đến tiến trình dịch hoặc kết nối."),panel(d,column![heading(d,"Design System"),choice(d,designs,Some(d),Message::ChangeDesign),muted(d,"Translator Professional là giao diện mặc định được kiểm tra tương phản. Theme cũ và theme import không mặc nhiên đạt AA."),row![action(d,"Import theme",Some(Message::ImportTheme),true,false),action(d,"Xuất JSON",(matches!(d,Design::Custom(_))||d==Design::Professional).then_some(Message::ExportTheme),false,false),action(d,"Xóa theme",matches!(d,Design::Custom(_)).then_some(Message::RemoveTheme),false,true)].spacing(8),muted(d,format!("{} / 32 theme tùy chỉnh",a.themes.len())),editor].spacing(12),false),panel(d,column![heading(d,"Bố cục dashboard"),row![action(d,"Đảo thứ tự",Some(Message::ReverseLayout),false,false),action(d,"Khôi phục mặc định",Some(Message::ResetLayout),false,false)].spacing(8)].spacing(12),false),panel(d,column![heading(d,"Xem trước component"),body(d,"Văn bản tiếng Việt • 0123456789"),status(d,"Đã hoàn thành — ví dụ",Tone::Success),status(d,"Cần kiểm tra — ví dụ",Tone::Warning),status(d,"Lỗi kết nối — ví dụ",Tone::Error),row![action(d,"Primary",Some(Message::Navigate(Page::Appearance)),true,false),action(d,"Secondary",Some(Message::Navigate(Page::Appearance)),false,false),action(d,"Disabled",None,false,false)].spacing(8)].spacing(12),true)].spacing(u32::from(d.gap())).into()
 }
 fn help<'a>(a: &'a App) -> Element<'a, Message> {
     let d = a.design;
-    column![title(d,"Trợ giúp"),panel(d,column![heading(d,"Bắt đầu nhanh"),body(d,"1. Đăng ký PDF hoặc chọn checkpoint trong Thư viện sách."),body(d,"2. Chọn Ollama, OpenAI, Gemini hoặc Claude trong Cấu hình AI. Hoặc dùng MCP nếu có quyền Workspace."),body(d,"3. Chọn sách, thêm job và theo dõi Hàng đợi (Alt+8). PDF chỉ xuất khi hoàn thành."),action(d,"Sao chép Agent Instructions",Some(Message::CopyInstructions),false,false)].spacing(12),false),panel(d,column![heading(d,"Bàn phím"),body(d,"Alt+1…9: chuyển mục; F1: trợ giúp; F5: làm mới; Tab / Shift+Tab: chuyển trường nhập; Ctrl+K: chọn ô lệnh."),muted(d,"Nhập một lệnh và nhấn Enter. Đây là lệnh nội bộ, không phải terminal và không thực thi shell."),code(d,super::commands::HELP),muted(d,"Không nhập API key hoặc bí mật vào ô lệnh.")].spacing(12),false)].spacing(d.gap()).into()
+    column![title(d,"Trợ giúp"),panel(d,column![heading(d,"Bắt đầu nhanh"),body(d,"1. Đăng ký PDF hoặc chọn checkpoint trong Thư viện sách."),body(d,"2. Chọn Ollama, OpenAI, Gemini hoặc Claude trong Cấu hình AI. Hoặc dùng MCP nếu có quyền Workspace."),body(d,"3. Chọn sách, thêm job và theo dõi Hàng đợi (Alt+8). PDF chỉ xuất khi hoàn thành."),action(d,"Sao chép Agent Instructions",Some(Message::CopyInstructions),false,false)].spacing(12),false),panel(d,column![heading(d,"Bàn phím"),body(d,"Alt+1…9: chuyển mục; F1: trợ giúp; F5: làm mới; Tab / Shift+Tab: chuyển trường nhập; Ctrl+K: chọn ô lệnh."),muted(d,"Nhập một lệnh và nhấn Enter. Đây là lệnh nội bộ, không phải terminal và không thực thi shell."),code(d,super::commands::HELP),muted(d,"Không nhập API key hoặc bí mật vào ô lệnh.")].spacing(12),false)].spacing(u32::from(d.gap())).into()
 }
 
 fn security(a: &App) -> Element<'_, Message> {
@@ -1374,7 +1383,7 @@ fn security(a: &App) -> Element<'_, Message> {
         panel(d,column![heading(d,"Quản lý bí mật"),body(d,"OS keyring hoặc biến môi trường. Không nhập secret vào Command Bar."),code(d,"cargo run -p ai-book-translator -- secrets set GEMINI_API_KEY"),code(d,"cargo run -p ai-book-translator -- secrets status GEMINI_API_KEY"),muted(d,"Windows Credential Manager / Linux Secret Service. Ubuntu headless có thể dùng biến môi trường.")].spacing(12),false),
         panel(d,column![heading(d,"Chính sách dữ liệu"),body(d,if a.cloud_consent{"Đã đồng ý Cloud API cho phiên hiện tại"}else{"Chưa đồng ý Cloud API cho phiên hiện tại"}),body(d,"PDF worker riêng; giới hạn 256 MiB / 5.000 trang; lease SQLite chống ghi đè."),muted(d,"BOOK_MIN_AVAILABLE_MIB kiểm tra RAM khả dụng trước khi nhận việc; không phải hard limit. Linux service có cgroup limits. Windows chưa có Job Object. Không mở PDF không tin cậy ngoài môi trường cô lập.")].spacing(12),false),
         panel(d,column![heading(d,"Quality Gate"),status(d,"Chưa xác minh kết quả audit / build trên máy này",Tone::Warning),code(d,"cargo test --workspace --locked\ncargo audit\ncargo deny check\ngitleaks git --redact"),muted(d,"Xem SECURITY.md và security/SECURITY-REPORT.md. Phải chạy trên bản Cargo.lock thực tế trước phát hành.")].spacing(12),false)
-    ].spacing(d.gap()).into()
+    ].spacing(u32::from(d.gap())).into()
 }
 fn job_label(j: &Job) -> (&'static str, Tone) {
     match j.state.as_str() {
@@ -1416,7 +1425,7 @@ fn jobs<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
         row![action(d,"Chạy / khôi phục hàng đợi",start.then_some(Message::StartQueue),true,false),action(d,"Tạm dừng tất cả",(!a.busy&&has_pending).then_some(Message::StopTranslation),false,false)].spacing(8).wrap(),
         row![action(d,"Cấu hình AI",Some(Message::Navigate(Page::Engine)),false,false),action(d,"Thêm sách",Some(Message::Navigate(Page::Setup)),false,false)].spacing(8),
         muted(d,"Đưa về hàng đợi (Resume) chuyển job sang trạng thái chờ; nếu runner đã dừng, nhấn Chạy / khôi phục. Hủy job không xóa bản dịch. Khi hết ngân sách, tạo job mới từ checkpoint.")].spacing(10),true)
-    ].spacing(d.gap());
+    ].spacing(u32::from(d.gap()));
     if let Some(err) = &a.queue_error {
         col = col.push(status(
             d,
@@ -1494,7 +1503,7 @@ fn jobs<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
                 100.0 * p.completed as f32 / p.total as f32
             };
             info = info
-                .push(progress_bar(0.0..=100.0, pct.clamp(0.0, 100.0)).height(12.0))
+                .push(progress_bar(0.0..=100.0, pct.clamp(0.0, 100.0)).girth(12.0))
                 .push(muted(
                     d,
                     format!(
@@ -1597,7 +1606,7 @@ pub fn view(a: &App) -> Element<'_, Message> {
     let mut nav = column![
         heading(d, "Book Translator"),
         muted(d, format!("DESKTOP / v{}", env!("CARGO_PKG_VERSION"))),
-        Space::with_height(12)
+        Space::new().height(12)
     ]
     .spacing(6);
     for (i, (page, label)) in PAGES.iter().copied().enumerate() {
@@ -1606,7 +1615,7 @@ pub fn view(a: &App) -> Element<'_, Message> {
             button(
                 row![
                     body(d, label).width(Length::Fill),
-                    body(d, format!("Alt+{}", i + 1)).size(u.small_size)
+                    body(d, format!("Alt+{}", i + 1)).size(u32::from(u.small_size))
                 ]
                 .align_y(iced::Alignment::Center)
                 .spacing(6),
@@ -1625,7 +1634,7 @@ pub fn view(a: &App) -> Element<'_, Message> {
         );
     }
     nav = nav
-        .push(Space::with_height(16))
+        .push(Space::new().height(16))
         .push(muted(d, "Phiên dịch giữ checkpoint"))
         .push(muted(d, "Ctrl+K: lệnh bàn phím"));
     let sidebar = container(scrollable(nav).height(Length::Fill))
@@ -1650,7 +1659,7 @@ pub fn view(a: &App) -> Element<'_, Message> {
             text_input("Ví dụ: refresh hoặc ai ollama", &a.command)
                 .id(COMMAND_ID)
                 .font(d.body())
-                .size(u.body_size)
+                .size(u32::from(u.body_size))
                 .padding(u.input_padding)
                 .on_input(Message::CommandInput)
                 .on_submit(Message::RunCommand)
@@ -1700,7 +1709,7 @@ pub fn view(a: &App) -> Element<'_, Message> {
                 .padding([8, 4])
         )
         .spacing(8)
-        .id(scrollable::Id::new(SCROLL_ID))
+        .id(SCROLL_ID)
         .height(Length::Fill)
     ]
     .spacing(12);

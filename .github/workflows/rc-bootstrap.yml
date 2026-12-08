@@ -1,0 +1,48 @@
+name: RC bootstrap (read-only)
+on:
+  push:
+    branches: ['release/v0.9.5-sync']
+    paths: ['.github/workflows/rc-bootstrap.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lockfile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup update stable && rustup default stable
+      - name: Resolve actual dependency lock
+        run: cargo generate-lockfile
+      - name: Export public lockfile for reviewed commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'ABT-BEGIN:Cargo.lock:%s:%s\n' "$(git hash-object Cargo.lock)" "$(wc -c < Cargo.lock | tr -d ' ')"
+          base64 -w 120 Cargo.lock | sed 's/^/ABT-DATA:/'
+          echo ABT-END
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup update stable && rustup default stable && rustup component add rustfmt
+      - name: Format tracked source
+        run: cargo fmt --all
+      - name: Verify format
+        run: cargo fmt --all -- --check
+      - name: Export formatted public source for reviewed commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' file; do
+            printf 'ABT-BEGIN:%s:%s:%s\n' "$file" "$(git hash-object "$file")" "$(wc -c < "$file" | tr -d ' ')"
+            base64 -w 120 "$file" | sed 's/^/ABT-DATA:/'
+            echo ABT-END
+          done < <(git diff --name-only -z -- '*.rs')
+          git diff --stat

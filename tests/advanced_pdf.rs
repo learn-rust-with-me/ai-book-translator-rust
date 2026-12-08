@@ -61,7 +61,10 @@ fn mixed_pdf_round_trip_and_tamper_rejection() {
     for id in original.get_pages().values() {
         assert!(out_pages.values().any(|out| out == id));
         let original_content = original.get_page_content(*id);
-        assert!(!original_content.is_empty(), "fixture page must have content");
+        assert!(
+            !original_content.is_empty(),
+            "fixture page must have content"
+        );
         assert_eq!(original_content, result.get_page_content(*id));
     }
     let cat = result.trailer.get(b"Root").unwrap().as_reference().unwrap();

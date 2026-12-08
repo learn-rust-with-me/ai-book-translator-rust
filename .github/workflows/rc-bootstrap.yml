@@ -15,8 +15,27 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup update stable && rustup default stable
-      - name: Refresh Iced feature resolution with existing version
-        run: cargo update -p iced --precise 0.13.1
+      - name: Inspect resolved Iced features and rebuild candidate lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo metadata --format-version 1 > "${RUNNER_TEMP}/abt-metadata.json"
+          python3 - <<'PY'
+          import json, os
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "abt-metadata.json")) as f:
+              metadata = json.load(f)
+          packages = {p["id"]: p for p in metadata["packages"]}
+          for node in metadata["resolve"]["nodes"]:
+              name = packages[node["id"]]["name"]
+              if name in ("iced", "iced_renderer", "iced_widget", "iced_wgpu", "iced_tiny_skia", "iced_glyphon", "lru"):
+                  print("ABT-RESOLVE", name, packages[node["id"]]["version"], node["features"])
+                  if name == "iced_wgpu":
+                      for parent in metadata["resolve"]["nodes"]:
+                          if node["id"] in parent["dependencies"]:
+                              print("ABT-PARENT", packages[parent["id"]]["name"], parent["features"])
+          PY
+          # Try a clean resolution in the runner only. Never commit it automatically.
+          cargo generate-lockfile
       - name: Export public lockfile for reviewed commit
         shell: bash
         run: |

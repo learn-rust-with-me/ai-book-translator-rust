@@ -1268,11 +1268,11 @@ fn update(a: &mut App, m: Message) -> Task<Message> {
             }
         },
         Message::ExportTheme => {
-            if let Some(t) = (match a.design {
+            if let Some(t) = match a.design {
                 Design::Custom(t) => Some(t),
                 Design::Professional => Some(professional::tokens()),
                 _ => None,
-            }) {
+            } {
                 return Task::perform(
                     async move {
                         let Some(file) = rfd::AsyncFileDialog::new()

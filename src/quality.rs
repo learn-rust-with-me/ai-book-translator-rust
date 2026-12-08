@@ -513,16 +513,27 @@ pub(crate) fn effective_glossary(db: &Connection, base: &Value) -> Result<Value>
     schema(db)?;
     Ok(Policy::read(db)?.effective(base)?.0)
 }
+pub(crate) struct RecordInput<'a> {
+    pub book_id: &'a str,
+    pub id: i64,
+    pub kind: &'a str,
+    pub source: &'a str,
+    pub text: &'a str,
+}
+
 pub(crate) fn record(
     tx: &Transaction<'_>,
     base: &Value,
-    book_id: &str,
-    id: i64,
-    kind: &str,
-    source: &str,
-    text: &str,
+    input: RecordInput<'_>,
     prepared: Option<&Prepared>,
 ) -> Result<()> {
+    let RecordInput {
+        book_id,
+        id,
+        kind,
+        source,
+        text,
+    } = input;
     schema(tx)?;
     let p = Policy::read(tx)?;
     let (glossary, terms) = p.effective(base)?;

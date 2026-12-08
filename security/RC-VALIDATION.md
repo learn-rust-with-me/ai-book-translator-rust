@@ -47,3 +47,11 @@ The read-only runner succeeded, but neither the targeted update nor a fresh `car
 Evidence: https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48027081245 and https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48026763656.
 
 Round-2 scheduler lint fix and independent strict CI diagnostics are retained. Further Clippy/test/build results remain pending; do not mark them successful until the runner reports completion.
+
+## Round 3: build, tests and licensing
+
+On `49a4310`, locked cargo check, rustfmt and workspace build succeeded on both Windows and Ubuntu. Strict Clippy failed on four backend diagnostics; workspace tests did not compile because lopdf 0.45 returns Vec<u8> directly from get_page_content. Fixed the unused import, fallible conversion, argument grouping, inclusive range validation, unnecessary parentheses and the obsolete test calls. Retained original-page byte comparison and added nonempty fixture guard. Added exact version constraints for local workspace path dependencies to address wildcard diagnostics without changing the security policy. Revalidation is required.
+
+Cargo Audit still reports 16 denied warnings; Cargo Deny independently reports advisories, wildcard and licensing failures (sources check passes). Workspace crates lack declared licenses and webpki-roots uses CDLA-Permissive-2.0, which is outside the provisional allowlist. Do not select a project license or expand the license allowlist without owner review. The direct ttf-parser advisory and transitive lru advisories also remain open.
+
+Evidence: https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48027301112 and https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48027301102.

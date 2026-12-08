@@ -189,11 +189,13 @@ impl Book {
         quality::record(
             &tx,
             &self.config["glossary"],
-            book_id,
-            id,
-            &kind,
-            &source,
-            text,
+            quality::RecordInput {
+                book_id,
+                id,
+                kind: &kind,
+                source: &source,
+                text,
+            },
             prepared,
         )?;
         tx.execute(

@@ -116,7 +116,7 @@ pub(crate) fn extract(source: &Path) -> Result<ExtractedBook> {
         })
         .transpose()?;
     if let Some(p) = &pdf {
-        if usize::try_from(p.pages().len())? != page_map.len() {
+        if usize::from(p.pages().len()) != page_map.len() {
             bail!("PDFium page count mismatch");
         }
     }

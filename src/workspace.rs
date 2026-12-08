@@ -19,7 +19,7 @@ fn revision_token(id: i64, version: i64, text: &str) -> String {
 impl Book {
     /// Paged, bounded summaries; source and target full text only on selection.
     pub fn workspace_blocks(&self, filter: &str, offset: i64) -> Result<Value> {
-        if offset < 0 || offset > 10_000_000 {
+        if !(0..=10_000_000).contains(&offset) {
             bail!("Invalid block offset")
         }
         let mut db = self.db()?;
@@ -115,11 +115,13 @@ impl Book {
         quality::record(
             &tx,
             &self.config["glossary"],
-            book_id,
-            id,
-            &kind,
-            &source,
-            text,
+            quality::RecordInput {
+                book_id,
+                id,
+                kind: &kind,
+                source: &source,
+                text,
+            },
             None,
         )?;
         let current = security_core::checked_file(self.root(), "book_vi.pdf", true)?;

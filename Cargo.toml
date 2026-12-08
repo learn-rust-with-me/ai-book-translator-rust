@@ -18,13 +18,13 @@ pdfium-render = "=0.8.36"
 ttf-parser = "0.25"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 url = "2"
-security-core = {path="crates/security-core"}
+security-core = { path = "crates/security-core", version = "=0.9.5" }
 uuid = {version="1",features=["v4"]}
 zeroize = "1"
 rpassword = "7"
 tempfile = "3"
 image = {version="0.25",default-features=false,features=["png"]}
 
-task-scheduler = { path = "crates/task-scheduler" }
+task-scheduler = { path = "crates/task-scheduler", version = "=0.9.5" }
 
 sysinfo = {version="=0.33.1",default-features=false,features=["system"]}

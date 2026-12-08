@@ -1,6 +1,6 @@
 //! Transactional reservation for pending blocks. Old checkpoint schemas migrate in place.
 use crate::Book;
-use anyhow::{bail, Context, Result};
+use anyhow::{bail, Result};
 use rusqlite::{params, Connection, Transaction, TransactionBehavior};
 use serde_json::{json, Value};
 use std::time::{SystemTime, UNIX_EPOCH};

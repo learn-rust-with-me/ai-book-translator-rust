@@ -371,7 +371,7 @@ fn progress<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
     if let Some(value) = percent {
         content = content.push(
             progress_bar(0.0..=100.0, value)
-                .height(pro::ui().progress_height as f32)
+                .girth(pro::ui().progress_height as f32)
                 .style(move |theme| {
                     if d == Design::Professional {
                         iced::widget::progress_bar::Style {
@@ -601,7 +601,7 @@ fn dashboard<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
         if let Some(cpu) = s.cpu_percent {
             monitor = monitor
                 .push(body(d, format!("CPU: {:.1}%", cpu)))
-                .push(progress_bar(0.0..=100.0, cpu).height(pro::ui().progress_height as f32));
+                .push(progress_bar(0.0..=100.0, cpu).girth(pro::ui().progress_height as f32));
         } else {
             monitor = monitor.push(body(d, "CPU: không có số liệu"));
         }
@@ -620,7 +620,7 @@ fn dashboard<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
                 ))
                 .push(
                     progress_bar(0.0..=100.0, pct.clamp(0.0, 100.0))
-                        .height(pro::ui().progress_height as f32),
+                        .girth(pro::ui().progress_height as f32),
                 );
         } else {
             monitor = monitor.push(body(d, "RAM: không có số liệu"));
@@ -717,7 +717,7 @@ fn book_tile<'a>(a: &'a App, e: &'a Entry, av: &Available) -> Element<'a, Messag
             .push(code(d, format!("{pct:.1}%")).size(22))
             .push(
                 progress_bar(0.0..=100.0, pct)
-                    .height(12.0)
+                    .girth(12.0)
                     .style(move |theme| {
                         if d == Design::Professional {
                             iced::widget::progress_bar::Style {
@@ -1025,7 +1025,9 @@ fn ai_engine<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
             form=form.push(body(d,format!("Biến môi trường: {k}"))).push(status(d,if key_present{"Đã thiết lập biến môi trường (chưa xác thực API)"}else{"Không có biến môi trường — backend sẽ thử OS keyring"},if key_present{Tone::Neutral}else{Tone::Warning})).push(muted(d,"Văn bản sách sẽ được gửi đến nhà cung cấp này. Key có thể được lưu qua lệnh secrets set, không lưu vào JSON."));
         }
         if key.is_some() {
-            let check=checkbox("Tôi đồng ý gửi nội dung, thuật ngữ và ngữ cảnh (nếu bật) của các job khớp provider/model này đến Cloud API",a.cloud_consent);
+            let check = checkbox(a.cloud_consent).label(
+                "Tôi đồng ý gửi nội dung, thuật ngữ và ngữ cảnh (nếu bật) của các job khớp provider/model này đến Cloud API",
+            );
             form = form.push(if editable {
                 check.on_toggle(Message::CloudConsent)
             } else {
@@ -1033,9 +1035,8 @@ fn ai_engine<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
             });
         }
         if engine == Engine::Ollama {
-            let check = checkbox(
+            let check = checkbox(a.remote_consent).label(
                 "Cho phép gửi nội dung các job khớp cấu hình đến endpoint Ollama từ xa qua HTTPS",
-                a.remote_consent,
             );
             form = form.push(if editable {
                 check.on_toggle(Message::RemoteConsent)
@@ -1502,7 +1503,7 @@ fn jobs<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
                 100.0 * p.completed as f32 / p.total as f32
             };
             info = info
-                .push(progress_bar(0.0..=100.0, pct.clamp(0.0, 100.0)).height(12.0))
+                .push(progress_bar(0.0..=100.0, pct.clamp(0.0, 100.0)).girth(12.0))
                 .push(muted(
                     d,
                     format!(

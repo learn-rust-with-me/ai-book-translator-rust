@@ -130,7 +130,7 @@ pub struct State {
 }
 fn content(c: &text_editor::Content) -> String {
     c.lines()
-        .map(|l| l.to_string())
+        .map(|l| l.text.into_owned())
         .collect::<Vec<_>>()
         .join("\n")
 }
@@ -951,4 +951,16 @@ pub fn view(a: &App) -> Element<'_, AppMessage> {
         ));
     }
     out.into()
+}
+
+#[cfg(test)]
+mod editor_content_tests {
+    use super::*;
+
+    #[test]
+    fn preserves_vietnamese_code_and_blank_lines() {
+        let input = "Cấp phát bộ nhớ\n\nfn main() {}";
+        let editor = text_editor::Content::with_text(input);
+        assert_eq!(content(&editor), input);
+    }
 }

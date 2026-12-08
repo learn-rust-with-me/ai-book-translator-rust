@@ -38,7 +38,10 @@ jobs:
           digest = asset.get('digest') or ''
           assert re.fullmatch(r'sha256:[0-9a-f]{64}', digest), 'publisher SHA-256 missing; fail closed'
           size = asset['size']
-          assert 0 < size <= 64 * 1024 * 1024
+          # Pin the exact asset verified by run 48099439959.
+          assert asset['id'] == 281345410
+          assert digest == 'sha256:5a53c802a970d7d1414c0d2fdd8a0900e239b3e7e4eff7a5ddcbd433322606f2'
+          assert size == 2948065
           root = pathlib.Path(os.environ['RUNNER_TEMP']) / 'abt-native'
           root.mkdir(exist_ok=False)
           archive = root / name

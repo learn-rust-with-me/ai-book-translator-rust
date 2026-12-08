@@ -42,13 +42,28 @@ fn mixed_pdf_round_trip_and_tamper_rejection() {
     assert!(book.build().is_err());
     save_mock(&book);
     assert_eq!(book.progress().unwrap()["remaining"], 0);
-    // A missing source block must not be mistaken for a complete book.
-    let db = rusqlite::Connection::open(root.join("state.sqlite")).unwrap();
+    // Foreign keys protect translated blocks. Simulate a logically incomplete
+    // checkpoint only in this disposable fixture, without disabling that guard.
+    let mut db = rusqlite::Connection::open(root.join("state.sqlite")).unwrap();
+    db.pragma_update(None, "foreign_keys", "ON").unwrap();
     let id: i64 = db
-        .query_row("SELECT max(id) FROM blocks", [], |r| r.get(0))
+        .query_row("SELECT max(chunk_id) FROM quality_records", [], |r| r.get(0))
         .unwrap();
-    db.execute("DELETE FROM blocks WHERE id=?", [id]).unwrap();
+    assert!(db.execute("DELETE FROM blocks WHERE id=?", [id]).is_err());
+    let tx = db.transaction().unwrap();
+    assert_eq!(
+        tx.execute("DELETE FROM quality_records WHERE chunk_id=?", [id])
+            .unwrap(),
+        1
+    );
+    assert_eq!(tx.execute("DELETE FROM blocks WHERE id=?", [id]).unwrap(), 1);
+    tx.commit().unwrap();
+    drop(db);
+    // The checkpoint is still relationally valid and has no pending blocks,
+    // but the document index must detect the missing source block.
+    assert_eq!(book.progress().unwrap()["remaining"], 0);
     assert!(book.build().is_err());
+    assert!(!root.join("book_vi.pdf").exists());
     // Independent intact checkpoint, including original page IDs/content and outlines.
     let root2 = temp.path().join("intact");
     let book2 = Book::init(&root2, &fixture(), &font(), None).unwrap();

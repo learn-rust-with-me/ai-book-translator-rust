@@ -1,6 +1,9 @@
 //! Professional desktop preset. The JSON files are the single source of truth.
 use crate::runtime_design::{self, Tokens};
-use iced::{widget::{button as iced_button, container, text_input}, Border, Color, Font, Shadow};
+use iced::{
+    widget::{button as iced_button, container, text_input},
+    Border, Color, Font, Shadow,
+};
 use serde::Deserialize;
 use std::sync::OnceLock;
 
@@ -53,7 +56,9 @@ pub struct UiTokens {
 
 pub fn tokens() -> Tokens {
     static BASE: OnceLock<Tokens> = OnceLock::new();
-    *BASE.get_or_init(|| runtime_design::parse(BASE_JSON, false).expect("valid bundled design-tokens.json"))
+    *BASE.get_or_init(|| {
+        runtime_design::parse(BASE_JSON, false).expect("valid bundled design-tokens.json")
+    })
 }
 
 pub fn ui() -> &'static UiTokens {
@@ -67,11 +72,18 @@ pub fn color(value: &str) -> Color {
 }
 
 fn stroke(c: Color, width: f32, radius: u16) -> Border {
-    Border { color: c, width, radius: (radius as f32).into() }
+    Border {
+        color: c,
+        width,
+        radius: (radius as f32).into(),
+    }
 }
 
 pub fn heading_font() -> Font {
-    Font { weight: iced::font::Weight::Semibold, ..tokens().headline_font.font() }
+    Font {
+        weight: iced::font::Weight::Semibold,
+        ..tokens().headline_font.font()
+    }
 }
 
 pub fn panel(emphasized: bool) -> container::Style {
@@ -79,7 +91,15 @@ pub fn panel(emphasized: bool) -> container::Style {
     container::Style {
         text_color: Some(runtime_design::rgb(t.ink)),
         background: Some(runtime_design::rgb(t.surface).into()),
-        border: stroke(if emphasized { runtime_design::rgb(t.primary) } else { color(&ui().divider) }, 1.0, t.card_radius),
+        border: stroke(
+            if emphasized {
+                runtime_design::rgb(t.primary)
+            } else {
+                color(&ui().divider)
+            },
+            1.0,
+            t.card_radius,
+        ),
         shadow: Shadow::default(),
     }
 }
@@ -95,59 +115,141 @@ pub fn button(primary: bool, destructive: bool, status: iced_button::Status) -> 
     } else if primary {
         (accent, runtime_design::rgb(t.button_ink), accent)
     } else {
-        (runtime_design::rgb(t.surface), ink, runtime_design::rgb(t.border))
+        (
+            runtime_design::rgb(t.surface),
+            ink,
+            runtime_design::rgb(t.border),
+        )
     };
     match status {
         iced_button::Status::Disabled => {
-            bg = color(&u.disabled_surface); fg = color(&u.disabled_text); line = color(&u.divider);
+            bg = color(&u.disabled_surface);
+            fg = color(&u.disabled_text);
+            line = color(&u.divider);
         }
         iced_button::Status::Hovered | iced_button::Status::Pressed => {
             if destructive {
-                bg = color(&u.danger_hover); fg = Color::WHITE; line = bg;
+                bg = color(&u.danger_hover);
+                fg = Color::WHITE;
+                line = bg;
             } else if primary {
-                bg = color(if matches!(status, iced_button::Status::Pressed) { &u.primary_pressed } else { &u.primary_hover }); line = bg;
+                bg = color(if matches!(status, iced_button::Status::Pressed) {
+                    &u.primary_pressed
+                } else {
+                    &u.primary_hover
+                });
+                line = bg;
             } else {
-                bg = color(&u.secondary_hover); line = accent;
+                bg = color(&u.secondary_hover);
+                line = accent;
             }
         }
         _ => {}
     }
-    iced_button::Style { background: Some(bg.into()), text_color: fg,
-        border: stroke(line, t.border_width as f32, t.button_radius), shadow: Shadow::default() }
+    iced_button::Style {
+        background: Some(bg.into()),
+        text_color: fg,
+        border: stroke(line, t.border_width as f32, t.button_radius),
+        shadow: Shadow::default(),
+    }
 }
 
 pub fn input(status: text_input::Status) -> text_input::Style {
-    let t = tokens(); let u = ui();
+    let t = tokens();
+    let u = ui();
     let ink = runtime_design::rgb(t.ink);
     let focus = color(&u.focus);
     let (bg, line, width, value) = match status {
         text_input::Status::Focused { .. } => (runtime_design::rgb(t.input), focus, 3.0, ink),
         text_input::Status::Hovered => (runtime_design::rgb(t.input), focus, 1.0, ink),
-        text_input::Status::Disabled => (color(&u.disabled_surface), runtime_design::rgb(t.border), 1.0, color(&u.disabled_text)),
-        _ => (runtime_design::rgb(t.input), runtime_design::rgb(t.border), 1.0, ink),
+        text_input::Status::Disabled => (
+            color(&u.disabled_surface),
+            runtime_design::rgb(t.border),
+            1.0,
+            color(&u.disabled_text),
+        ),
+        _ => (
+            runtime_design::rgb(t.input),
+            runtime_design::rgb(t.border),
+            1.0,
+            ink,
+        ),
     };
-    text_input::Style { background: bg.into(), border: stroke(line, width, t.input_radius), icon: value,
-        placeholder: color(&u.muted), value, selection: color(&u.selection) }
+    text_input::Style {
+        background: bg.into(),
+        border: stroke(line, width, t.input_radius),
+        icon: value,
+        placeholder: color(&u.muted),
+        value,
+        selection: color(&u.selection),
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    fn rgb(v: &str) -> u32 { u32::from_str_radix(&v[1..], 16).unwrap() }
-    fn lum(v: u32) -> f64 { let c = |n:u32| { let x = n as f64 / 255.; if x <= 0.04045 { x / 12.92 } else { ((x+0.055)/1.055).powf(2.4) } }; 0.2126*c(v>>16)+0.7152*c((v>>8)&255)+0.0722*c(v&255) }
-    fn contrast(a:u32,b:u32) -> f64 { let a=lum(a); let b=lum(b); (a.max(b)+0.05)/(a.min(b)+0.05) }
+    fn rgb(v: &str) -> u32 {
+        u32::from_str_radix(&v[1..], 16).unwrap()
+    }
+    fn lum(v: u32) -> f64 {
+        let c = |n: u32| {
+            let x = n as f64 / 255.;
+            if x <= 0.04045 {
+                x / 12.92
+            } else {
+                ((x + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * c(v >> 16) + 0.7152 * c((v >> 8) & 255) + 0.0722 * c(v & 255)
+    }
+    fn contrast(a: u32, b: u32) -> f64 {
+        let a = lum(a);
+        let b = lum(b);
+        (a.max(b) + 0.05) / (a.min(b) + 0.05)
+    }
     #[test]
     fn professional_contrast_and_sizes() {
-        let t=tokens(); let u=ui(); assert_eq!(u.schema_version,1);
-        for (a,b) in [(t.ink,t.surface),(t.ink,t.background),(t.ink,t.input),(t.button_ink,t.primary),
-            (t.button_ink,rgb(&u.primary_hover)),(t.button_ink,rgb(&u.primary_pressed)),
-            (rgb(&u.muted),t.surface),(rgb(&u.muted),t.background),(rgb(&u.muted),t.input),
-            (t.ink,rgb(&u.secondary_hover)),(t.ink,rgb(&u.selection)),(t.success,rgb(&u.success_surface)),
-            (t.danger,t.surface),(t.danger,rgb(&u.danger_surface)),(0xffffff,rgb(&u.danger_hover)),
-            (rgb(&u.warning),rgb(&u.warning_surface)),(t.primary,rgb(&u.info_surface)),
-            (rgb(&u.disabled_text),rgb(&u.disabled_surface))] { assert!(contrast(a,b)>=4.5,"{a:06X} / {b:06X}: {}",contrast(a,b)); }
-        for (a,b) in [(t.border,t.input),(t.border,t.background),(rgb(&u.focus),t.input),(rgb(&u.focus),t.background),(t.primary,t.background)] { assert!(contrast(a,b)>=3.0); }
-        assert!(u.button_height>=44); assert!(u.body_size>=16); assert!(u.small_size>=14);
-        assert!(u.min_window_width<u.window_width && u.min_window_height<u.window_height);
+        let t = tokens();
+        let u = ui();
+        assert_eq!(u.schema_version, 1);
+        for (a, b) in [
+            (t.ink, t.surface),
+            (t.ink, t.background),
+            (t.ink, t.input),
+            (t.button_ink, t.primary),
+            (t.button_ink, rgb(&u.primary_hover)),
+            (t.button_ink, rgb(&u.primary_pressed)),
+            (rgb(&u.muted), t.surface),
+            (rgb(&u.muted), t.background),
+            (rgb(&u.muted), t.input),
+            (t.ink, rgb(&u.secondary_hover)),
+            (t.ink, rgb(&u.selection)),
+            (t.success, rgb(&u.success_surface)),
+            (t.danger, t.surface),
+            (t.danger, rgb(&u.danger_surface)),
+            (0xffffff, rgb(&u.danger_hover)),
+            (rgb(&u.warning), rgb(&u.warning_surface)),
+            (t.primary, rgb(&u.info_surface)),
+            (rgb(&u.disabled_text), rgb(&u.disabled_surface)),
+        ] {
+            assert!(
+                contrast(a, b) >= 4.5,
+                "{a:06X} / {b:06X}: {}",
+                contrast(a, b)
+            );
+        }
+        for (a, b) in [
+            (t.border, t.input),
+            (t.border, t.background),
+            (rgb(&u.focus), t.input),
+            (rgb(&u.focus), t.background),
+            (t.primary, t.background),
+        ] {
+            assert!(contrast(a, b) >= 3.0);
+        }
+        assert!(u.button_height >= 44);
+        assert!(u.body_size >= 16);
+        assert!(u.small_size >= 14);
+        assert!(u.min_window_width < u.window_width && u.min_window_height < u.window_height);
     }
 }

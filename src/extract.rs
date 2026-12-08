@@ -1,16 +1,31 @@
 //! Page-by-page PDF extraction with optional local OCR. Never silently drop a failed page.
-use anyhow::{anyhow,bail,Context,Result};
+use crate::{
+    document::{self, Block},
+    ocr::OcrConfig,
+};
+use anyhow::{anyhow, bail, Context, Result};
 use pdfium_render::prelude::*;
-use serde_json::{json,Value};
-use std::{path::{Path,PathBuf},time::{Duration,Instant}};
-use crate::{document::{self,Block},ocr::OcrConfig};
+use serde_json::{json, Value};
+use std::{
+    path::{Path, PathBuf},
+    time::{Duration, Instant},
+};
 pub(crate) struct ExtractedBook {
-    pub blocks:Vec<Block>, pub pages:Vec<Value>, pub fallback_pages:Vec<u32>, pub ocr_pages:Vec<u32>, pub blank_pages:Vec<u32>, pub review_pages:Vec<u32>,
+    pub blocks: Vec<Block>,
+    pub pages: Vec<Value>,
+    pub fallback_pages: Vec<u32>,
+    pub ocr_pages: Vec<u32>,
+    pub blank_pages: Vec<u32>,
+    pub review_pages: Vec<u32>,
 }
-fn usable(text:String)->Result<String>{
-    if text.trim().is_empty(){bail!("no readable text layer");}
-    if text.contains('\u{fffd}')||text.contains('\0'){bail!("invalid Unicode in extracted text");}
-    Ok(text.replace("\r\n","\n").replace('\r',"\n"))
+fn usable(text: String) -> Result<String> {
+    if text.trim().is_empty() {
+        bail!("no readable text layer");
+    }
+    if text.contains('\u{fffd}') || text.contains('\0') {
+        bail!("invalid Unicode in extracted text");
+    }
+    Ok(text.replace("\r\n", "\n").replace('\r', "\n"))
 }
 pub(crate) fn bind_pdfium() -> Result<Pdfium> {
     if let Some(path) = std::env::var_os("BOOK_PDFIUM_LIBRARY") {
@@ -18,7 +33,8 @@ pub(crate) fn bind_pdfium() -> Result<Pdfium> {
         if !path.is_absolute() || !path.is_file() {
             bail!("BOOK_PDFIUM_LIBRARY must point to an existing absolute DLL/shared library path: {}", path.display());
         }
-        return Pdfium::bind_to_library(&path).map(Pdfium::new)
+        return Pdfium::bind_to_library(&path)
+            .map(Pdfium::new)
             .map_err(|e| anyhow!("Cannot load PDFium {}: {e:?}", path.display()));
     }
     let mut dirs = Vec::new();
@@ -37,69 +53,167 @@ pub(crate) fn bind_pdfium() -> Result<Pdfium> {
     for dir in dirs {
         let path = Pdfium::pdfium_platform_library_name_at_path(&dir);
         if path.is_file() {
-            return Pdfium::bind_to_library(&path).map(Pdfium::new)
+            return Pdfium::bind_to_library(&path)
+                .map(Pdfium::new)
                 .map_err(|e| anyhow!("Cannot load PDFium {}: {e:?}", path.display()));
         }
     }
     bail!("PDFium unavailable. Install matching PDFium in native/ or set BOOK_PDFIUM_LIBRARY to an absolute trusted library. System DLL search disabled.")
 }
 
-pub(crate) fn extract(source:&Path)->Result<ExtractedBook>{
-    let start=Instant::now();security_core::check_pdf(source)?;
-    let doc=lopdf::Document::load(source).with_context(||format!("Cannot open source PDF: {}",source.display()))?;
+pub(crate) fn extract(source: &Path) -> Result<ExtractedBook> {
+    let start = Instant::now();
+    security_core::check_pdf(source)?;
+    let doc = lopdf::Document::load(source)
+        .with_context(|| format!("Cannot open source PDF: {}", source.display()))?;
     crate::pdf::reject_active_content(&doc)?;
-    let page_map=doc.get_pages();if page_map.is_empty()||page_map.len()>security_core::MAX_PAGES{bail!("PDF page limit exceeded or empty PDF");}
-    let ocr=OcrConfig::from_env()?;
-    let mut out=ExtractedBook{blocks:vec![],pages:vec![],fallback_pages:vec![],ocr_pages:vec![],blank_pages:vec![],review_pages:vec![]};
-    let mut primary_pages=Vec::new();let mut primary_bytes=0usize;
-    for (number,id) in &page_map {
-        let dict=doc.get_object(*id)?.as_dict()?;
-        let blank=dict.get(b"Contents").is_err()&&dict.get(b"Annots").is_err();
-        let text=if blank{Ok(String::new())}else{doc.extract_text(&[*number]).map_err(anyhow::Error::from).and_then(usable)};
-        if let Ok(t)=&text{primary_bytes=primary_bytes.saturating_add(t.len());if primary_bytes>security_core::MAX_TEXT{bail!("Extracted text exceeds limit");}}
-        primary_pages.push((*number,blank,text));
+    let page_map = doc.get_pages();
+    if page_map.is_empty() || page_map.len() > security_core::MAX_PAGES {
+        bail!("PDF page limit exceeded or empty PDF");
     }
-    let pdfium=if let Some((number,_,Err(reason)))=primary_pages.iter().find(|(_,_,t)|t.is_err()){
-        Some(bind_pdfium().with_context(||format!("Extract page {number}: {reason:#}; PDFium fallback unavailable"))?)
-    }else{None};
-    let pdf=pdfium.as_ref().map(|p|p.load_pdf_from_file(source,None).map_err(|e|anyhow!("PDFium open: {e:?}"))).transpose()?;
-    if let Some(p)=&pdf{if usize::try_from(p.pages().len())?!=page_map.len(){bail!("PDFium page count mismatch");}}
-    let mut bytes=0usize;let mut index_bytes=0usize;
-    for (number,empty,primary_result) in primary_pages {
-        let first=out.blocks.len();let mut geometry=Value::Null;let mut low_confidence=false;
+    let ocr = OcrConfig::from_env()?;
+    let mut out = ExtractedBook {
+        blocks: vec![],
+        pages: vec![],
+        fallback_pages: vec![],
+        ocr_pages: vec![],
+        blank_pages: vec![],
+        review_pages: vec![],
+    };
+    let mut primary_pages = Vec::new();
+    let mut primary_bytes = 0usize;
+    for (number, id) in &page_map {
+        let dict = doc.get_object(*id)?.as_dict()?;
+        let blank = dict.get(b"Contents").is_err() && dict.get(b"Annots").is_err();
+        let text = if blank {
+            Ok(String::new())
+        } else {
+            doc.extract_text(&[*number])
+                .map_err(anyhow::Error::from)
+                .and_then(usable)
+        };
+        if let Ok(t) = &text {
+            primary_bytes = primary_bytes.saturating_add(t.len());
+            if primary_bytes > security_core::MAX_TEXT {
+                bail!("Extracted text exceeds limit");
+            }
+        }
+        primary_pages.push((*number, blank, text));
+    }
+    let pdfium =
+        if let Some((number, _, Err(reason))) = primary_pages.iter().find(|(_, _, t)| t.is_err()) {
+            Some(bind_pdfium().with_context(|| {
+                format!("Extract page {number}: {reason:#}; PDFium fallback unavailable")
+            })?)
+        } else {
+            None
+        };
+    let pdf = pdfium
+        .as_ref()
+        .map(|p| {
+            p.load_pdf_from_file(source, None)
+                .map_err(|e| anyhow!("PDFium open: {e:?}"))
+        })
+        .transpose()?;
+    if let Some(p) = &pdf {
+        if usize::try_from(p.pages().len())? != page_map.len() {
+            bail!("PDFium page count mismatch");
+        }
+    }
+    let mut bytes = 0usize;
+    let mut index_bytes = 0usize;
+    for (number, empty, primary_result) in primary_pages {
+        let first = out.blocks.len();
+        let mut geometry = Value::Null;
+        let mut low_confidence = false;
         // Only structurally empty pages are automatically marked blank. A visible
         // image-only or ambiguous empty page must be inspected / OCR'd, never skipped.
-        let (text,method)=if empty {
-            out.blank_pages.push(number);(String::new(),"structural_blank")
-        } else { match primary_result {
-            Ok(t)=>(t,"lopdf"),Err(primary)=>{
-                let pdf_pages=pdf.as_ref().context("PDFium unavailable")?.pages();
-                let page=pdf_pages.get((number-1).try_into()?).map_err(|e|anyhow!("PDFium page {number}: {e:?}"))?;
-                match page.text().map_err(|e|anyhow!("PDFium text: {e:?}")).and_then(|t|usable(t.all())) {
-                    Ok(t)=>{out.fallback_pages.push(number);(t,"pdfium")},Err(secondary)=>{
-                        let cfg=ocr.as_ref().with_context(||format!("Extract page {number}: lopdf failed ({primary:#}); PDFium failed ({secondary:#}). Configure local OCR; no page skipped."))?;
-                        // Leave a margin for the outer import timeout so the OCR child
-                        // is normally reaped before the worker's wall-clock deadline.
-                        if start.elapsed()>Duration::from_secs(3300){bail!("OCR import time budget exhausted at page {number}; split the source into smaller volumes");}
-                        let p=cfg.recognize(&page).with_context(||format!("OCR page {number}; no page skipped"))?;
-                        geometry=p.geometry;low_confidence=p.low_confidence;out.ocr_pages.push(number);(usable(p.text)?,"ocr")
+        let (text, method) = if empty {
+            out.blank_pages.push(number);
+            (String::new(), "structural_blank")
+        } else {
+            match primary_result {
+                Ok(t) => (t, "lopdf"),
+                Err(primary) => {
+                    let pdf_pages = pdf.as_ref().context("PDFium unavailable")?.pages();
+                    let page = pdf_pages
+                        .get((number - 1).try_into()?)
+                        .map_err(|e| anyhow!("PDFium page {number}: {e:?}"))?;
+                    match page
+                        .text()
+                        .map_err(|e| anyhow!("PDFium text: {e:?}"))
+                        .and_then(|t| usable(t.all()))
+                    {
+                        Ok(t) => {
+                            out.fallback_pages.push(number);
+                            (t, "pdfium")
+                        }
+                        Err(secondary) => {
+                            let cfg=ocr.as_ref().with_context(||format!("Extract page {number}: lopdf failed ({primary:#}); PDFium failed ({secondary:#}). Configure local OCR; no page skipped."))?;
+                            // Leave a margin for the outer import timeout so the OCR child
+                            // is normally reaped before the worker's wall-clock deadline.
+                            if start.elapsed() > Duration::from_secs(3300) {
+                                bail!("OCR import time budget exhausted at page {number}; split the source into smaller volumes");
+                            }
+                            let p = cfg
+                                .recognize(&page)
+                                .with_context(|| format!("OCR page {number}; no page skipped"))?;
+                            geometry = p.geometry;
+                            low_confidence = p.low_confidence;
+                            out.ocr_pages.push(number);
+                            (usable(p.text)?, "ocr")
+                        }
                     }
                 }
             }
-        }};
-        bytes=bytes.saturating_add(text.len());if bytes>security_core::MAX_TEXT{bail!("Extracted text exceeds limit");}
-        document::segment(number-1,&text,method!="ocr",&mut out.blocks)?;
-        if method!="structural_blank"&&out.blocks.len()==first{bail!("No blocks extracted from page {number}");}
-        let review=method=="ocr"||out.blocks[first..].iter().any(|b|b.review);
-        if review{out.review_pages.push(number);}
-        let meta=json!({"page":number,"method":method,"block_start":first,"block_count":out.blocks.len()-first,"review_recommended":review,"low_ocr_confidence":low_confidence,"ocr_geometry":geometry});
-        index_bytes=index_bytes.saturating_add(serde_json::to_vec(&meta)?.len());if index_bytes as u64>document::MAX_INDEX_BYTES{bail!("Document index exceeds limit");}
+        };
+        bytes = bytes.saturating_add(text.len());
+        if bytes > security_core::MAX_TEXT {
+            bail!("Extracted text exceeds limit");
+        }
+        document::segment(number - 1, &text, method != "ocr", &mut out.blocks)?;
+        if method != "structural_blank" && out.blocks.len() == first {
+            bail!("No blocks extracted from page {number}");
+        }
+        let review = method == "ocr" || out.blocks[first..].iter().any(|b| b.review);
+        if review {
+            out.review_pages.push(number);
+        }
+        let meta = json!({"page":number,"method":method,"block_start":first,"block_count":out.blocks.len()-first,"review_recommended":review,"low_ocr_confidence":low_confidence,"ocr_geometry":geometry});
+        index_bytes = index_bytes.saturating_add(serde_json::to_vec(&meta)?.len());
+        if index_bytes as u64 > document::MAX_INDEX_BYTES {
+            bail!("Document index exceeds limit");
+        }
         out.pages.push(meta);
     }
-    if out.blocks.is_empty(){bail!("No extractable text");}Ok(out)
+    if out.blocks.is_empty() {
+        bail!("No extractable text");
+    }
+    Ok(out)
 }
-#[cfg(test)]mod tests{use super::*;
-    #[test]fn invalid_unicode_rejected(){for s in ["", " ","bad\u{fffd}","bad\0"]{assert!(usable(s.into()).is_err());}assert_eq!(usable("a\r\nb".into()).unwrap(),"a\nb");}
-    #[test]#[ignore="requires native PDFium and a local CMap regression fixture"]fn cmap_pdfium_integration(){let p=PathBuf::from(std::env::var_os("BOOK_TEST_PDF").expect("Set BOOK_TEST_PDF"));let out=extract(&p).unwrap();assert!(!out.fallback_pages.is_empty());}
-    #[test]#[ignore="requires native PDFium, Tesseract and a local scanned PDF"]fn scanned_pdf_integration(){let p=PathBuf::from(std::env::var_os("BOOK_TEST_SCAN").expect("Set BOOK_TEST_SCAN"));let out=extract(&p).unwrap();assert!(!out.ocr_pages.is_empty());assert!(out.pages.iter().any(|p|p["method"]=="ocr"));}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn invalid_unicode_rejected() {
+        for s in ["", " ", "bad\u{fffd}", "bad\0"] {
+            assert!(usable(s.into()).is_err());
+        }
+        assert_eq!(usable("a\r\nb".into()).unwrap(), "a\nb");
+    }
+    #[test]
+    #[ignore = "requires native PDFium and a local CMap regression fixture"]
+    fn cmap_pdfium_integration() {
+        let p = PathBuf::from(std::env::var_os("BOOK_TEST_PDF").expect("Set BOOK_TEST_PDF"));
+        let out = extract(&p).unwrap();
+        assert!(!out.fallback_pages.is_empty());
+    }
+    #[test]
+    #[ignore = "requires native PDFium, Tesseract and a local scanned PDF"]
+    fn scanned_pdf_integration() {
+        let p = PathBuf::from(std::env::var_os("BOOK_TEST_SCAN").expect("Set BOOK_TEST_SCAN"));
+        let out = extract(&p).unwrap();
+        assert!(!out.ocr_pages.is_empty());
+        assert!(out.pages.iter().any(|p| p["method"] == "ocr"));
+    }
 }

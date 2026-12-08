@@ -20,3 +20,20 @@
 /native/*.dll
 /native/*.so
 /native/*.dylib
+
+# Sensitive or local security state
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+**/.pdf-import-*/
+**/final.tmp.pdf
+**/oauth-resource-*.txt
+/dist/
+/backups/

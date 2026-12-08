@@ -981,7 +981,7 @@ fn ai_engine<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
     let engine = a.engine.engine;
     let editable = a.worker.is_none() && !a.busy;
     let key = engine.key();
-    let key_present = key.map_or(true, |k| {
+    let key_present = key.is_none_or(|k| {
         std::env::var(k).ok().is_some_and(|s| !s.trim().is_empty())
     });
     let mut form = column![

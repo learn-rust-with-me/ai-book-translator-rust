@@ -148,7 +148,7 @@ impl Catalog {
             .collect()
     }
     pub fn page_count(&self) -> usize {
-        ((self.filtered().len() + PAGE_SIZE - 1) / PAGE_SIZE).max(1)
+        self.filtered().len().div_ceil(PAGE_SIZE).max(1)
     }
     pub fn visible(&self) -> Vec<&Entry> {
         self.filtered()

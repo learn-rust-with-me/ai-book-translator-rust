@@ -345,7 +345,7 @@ fn ngrok_url(v: &serde_json::Value, port: u16, expected: Option<&str>) -> Option
                 }
                 if let Some(raw) = item[url_key].as_str() {
                     if let Ok(url) = canonical_url(raw) {
-                        if expected.map_or(true, |e| e == url.as_str()) {
+                        if expected.is_none_or(|e| e == url.as_str()) {
                             return Some(url);
                         }
                     }
@@ -468,7 +468,7 @@ pub async fn probe(
             return p;
         }
     } else if provider == Provider::Quick {
-        p.discovered = quick.filter(|s| expected.as_ref().map_or(true, |e| e == s));
+        p.discovered = quick.filter(|s| expected.as_ref().is_none_or(|e| e == s));
         if p.discovered.is_none() {
             p.detail = "Cloudflare Quick chưa cấp HTTPS URL".into();
             return p;

@@ -1233,13 +1233,10 @@ fn update(a: &mut App, m: Message) -> Task<Message> {
         Message::ImportTheme => {
             return Task::perform(
                 async {
-                    let Some(file) = rfd::AsyncFileDialog::new()
+                    let file = rfd::AsyncFileDialog::new()
                         .add_filter("Runtime design", &["json", "md"])
                         .pick_file()
-                        .await
-                    else {
-                        return None;
-                    };
+                        .await?;
                     let path = file.path().to_path_buf();
                     Some(
                         tokio::task::spawn_blocking(move || runtime_design::import(&path))
@@ -1612,7 +1609,7 @@ fn update(a: &mut App, m: Message) -> Task<Message> {
             }
             let probe = if a
                 .last_probe
-                .map_or(true, |t| t.elapsed() >= Duration::from_secs(12))
+                .is_none_or(|t| t.elapsed() >= Duration::from_secs(12))
             {
                 health_job(a)
             } else {

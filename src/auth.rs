@@ -198,7 +198,7 @@ impl Auth {
             && audience
             && v["exp"].as_u64().is_some_and(|e| e > now)
             && v.get("nbf")
-                .map_or(true, |n| n.as_u64().is_some_and(|n| n <= now))
+                .is_none_or(|n| n.as_u64().is_some_and(|n| n <= now))
             && v["scope"]
                 .as_str()
                 .is_some_and(|s| s.split_whitespace().any(|x| x == "books:translate"))

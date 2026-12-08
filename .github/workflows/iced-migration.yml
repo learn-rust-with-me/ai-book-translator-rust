@@ -1,0 +1,50 @@
+name: Iced 0.14 migration probe
+on:
+  push:
+    branches: ['experiment/iced-0.14-rc']
+    paths: ['**/Cargo.toml', 'Cargo.toml', '.github/workflows/iced-migration.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup update stable && rustup default stable && rustup component add rustfmt
+      - name: Resolve Iced 0.14 on the runner only
+        run: cargo update -p iced --precise 0.14.0
+      - name: Verify and export candidate lockfile
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import tomllib
+          with open('Cargo.lock', 'rb') as f:
+              packages = tomllib.load(f)['package']
+          names = {'iced', 'iced_renderer', 'iced_wgpu', 'iced_tiny_skia', 'iced_glyphon', 'cryoglyph', 'cosmic-text', 'lru', 'rustybuzz', 'ttf-parser', 'instant', 'pin-utils', 'paste'}
+          for package in packages:
+              if package['name'] in names:
+                  print('ABT-PACKAGE', package['name'], package['version'])
+          print('ABT-PACKAGE-COUNT', len(packages))
+          PY
+          printf 'ABT-BEGIN:Cargo.lock:%s:%s\n' "$(git hash-object Cargo.lock)" "$(wc -c < Cargo.lock | tr -d ' ')"
+          base64 -w 120 Cargo.lock | sed 's/^/ABT-DATA:/'
+          echo ABT-END
+      - name: Format migrated source on the runner only
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo fmt --all
+          cargo fmt --all -- --check
+          while IFS= read -r -d '' file; do
+            printf 'ABT-BEGIN:%s:%s:%s\n' "$file" "$(git hash-object "$file")" "$(wc -c < "$file" | tr -d ' ')"
+            base64 -w 120 "$file" | sed 's/^/ABT-DATA:/'
+            echo ABT-END
+          done < <(git diff --name-only -z -- '*.rs')
+      - run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev libxkbcommon-dev libwayland-dev libx11-dev libfontconfig1-dev libgtk-3-dev
+      - name: Compile candidate
+        run: cargo check --workspace --all-targets --locked

@@ -209,7 +209,7 @@ fn choice<'a, T: Clone + PartialEq + ToString + 'a>(
                     } else {
                         pro::color(&u.focus)
                     },
-                    width: if s == pick_list::Status::Opened {
+                    width: if matches!(s, pick_list::Status::Opened { .. }) {
                         2.0
                     } else {
                         1.0
@@ -338,7 +338,7 @@ fn progress<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
     let mut content = column![
         row![
             heading(d, "Tiến trình dịch"),
-            Space::with_width(Length::Fill),
+            Space::new().width(Length::Fill),
             status(d, phase.0, phase.1)
         ]
         .align_y(iced::Alignment::Center),
@@ -354,7 +354,7 @@ fn progress<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
                     .unwrap_or_else(|| "—".into())
             )
             .size(40),
-            Space::with_width(Length::Fill),
+            Space::new().width(Length::Fill),
             muted(d, "Tính theo khối văn bản")
         ]
         .align_y(iced::Alignment::Center)
@@ -549,7 +549,7 @@ fn dashboard<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
         ),
         row![
             body(d, format!("AI: {}", a.engine.engine)),
-            Space::with_width(Length::Fill),
+            Space::new().width(Length::Fill),
             action(
                 d,
                 "+ Đăng ký sách",
@@ -1597,7 +1597,7 @@ pub fn view(a: &App) -> Element<'_, Message> {
     let mut nav = column![
         heading(d, "Book Translator"),
         muted(d, format!("DESKTOP / v{}", env!("CARGO_PKG_VERSION"))),
-        Space::with_height(12)
+        Space::new().height(12)
     ]
     .spacing(6);
     for (i, (page, label)) in PAGES.iter().copied().enumerate() {
@@ -1625,7 +1625,7 @@ pub fn view(a: &App) -> Element<'_, Message> {
         );
     }
     nav = nav
-        .push(Space::with_height(16))
+        .push(Space::new().height(16))
         .push(muted(d, "Phiên dịch giữ checkpoint"))
         .push(muted(d, "Ctrl+K: lệnh bàn phím"));
     let sidebar = container(scrollable(nav).height(Length::Fill))
@@ -1700,7 +1700,7 @@ pub fn view(a: &App) -> Element<'_, Message> {
                 .padding([8, 4])
         )
         .spacing(8)
-        .id(scrollable::Id::new(SCROLL_ID))
+        .id(SCROLL_ID)
         .height(Length::Fill)
     ]
     .spacing(12);

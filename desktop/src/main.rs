@@ -10,7 +10,7 @@ use catalog::{Catalog, Entry, Filter, ImportReport};
 use engine::{Engine, Settings};
 use iced::{
     keyboard,
-    widget::{self, scrollable, text_input},
+    widget::operation,
     Subscription, Task,
 };
 use serde::Deserialize;
@@ -565,7 +565,8 @@ fn start_tunnel(a: &mut App) -> Result<(), String> {
 }
 fn main() -> iced::Result {
     let u = professional::ui();
-    iced::application("AI Book Translator", update, ui::view)
+    iced::application(App::default, update, ui::view)
+        .title("AI Book Translator")
         .theme(|a: &App| a.design.theme())
         .subscription(subscription)
         .window(iced::window::Settings {
@@ -582,7 +583,11 @@ fn subscription(_: &App) -> Subscription<Message> {
     use keyboard::{key::Named, Key};
     Subscription::batch([
         iced::time::every(Duration::from_secs(3)).map(|_| Message::Tick),
-        keyboard::on_key_press(|key, mods| match key {
+        keyboard::listen().filter_map(|event| {
+            let keyboard::Event::KeyPressed { key, modifiers: mods, .. } = event else {
+                return None;
+            };
+            match key {
             Key::Named(Named::Tab) if !mods.control() && !mods.alt() => {
                 Some(Message::TabPressed(mods.shift()))
             }
@@ -597,7 +602,8 @@ fn subscription(_: &App) -> Subscription<Message> {
                 .and_then(|n| n.checked_sub(1))
                 .and_then(|n| ui::PAGES.get(n))
                 .map(|(page, _)| Message::Navigate(*page)),
-            _ => None,
+                _ => None,
+            }
         }),
     ])
 }
@@ -966,12 +972,12 @@ fn update(a: &mut App, m: Message) -> Task<Message> {
             return enqueue_job(a, keys);
         }
         Message::CommandInput(s) => a.command = s,
-        Message::FocusCommand => return text_input::focus(ui::COMMAND_ID),
+        Message::FocusCommand => return operation::focus(ui::COMMAND_ID),
         Message::TabPressed(shift) => {
             return if shift {
-                widget::focus_previous()
+                operation::focus_previous()
             } else {
-                widget::focus_next()
+                operation::focus_next()
             }
         }
         Message::RunCommand => match commands::resolve(a, &a.command) {
@@ -1207,9 +1213,9 @@ fn update(a: &mut App, m: Message) -> Task<Message> {
         }
         Message::Navigate(p) => {
             a.page = p;
-            let scroll = scrollable::snap_to(
-                scrollable::Id::new(ui::SCROLL_ID),
-                scrollable::RelativeOffset { x: 0.0, y: 0.0 },
+            let scroll = operation::snap_to(
+                ui::SCROLL_ID,
+                operation::RelativeOffset::START,
             );
             return if p == Page::Setup {
                 Task::batch([scroll, scan_job(a), cover_job(a), queue_job(a)])

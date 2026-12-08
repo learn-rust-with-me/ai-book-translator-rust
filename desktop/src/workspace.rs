@@ -519,9 +519,9 @@ fn editor_style(
     status: text_editor::Status,
 ) -> text_editor::Style {
     use iced::widget::text_input::Status as Input;
-    let focused = matches!(status, text_editor::Status::Focused);
+    let focused = matches!(status, text_editor::Status::Focused { .. });
     let input = match status {
-        text_editor::Status::Active | text_editor::Status::Focused => Input::Active,
+        text_editor::Status::Active | text_editor::Status::Focused { .. } => Input::Active,
         text_editor::Status::Hovered => Input::Hovered,
         text_editor::Status::Disabled => Input::Disabled,
     };
@@ -533,7 +533,6 @@ fn editor_style(
     text_editor::Style {
         background: t.background,
         border: t.border,
-        icon: t.icon,
         placeholder: t.placeholder,
         value: t.value,
         selection: t.selection,

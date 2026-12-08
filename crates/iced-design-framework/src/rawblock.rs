@@ -19,6 +19,7 @@ pub fn border(color: Color, width: f32) -> Border {
 }
 pub fn panel(_: &Theme) -> container::Style {
     container::Style {
+        snap: true,
         text_color: Some(BLACK),
         background: Some(WHITE.into()),
         border: border(BLACK, 3.0),
@@ -33,6 +34,7 @@ pub fn heavy(t: &Theme) -> container::Style {
 }
 pub fn inverse(_: &Theme) -> container::Style {
     container::Style {
+        snap: true,
         text_color: Some(WHITE),
         background: Some(BLACK.into()),
         border: border(BLACK, 3.0),
@@ -51,6 +53,7 @@ pub fn button_style(primary: bool, destructive: bool, status: button::Status) ->
         _ => (WHITE, BLACK, BLACK, 3.0),
     };
     button::Style {
+        snap: true,
         background: Some(bg.into()),
         text_color: fg,
         border: border(stroke, width),
@@ -59,7 +62,7 @@ pub fn button_style(primary: bool, destructive: bool, status: button::Status) ->
 }
 pub fn input(_: &Theme, status: text_input::Status) -> text_input::Style {
     let (bg, b) = match status {
-        text_input::Status::Focused => (SUNKEN, border(BLACK, 5.0)),
+        text_input::Status::Focused { .. } => (SUNKEN, border(BLACK, 5.0)),
         text_input::Status::Hovered => (Color::from_rgb(0.91, 0.91, 0.91), border(BLACK, 3.0)),
         text_input::Status::Disabled => (Color::from_rgb(0.96, 0.96, 0.96), border(GRAY, 3.0)),
         _ => (SUNKEN, border(BLACK, 3.0)),

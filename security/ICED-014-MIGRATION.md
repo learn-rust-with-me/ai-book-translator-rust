@@ -1,0 +1,13 @@
+# Iced 0.14 migration experiment
+
+Branch: `experiment/iced-0.14-rc`. Base: `182d771`. Not approved for release.
+
+Purpose: evaluate removal of the lru 0.12.5 unsoundness dependency while preserving PDF/image rendering and keyboard navigation. The 0.13 CPU-only attempt did not remove lru from Cargo.lock. Iced 0.14 has newer text and renderer dependencies, but its upstream GPU path uses cryoglyph, which may itself resolve an affected lru version. Do not claim the advisory is fixed until the actual lockfile and strict audit confirm it.
+
+First pass: pin Iced 0.14.0 in both UI crates; explicit software-renderer, X11/Wayland, theme, fonts and image features. GPU acceleration is deliberately omitted in this isolated experiment, not on the release branch. Adapt application startup, keyboard subscription, focus and scroll operations, text input/editor/pick list states, space widget, palette warning and widget pixel snapping. Keep all provider, authentication, lease, checkpoint and export logic unchanged.
+
+Read-only migration probe generates an actual candidate lock, exports public generated data and checks the workspace. The committed lock is not manually fabricated. Standard CI remains strict; initial runs may fail the stale lockfile check until the reviewed runner output is committed. Review dependency differences and verify blob SHAs before committing. No license decision, advisory exception or merge is authorized.
+
+Acceptance: no affected lru versions (must be absent or >=0.18.2 per observed RUSTSEC-2026-0253); no regressions in strict lint/test/build; GUI smoke tests of library, PDF viewer, keyboard focus, themes, Vietnamese editor/IME and image rendering. Full audit and native integration remain required.
+
+Upstream reference: https://github.com/iced-rs/iced/tree/0.14.0 and https://github.com/iced-rs/iced/blob/0.14.0/CHANGELOG.md.

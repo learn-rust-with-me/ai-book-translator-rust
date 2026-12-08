@@ -47,7 +47,9 @@ fn mixed_pdf_round_trip_and_tamper_rejection() {
     let mut db = rusqlite::Connection::open(root.join("state.sqlite")).unwrap();
     db.pragma_update(None, "foreign_keys", "ON").unwrap();
     let id: i64 = db
-        .query_row("SELECT max(chunk_id) FROM quality_records", [], |r| r.get(0))
+        .query_row("SELECT max(chunk_id) FROM quality_records", [], |r| {
+            r.get(0)
+        })
         .unwrap();
     assert!(db.execute("DELETE FROM blocks WHERE id=?", [id]).is_err());
     let tx = db.transaction().unwrap();
@@ -56,7 +58,10 @@ fn mixed_pdf_round_trip_and_tamper_rejection() {
             .unwrap(),
         1
     );
-    assert_eq!(tx.execute("DELETE FROM blocks WHERE id=?", [id]).unwrap(), 1);
+    assert_eq!(
+        tx.execute("DELETE FROM blocks WHERE id=?", [id]).unwrap(),
+        1
+    );
     tx.commit().unwrap();
     drop(db);
     // The checkpoint is still relationally valid and has no pending blocks,

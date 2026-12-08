@@ -1,0 +1,77 @@
+name: Cryoglyph lru compatibility probe
+on:
+  push:
+    branches: ['experiment/iced-0.14-rc']
+    paths: ['.github/workflows/lru-compatibility.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup update stable && rustup default stable
+      - name: Fetch locked registry source
+        run: cargo fetch --locked
+      - name: Verify upstream crate archive and prepare temporary manifest patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, os, pathlib, tarfile, tomllib
+          lock = tomllib.loads(pathlib.Path('Cargo.lock').read_text())
+          entries = [p for p in lock['package'] if p['name'] == 'cryoglyph']
+          assert len(entries) == 1
+          package = entries[0]
+          assert package['version'] == '0.1.0'
+          assert package['source'] == 'registry+https://github.com/rust-lang/crates.io-index'
+          cargo = pathlib.Path(os.environ.get('CARGO_HOME', pathlib.Path.home() / '.cargo'))
+          archives = list((cargo / 'registry' / 'cache').glob('*/cryoglyph-0.1.0.crate'))
+          assert len(archives) == 1
+          archive = archives[0]
+          digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+          assert digest == package['checksum'], 'registry archive checksum mismatch'
+          root = pathlib.Path(os.environ['RUNNER_TEMP']) / 'abt-cryoglyph-probe'
+          root.mkdir(exist_ok=False)
+          with tarfile.open(archive, 'r:gz') as tar:
+              tar.extractall(root, filter='data')
+          path = root / 'cryoglyph-0.1.0'
+          manifest = path / 'Cargo.toml'
+          text = manifest.read_text()
+          original = '[dependencies.lru]\ndefault-features = false\nversion = "0.16"'
+          replacement = '[dependencies.lru]\ndefault-features = false\nversion = "=0.18.5"'
+          assert text.count(original) == 1, 'upstream manifest changed; review required'
+          assert tomllib.loads(text)['package']['license'] == 'MIT OR Apache-2.0 OR Zlib'
+          manifest.write_text(text.replace(original, replacement))
+          print('ABT-CRATE-SHA256', digest)
+          print('ABT-PATCH', 'cryoglyph 0.1.0: lru 0.16 -> =0.18.5; no other source changes')
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              env.write('ABT_CRYOGLYPH=' + str(path) + '\n')
+          PY
+      - name: Resolve temporary patch in workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo --config "patch.crates-io.cryoglyph.path=\"$ABT_CRYOGLYPH\"" update -p cryoglyph
+          python3 - <<'PY'
+          import pathlib, tomllib
+          packages = tomllib.loads(pathlib.Path('Cargo.lock').read_text())['package']
+          lru = [p['version'] for p in packages if p['name'] == 'lru']
+          print('ABT-LRU-VERSIONS', lru)
+          assert lru == ['0.18.5'], 'affected or unexpected lru remains'
+          for name, version in [('libsqlite3-sys', '0.40.0'), ('lopdf', '0.45.0'), ('pdfium-render', '0.8.36')]:
+              assert any(p['name'] == name and p['version'] == version for p in packages), name
+          PY
+      - name: Compile actual patched cryoglyph against the workspace lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo --config "patch.crates-io.cryoglyph.path=\"$ABT_CRYOGLYPH\"" check -p cryoglyph --locked
+      - name: Confirm no repository mutation was published
+        if: ${{ always() }}
+        shell: bash
+        run: git status --short

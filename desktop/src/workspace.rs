@@ -756,7 +756,7 @@ pub fn view(a: &App) -> Element<'_, AppMessage> {
         let edit = text_editor(&s.editor)
             .height(Length::Fixed(u.workspace_editor_height as f32))
             .font(d.body())
-            .size(u.body_size)
+            .size(u32::from(u.body_size))
             .padding(u.input_padding)
             .style(move |_, status| editor_style(d, status));
         let edit = if write && editable {
@@ -896,7 +896,7 @@ pub fn view(a: &App) -> Element<'_, AppMessage> {
         let g = text_editor(&s.global)
             .height(Length::Fixed(u.workspace_glossary_height as f32))
             .font(d.body())
-            .size(u.body_size)
+            .size(u32::from(u.body_size))
             .padding(u.input_padding)
             .style(move |_, status| editor_style(d, status));
         let g = if write {
@@ -907,7 +907,7 @@ pub fn view(a: &App) -> Element<'_, AppMessage> {
         let b = text_editor(&s.terms)
             .height(Length::Fixed(u.workspace_glossary_height as f32))
             .font(d.body())
-            .size(u.body_size)
+            .size(u32::from(u.body_size))
             .padding(u.input_padding)
             .style(move |_, status| editor_style(d, status));
         let b = if write {

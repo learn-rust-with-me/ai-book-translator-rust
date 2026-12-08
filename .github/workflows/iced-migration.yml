@@ -2,7 +2,7 @@ name: Iced 0.14 migration probe
 on:
   push:
     branches: ['experiment/iced-0.14-rc']
-    paths: ['**/Cargo.toml', 'Cargo.toml', '.github/workflows/iced-migration.yml']
+    paths: ['desktop/**', 'crates/iced-design-framework/**', 'Cargo.lock', 'Cargo.toml', '.github/workflows/iced-migration.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,25 +15,8 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup update stable && rustup default stable && rustup component add rustfmt
-      - name: Resolve Iced 0.14 on the runner only
-        run: cargo update -p iced --precise 0.14.0
-      - name: Verify and export candidate lockfile
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import tomllib
-          with open('Cargo.lock', 'rb') as f:
-              packages = tomllib.load(f)['package']
-          names = {'iced', 'iced_renderer', 'iced_wgpu', 'iced_tiny_skia', 'iced_glyphon', 'cryoglyph', 'cosmic-text', 'lru', 'rustybuzz', 'ttf-parser', 'instant', 'pin-utils', 'paste'}
-          for package in packages:
-              if package['name'] in names:
-                  print('ABT-PACKAGE', package['name'], package['version'])
-          print('ABT-PACKAGE-COUNT', len(packages))
-          PY
-          printf 'ABT-BEGIN:Cargo.lock:%s:%s\n' "$(git hash-object Cargo.lock)" "$(wc -c < Cargo.lock | tr -d ' ')"
-          base64 -w 120 Cargo.lock | sed 's/^/ABT-DATA:/'
-          echo ABT-END
+      - name: Verify committed candidate lock
+        run: cargo metadata --format-version 1 --locked > /dev/null
       - name: Format migrated source on the runner only
         shell: bash
         run: |

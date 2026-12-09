@@ -57,3 +57,7 @@
 - [x] T043 Inspect portal/theme candidate: RFD upgrade and zbus 6 resolution passed, Windows tests/audit confirmed 2 warnings; Linux E0164 on Value::Value pattern. Apply narrow Variant pattern migration in disposable runner, rebase probe onto imported GPU configuration and test both profiles; export exact artifacts for review.
 - [ ] T044 Verify committed GPU profile and allocator subset (both OS, native PDF/OCR, strict audit/deny, no lock rewrite); runtime GPU rendering and macOS Metal outside scope.
 - [ ] T045 Verify portal/theme corrected Linux source, full lock delta and both OS CPU/GPU, runtime portal/theme compatibility; import only after review.
+
+- [x] T046 Inspect GPU integration HEAD and identify upstream pdfium-render 0.9.7 optional dates feature as chrono remediation candidate. Confirm existing app uses PDFium text/bitmap operations, not annotation date setters.
+- [x] T047 Add read-only Windows/Linux PDFium wrapper upgrade probe. Keep explicit PDFium ABI 7350, image_025, thread_safe; disable unused dates; adapt fallible bitmap conversion without changing image limits or fail-closed behavior. Reuse pinned native asset validations and native PDF/OCR/preview/backup tests, export only after successful tests, strict audit remains.
+- [ ] T048 Verify candidate locks match across OS, all tests and dependency guards, review exact source and lock changes before import. Native Chromium/PDFium binary upgrade and security assessment remain separate.

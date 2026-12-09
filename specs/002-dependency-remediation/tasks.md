@@ -30,3 +30,9 @@
 - [x] T022 Add D-Bus dependency inventory and Linux-only explicit Secret Service candidate. No production credential changes.
 - [ ] T023 Verify Windows DX12 probe and real lock; review full allocator vendor/source/license delta before any integration; no blanket Windows update or disabling DX12.
 - [ ] T024 Verify keyring candidate, remaining zbus 4/5 chains, upstream zbus 6 compatibility and actual Secret Service credential compatibility with isolated synthetic entries. No mock or disk fallback. Review all OS credential backends before integration.
+
+- [x] T025 Analyze completed probes: D-Bus native adapter compiles and three unit tests pass; old zbus 4 chain removed in candidate. DX12 stopped on missing allocator lock entry, before applying patch. Preserve fail-closed behavior.
+- [x] T026 Extend DX12 experiment with explicit temporary GPU feature, workspace-root verification, actual lock coverage check and offline resolver regeneration only when needed. Review all generated changes before import.
+- [x] T027 Add CI-only synthetic old/new Secret Service migration fixture, private HOME/XDG/D-Bus session, read/write/overwrite/delete and no-service failure test, exact candidate export and strict audit. No production credentials or adapter changed.
+- [ ] T028 Verify completed migration integration and audit, review candidate source and lock; only then import the accepted Linux adapter and rerun all OS gates.
+- [ ] T029 Verify DX12 lock coverage and allocator compatibility; review exact lock, source, license and feature changes. No production GPU import without passing evidence.

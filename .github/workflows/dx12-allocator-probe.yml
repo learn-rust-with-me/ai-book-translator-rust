@@ -22,10 +22,41 @@ jobs:
         run: |
           set -euo pipefail
           cp Cargo.lock before-gpu.lock
-          cargo metadata --manifest-path desktop/Cargo.toml --features iced/wgpu --filter-platform x86_64-pc-windows-msvc --format-version 1 > gpu-before.json
+          python - <<'PY'
+          import pathlib,tomllib
+          manifest=pathlib.Path('desktop/Cargo.toml')
+          old=manifest.read_text(encoding='utf-8')
+          expected=tomllib.loads(old)
+          assert 'features' not in expected and 'target' not in expected
+          extra='\n[features]\ngpu-probe = ["iced/wgpu", "dep:gpu-allocator"]\n\n[target.\'cfg(windows)\'.dependencies]\ngpu-allocator = { version = "=0.27.0", optional = true, default-features = false, features = ["d3d12"] }\n'
+          expected['features']={'gpu-probe':['iced/wgpu','dep:gpu-allocator']}
+          expected['target']={'cfg(windows)':{'dependencies':{'gpu-allocator':{'version':'=0.27.0','optional':True,'default-features':False,'features':['d3d12']}}}}
+          assert tomllib.loads(old+extra)==expected
+          manifest.write_text(old+extra,encoding='utf-8',newline='\n')
+          PY
+          cargo metadata --manifest-path Cargo.toml --features translator-desktop/gpu-probe --format-version 1 > gpu-all.json
+          python - <<'PY'
+          import json,pathlib,tomllib
+          p=json.loads(pathlib.Path('gpu-all.json').read_text(encoding='utf-8'))
+          root=pathlib.Path(p['workspace_root']).resolve()
+          assert root==pathlib.Path.cwd().resolve(), ('unexpected workspace root',root)
+          lock=root/'Cargo.lock'
+          assert lock.is_file()
+          print('ABT-GPU-WORKSPACE-ROOT',root,lock)
+          ps=tomllib.loads(lock.read_text())['package']
+          if not any(x['name']=='gpu-allocator' and x['version']=='0.27.0' for x in ps):
+              print('ABT-GPU-LOCK-REGEN-REQUIRED')
+              pathlib.Path('gpu-lock-regeneration-needed').touch()
+          PY
+          if test -f gpu-lock-regeneration-needed; then
+            # Only a disposable runner may regenerate; all resulting changes require review.
+            cargo generate-lockfile --offline --manifest-path Cargo.toml
+          fi
+          cargo metadata --manifest-path desktop/Cargo.toml --features gpu-probe --filter-platform x86_64-pc-windows-msvc --format-version 1 > gpu-before.json
           python - <<'PY'
           import json, pathlib, tomllib
           p = json.loads(pathlib.Path('gpu-before.json').read_text(encoding='utf-8'))
+          assert pathlib.Path(p['workspace_root']).resolve()==pathlib.Path.cwd().resolve()
           pkgs = {x['id']:x for x in p['packages']}
           for node in p['resolve']['nodes']:
               pkg = pkgs[node['id']]
@@ -37,6 +68,8 @@ jobs:
           print('ABT-GPU-LOCK-COUNTS',len(old),len(new))
           for name in ('gpu-allocator','wgpu-hal','windows'):
               print('ABT-GPU-LOCK',name,[x['version'] for x in old if x['name']==name],[x['version'] for x in new if x['name']==name])
+          assert any(x['name']=='gpu-allocator' and x['version']=='0.27.0' for x in new), 'actual lock still missing allocator'
+          assert any(x['name']=='windows' and x['version']=='0.58.0' for x in new), 'actual lock still missing DX12 Windows dependency'
           PY
       - name: Test targeted allocator manifest pin in disposable checkout
         run: |
@@ -112,7 +145,7 @@ jobs:
           print('ABT-ALLOCATOR-PATCH',expected,'windows >=0.53, <=0.58 -> =0.58.0')
           PY
           cargo update -p gpu-allocator
-          cargo metadata --manifest-path desktop/Cargo.toml --features iced/wgpu --filter-platform x86_64-pc-windows-msvc --format-version 1 > gpu-after.json
+          cargo metadata --manifest-path desktop/Cargo.toml --features gpu-probe --filter-platform x86_64-pc-windows-msvc --format-version 1 > gpu-after.json
           python - <<'PY'
           import json,pathlib,tomllib
           meta=json.loads(pathlib.Path('gpu-after.json').read_text(encoding='utf-8'))
@@ -139,13 +172,30 @@ jobs:
           print('ABT-DX12-EDGE-PASS',win_edge(hal))
           PY
       - name: Compile real Windows DX12 path without disabling it
-        run: cargo check -p translator-desktop --features iced/wgpu --all-targets --locked
+        run: cargo check -p translator-desktop --features gpu-probe --all-targets --locked
       - name: Export exact lock and manifest candidates for review
         run: |
           set -euo pipefail
           python - <<'PY'
           import base64, hashlib, pathlib, subprocess
-          for f in ('Cargo.lock','Cargo.toml','vendor/gpu-allocator-probe/Cargo.toml'):
+          baseline=pathlib.Path('before-gpu.lock').read_bytes()
+          print('ABT-BASELINE-LOCK-SHA256',hashlib.sha256(baseline).hexdigest())
+          import tomllib
+          old=tomllib.loads(baseline.decode('utf-8'))['package']
+          new=tomllib.loads(pathlib.Path('Cargo.lock').read_text(encoding='utf-8'))['package']
+          def keys(ps): return {(p['name'],p['version'],p.get('source'),p.get('checksum')) for p in ps}
+          for row in sorted(keys(old)-keys(new),key=str): print('ABT-DX12-REMOVED',row)
+          for row in sorted(keys(new)-keys(old),key=str): print('ABT-DX12-ADDED',row)
+          vendor=pathlib.Path('vendor/gpu-allocator-probe')
+          selected=[]
+          for path in sorted(vendor.rglob('*')):
+              if not path.is_file(): continue
+              rel=path.relative_to(vendor).as_posix()
+              print('ABT-ALLOCATOR-INVENTORY',rel,hashlib.sha256(path.read_bytes()).hexdigest())
+              if rel.startswith('src/') or rel.lower().startswith(('license','copying','notice')) or rel in ('Cargo.toml','Cargo.toml.orig','.cargo_vcs_info.json','README.md','build.rs'):
+                  selected.append(path.as_posix())
+          assert sum(pathlib.Path(p).stat().st_size for p in selected)<=2*1024*1024
+          for f in ('Cargo.lock','Cargo.toml','desktop/Cargo.toml',*selected):
               data=pathlib.Path(f).read_bytes()
               sha=subprocess.check_output(['git','hash-object',f],text=True).strip()
               print(f'ABT-BEGIN:{f}:{sha}:{len(data)}')

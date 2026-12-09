@@ -2,20 +2,21 @@ name: D-Bus migration inventory and Linux keyring compatibility (read-only)
 on:
   push:
     branches: ['002-dependency-remediation']
-    paths: ['.github/workflows/dbus-migration-probe.yml']
+    paths: ['.github/workflows/dbus-migration-probe.yml', 'scripts/secret-service-migration-smoke.sh', 'scripts/fixtures/secret_service_probe.rs']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   linux-keyring:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
       - run: rustup update stable && rustup default stable
-      - run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev
+      - run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev gnome-keyring libsecret-tools dbus-x11
+      - run: rustup component add rustfmt clippy
       - name: Trace actual D-Bus dependencies and registry upgrade candidates
         shell: bash
         run: |
@@ -35,6 +36,15 @@ jobs:
           for p in zbus@6.6.0 ashpd mundy rfd keyring-core@1.0.1 dbus-secret-service-keyring-store@1.0.1; do
             cargo info "$p"
           done
+      - name: Build baseline native credential adapter with isolated fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p crates/security-core/examples
+          test ! -e crates/security-core/examples/abt_secret_service_probe.rs
+          cp scripts/fixtures/secret_service_probe.rs crates/security-core/examples/abt_secret_service_probe.rs
+          cargo build -p security-core --example abt_secret_service_probe --target-dir "$RUNNER_TEMP/abt-secret-target" --locked
+          cp "$RUNNER_TEMP/abt-secret-target/debug/examples/abt_secret_service_probe" "$RUNNER_TEMP/abt-secret-old"
       - name: Prepare Linux-only explicit native Secret Service candidate
         shell: bash
         run: |
@@ -115,6 +125,26 @@ jobs:
           set -euo pipefail
           cargo check -p security-core --all-targets --locked
           cargo test -p security-core --locked
-          echo 'ABT-DBUS-PROBE-PASS: candidate API compile/tests only; real Secret Service compatibility not yet validated'
+          cargo fmt -p security-core
+          cargo clippy -p security-core --all-targets --locked -- -D warnings
+          cargo build -p security-core --example abt_secret_service_probe --target-dir "$RUNNER_TEMP/abt-secret-target" --locked
+          cp "$RUNNER_TEMP/abt-secret-target/debug/examples/abt_secret_service_probe" "$RUNNER_TEMP/abt-secret-new"
+      - name: Validate old and new adapters against an isolated real GNOME Secret Service
+        shell: bash
+        run: bash scripts/secret-service-migration-smoke.sh "$RUNNER_TEMP/abt-secret-old" "$RUNNER_TEMP/abt-secret-new"
+      - name: Export exact verified migration candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in Cargo.lock crates/security-core/Cargo.toml crates/security-core/src/lib.rs; do
+            printf 'ABT-BEGIN:%s:%s:%s\n' "$file" "$(git hash-object "$file")" "$(wc -c < "$file" | tr -d ' ')"
+            sha256sum "$file"
+            base64 -w 120 "$file" | sed 's/^/ABT-DATA:/'
+            echo ABT-END
+          done
       - name: Review temporary diff
         run: git diff --stat && git diff -- crates/security-core/Cargo.toml crates/security-core/src/lib.rs
+      - name: Strict audit of migration candidate without exemptions
+        run: |
+          cargo install --locked cargo-audit
+          cargo audit --deny warnings

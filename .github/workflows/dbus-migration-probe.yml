@@ -1,150 +1,70 @@
-name: D-Bus migration inventory and Linux keyring compatibility (read-only)
+name: Linux native Secret Service migration regression
 on:
   push:
     branches: ['002-dependency-remediation']
-    paths: ['.github/workflows/dbus-migration-probe.yml', 'scripts/secret-service-migration-smoke.sh', 'scripts/fixtures/secret_service_probe.rs']
+    paths: ['.github/workflows/dbus-migration-probe.yml', 'scripts/secret-service-migration-smoke.sh', 'scripts/fixtures/secret_service_probe.rs', 'crates/security-core/**', 'Cargo.lock']
+  pull_request:
+    paths: ['.github/workflows/dbus-migration-probe.yml', 'scripts/secret-service-migration-smoke.sh', 'scripts/fixtures/secret_service_probe.rs', 'crates/security-core/**', 'Cargo.lock']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   linux-keyring:
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Check out exact pre-migration baseline for backward compatibility
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: a310b2f96b9ac037b2dbc57ae7ae73171eb9bd37
+          path: abt-keyring-baseline
+          persist-credentials: false
       - run: rustup update stable && rustup default stable
-      - run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev gnome-keyring libsecret-tools dbus-x11
       - run: rustup component add rustfmt clippy
-      - name: Trace actual D-Bus dependencies and registry upgrade candidates
+      - run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev gnome-keyring libsecret-tools dbus-x11
+      - name: Verify reviewed committed dependency graph
         shell: bash
         run: |
           set -euo pipefail
-          cargo metadata --locked --format-version 1 --filter-platform x86_64-unknown-linux-gnu > "$RUNNER_TEMP/dbus-before.json"
-          python3 - <<'PY'
-          import json,os,pathlib
-          m=json.loads((pathlib.Path(os.environ['RUNNER_TEMP'])/'dbus-before.json').read_text())
-          p={x['id']:x for x in m['packages']}
-          names={'zbus','zbus_names','zvariant','zvariant_derive','keyring','secret-service','dbus-secret-service','ashpd','mundy'}
-          for node in m['resolve']['nodes']:
-              pkg=p[node['id']]
-              edges=[(p[d['pkg']]['name'],p[d['pkg']]['version']) for d in node['deps'] if p[d['pkg']]['name'] in names]
-              if pkg['name'] in names or edges:
-                  print('ABT-DBUS-EDGE',pkg['name'],pkg['version'],node['features'],edges)
-          PY
-          for p in zbus@6.6.0 ashpd mundy rfd keyring-core@1.0.1 dbus-secret-service-keyring-store@1.0.1; do
-            cargo info "$p"
-          done
-      - name: Build baseline native credential adapter with isolated fixture
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p crates/security-core/examples
-          test ! -e crates/security-core/examples/abt_secret_service_probe.rs
-          cp scripts/fixtures/secret_service_probe.rs crates/security-core/examples/abt_secret_service_probe.rs
-          cargo build -p security-core --example abt_secret_service_probe --target-dir "$RUNNER_TEMP/abt-secret-target" --locked
-          cp "$RUNNER_TEMP/abt-secret-target/debug/examples/abt_secret_service_probe" "$RUNNER_TEMP/abt-secret-old"
-      - name: Prepare Linux-only explicit native Secret Service candidate
-        shell: bash
-        run: |
-          set -euo pipefail
-          cp Cargo.lock "$RUNNER_TEMP/dbus-before.lock"
-          python3 - <<'PY'
-          import pathlib,tomllib
-          m=pathlib.Path('crates/security-core/Cargo.toml')
-          old=m.read_text()
-          before=tomllib.loads(old)
-          target=before['target']['cfg(target_os = "linux")']['dependencies']
-          assert target=={'keyring':{'version':'=3.6.3','features':['sync-secret-service','crypto-rust']}}
-          line='keyring = {version = "=3.6.3", features = ["sync-secret-service", "crypto-rust"]}'
-          assert old.count(line)==1
-          new=old.replace(line,'keyring-core = { version = "=1.0.1", default-features = false }\ndbus-secret-service-keyring-store = { version = "=1.0.1", default-features = false, features = ["crypto-rust"] }')
-          expected=before
-          expected['target']['cfg(target_os = "linux")']['dependencies']={
-              'keyring-core':{'version':'=1.0.1','default-features':False},
-              'dbus-secret-service-keyring-store':{'version':'=1.0.1','default-features':False,'features':['crypto-rust']}
-          }
-          assert tomllib.loads(new)==expected
-          m.write_text(new)
-          s=pathlib.Path('crates/security-core/src/lib.rs')
-          old=s.read_text()
-          block='''#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
-          fn entry(name: &str) -> Result<keyring::Entry> {
-              allowed_secret(name)?;
-              keyring::Entry::new("AI Book Translator", name)
-                  .map_err(|_| anyhow::anyhow!("OS credential store unavailable"))
-          }'''
-          assert old.count(block)==1
-          replacement='''#[cfg(target_os = "linux")]
-          use keyring_core as keyring;
-
-          #[cfg(any(windows, target_os = "macos"))]
-          fn entry(name: &str) -> Result<keyring::Entry> {
-              allowed_secret(name)?;
-              keyring::Entry::new("AI Book Translator", name)
-                  .map_err(|_| anyhow::anyhow!("OS credential store unavailable"))
-          }
-
-          #[cfg(target_os = "linux")]
-          fn entry(name: &str) -> Result<keyring::Entry> {
-              use keyring_core::api::CredentialStoreApi;
-              allowed_secret(name)?;
-              let store = dbus_secret_service_keyring_store::store::Store::new()
-                  .map_err(|_| anyhow::anyhow!("OS credential store unavailable"))?;
-              store.build("AI Book Translator", name, None)
-                  .map_err(|_| anyhow::anyhow!("OS credential store unavailable"))
-          }'''
-          s.write_text(old.replace(block,replacement))
-          PY
-          cargo metadata --format-version 1 --filter-platform x86_64-unknown-linux-gnu > "$RUNNER_TEMP/dbus-after.json"
+          cargo metadata --locked --format-version 1 --filter-platform x86_64-unknown-linux-gnu > "$RUNNER_TEMP/abt-keyring-meta.json"
           python3 - <<'PY'
           import json,os,pathlib,tomllib
-          t=pathlib.Path(os.environ['RUNNER_TEMP'])
-          m=json.loads((t/'dbus-after.json').read_text())
-          p={x['id']:x for x in m['packages']}
-          nodes=m['resolve']['nodes']
-          root=[n for n in nodes if p[n['id']]['name']=='security-core']
-          assert len(root)==1
-          direct={p[d['pkg']]['name'] for d in root[0]['deps']}
-          assert 'keyring-core' in direct and 'dbus-secret-service-keyring-store' in direct
+          m=json.loads((pathlib.Path(os.environ['RUNNER_TEMP'])/'abt-keyring-meta.json').read_text())
+          packages={p['id']:p for p in m['packages']}
+          core=[n for n in m['resolve']['nodes'] if packages[n['id']]['name']=='security-core']
+          assert len(core)==1
+          direct={packages[d['pkg']]['name'] for d in core[0]['deps']}
+          assert {'keyring-core','dbus-secret-service-keyring-store'}<=direct
           assert 'keyring' not in direct
-          old=tomllib.loads((t/'dbus-before.lock').read_text())['package']
-          new=tomllib.loads(pathlib.Path('Cargo.lock').read_text())['package']
-          def keys(ps): return {(p['name'],p['version'],p.get('source'),p.get('checksum')) for p in ps}
-          for row in sorted(keys(old)-keys(new),key=str): print('ABT-DBUS-REMOVED',row)
-          for row in sorted(keys(new)-keys(old),key=str): print('ABT-DBUS-ADDED',row)
-          for name,version in [('lru','0.18.5'),('serde','1.0.228'),('serde_core','1.0.228'),('serde_derive','1.0.228'),('libsqlite3-sys','0.40.0'),('lopdf','0.45.0'),('pdfium-render','0.8.36')]:
-              assert [p['version'] for p in new if p['name']==name]==[version],name
-          for name in ('zbus','zbus_names','zvariant','zvariant_derive'):
-              print('ABT-DBUS-VERSIONS',name,[p['version'] for p in new if p['name']==name])
+          lock=tomllib.loads(pathlib.Path('Cargo.lock').read_text())['package']
+          for name,version in [('keyring-core','1.0.1'),('dbus-secret-service-keyring-store','1.0.1'),('zbus','5.19.0'),('zbus_names','4.3.5'),('zvariant','5.15.1'),('zvariant_derive','5.15.1'),('lru','0.18.5'),('serde','1.0.228'),('serde_core','1.0.228'),('serde_derive','1.0.228'),('libsqlite3-sys','0.40.0'),('lopdf','0.45.0'),('pdfium-render','0.8.36')]:
+              assert [p['version'] for p in lock if p['name']==name]==[version],name
+          assert not any(p['name'] in ('paste','ravif','rav1e','secret-service') for p in lock)
+          print('ABT-COMMITTED-SECRET-GRAPH-PASS',len(lock))
           PY
-      - name: Compile and test security core without real credentials
+          cargo fmt -p security-core -- --check
+      - name: Build separate old and new synthetic credential fixture binaries
         shell: bash
         run: |
           set -euo pipefail
-          cargo check -p security-core --all-targets --locked
-          cargo test -p security-core --locked
-          cargo fmt -p security-core
+          for root in abt-keyring-baseline .; do
+            mkdir -p "$root/crates/security-core/examples"
+            dest="$root/crates/security-core/examples/abt_secret_service_probe.rs"
+            test ! -e "$dest"
+            cp scripts/fixtures/secret_service_probe.rs "$dest"
+            rustfmt --edition 2021 "$dest"
+          done
+          cargo build --manifest-path abt-keyring-baseline/Cargo.toml -p security-core --example abt_secret_service_probe --target-dir "$RUNNER_TEMP/abt-secret-target" --locked
+          cp "$RUNNER_TEMP/abt-secret-target/debug/examples/abt_secret_service_probe" "$RUNNER_TEMP/abt-secret-old"
           cargo clippy -p security-core --all-targets --locked -- -D warnings
+          cargo test -p security-core --locked
           cargo build -p security-core --example abt_secret_service_probe --target-dir "$RUNNER_TEMP/abt-secret-target" --locked
           cp "$RUNNER_TEMP/abt-secret-target/debug/examples/abt_secret_service_probe" "$RUNNER_TEMP/abt-secret-new"
-      - name: Validate old and new adapters against an isolated real GNOME Secret Service
+      - name: Verify real old and new credential compatibility on isolated GNOME Secret Service
         shell: bash
         run: bash scripts/secret-service-migration-smoke.sh "$RUNNER_TEMP/abt-secret-old" "$RUNNER_TEMP/abt-secret-new"
-      - name: Export exact verified migration candidate
-        shell: bash
-        run: |
-          set -euo pipefail
-          for file in Cargo.lock crates/security-core/Cargo.toml crates/security-core/src/lib.rs; do
-            printf 'ABT-BEGIN:%s:%s:%s\n' "$file" "$(git hash-object "$file")" "$(wc -c < "$file" | tr -d ' ')"
-            sha256sum "$file"
-            base64 -w 120 "$file" | sed 's/^/ABT-DATA:/'
-            echo ABT-END
-          done
-      - name: Review temporary diff
-        run: git diff --stat && git diff -- crates/security-core/Cargo.toml crates/security-core/src/lib.rs
-      - name: Strict audit of migration candidate without exemptions
-        run: |
-          cargo install --locked cargo-audit
-          cargo audit --deny warnings
+      - name: Confirm committed source and lock remain unchanged
+        run: git diff --exit-code -- Cargo.lock crates/security-core/Cargo.toml crates/security-core/src/lib.rs

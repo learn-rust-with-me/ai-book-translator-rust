@@ -34,5 +34,9 @@
 - [x] T025 Analyze completed probes: D-Bus native adapter compiles and three unit tests pass; old zbus 4 chain removed in candidate. DX12 stopped on missing allocator lock entry, before applying patch. Preserve fail-closed behavior.
 - [x] T026 Extend DX12 experiment with explicit temporary GPU feature, workspace-root verification, actual lock coverage check and offline resolver regeneration only when needed. Review all generated changes before import.
 - [x] T027 Add CI-only synthetic old/new Secret Service migration fixture, private HOME/XDG/D-Bus session, read/write/overwrite/delete and no-service failure test, exact candidate export and strict audit. No production credentials or adapter changed.
-- [ ] T028 Verify completed migration integration and audit, review candidate source and lock; only then import the accepted Linux adapter and rerun all OS gates.
+- [x] T028 Verify completed migration integration and audit; review and import exact accepted Linux adapter and Cargo-generated lock. All committed-head OS gates still required.
 - [ ] T029 Verify DX12 lock coverage and allocator compatibility; review exact lock, source, license and feature changes. No production GPU import without passing evidence.
+
+- [x] T030 Review failed DX12 retry: actual GPU lock coverage recovered (588 -> 621), allocator pin accepted and Windows edge checks passed; the final guard against reintroduced paste/ravif/rav1e failed. Add full/active graph diagnostic and allow read-only compilation before the unchanged rejection/export guard. Do not import candidate while guard fails.
+- [x] T031 Convert one-shot migration probe to repeatable committed-source regression against pinned pre-migration baseline; keep strict audit/deny in existing Security gates workflow.
+- [ ] T032 Verify committed migration regression, Windows/Linux locked checks, native PDF/OCR and actual strict audit delta; GUI and other OS native credential smoke remain pending.

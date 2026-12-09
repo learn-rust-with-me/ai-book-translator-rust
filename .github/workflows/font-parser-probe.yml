@@ -2,7 +2,7 @@ name: PDF font parser compatibility (read-only)
 on:
   push:
     branches: ['002-dependency-remediation']
-    paths: ['.github/workflows/font-parser-probe.yml', 'scripts/*font-parser-probe.py', 'scripts/fixtures/pdf_font_compatibility.rs']
+    paths: ['.github/workflows/font-parser-probe.yml', 'scripts/*font-parser-probe.py', 'scripts/fixtures/pdf_font_compatibility.rs', 'scripts/verify-font-parser-workspace.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -140,7 +140,9 @@ jobs:
           cargo test -p ai-book-translator --locked
           cmp Cargo.lock "$RUNNER_TEMP/abt-font-candidate.lock"
           python scripts/verify-font-parser-probe.py
-          cargo tree -i ttf-parser --target all --locked
+          cargo tree --workspace -i ttf-parser --target all --locked
+          cargo metadata --locked --format-version 1 > "$RUNNER_TEMP/abt-font-workspace-meta.json"
+          python scripts/verify-font-parser-workspace.py
       - name: Export candidate for independent review
         shell: bash
         run: python scripts/export-font-parser-probe.py
@@ -298,7 +300,9 @@ jobs:
           cargo test -p ai-book-translator --locked
           cmp Cargo.lock "$RUNNER_TEMP/abt-font-candidate.lock"
           python scripts/verify-font-parser-probe.py
-          cargo tree -i ttf-parser --target all --locked
+          cargo tree --workspace -i ttf-parser --target all --locked
+          cargo metadata --locked --format-version 1 > "$RUNNER_TEMP/abt-font-workspace-meta.json"
+          python scripts/verify-font-parser-workspace.py
       - name: Strict audit of complete candidate
         shell: bash
         run: |

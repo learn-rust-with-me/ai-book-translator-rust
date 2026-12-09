@@ -1,0 +1,210 @@
+name: Linux portal and theme zbus 6 compatibility (read-only)
+on:
+  push:
+    branches: ['002-dependency-remediation']
+    paths: ['.github/workflows/portal-theme-probe.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portal-theme:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup update stable && rustup default stable
+      - name: Linux native build and portal prerequisites
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev libxkbcommon-dev libwayland-dev libx11-dev libfontconfig1-dev libgtk-3-dev
+      - name: Record pinned baseline and registry metadata
+        run: |
+          set -euo pipefail
+          cp Cargo.lock portal-before.lock
+          cargo fetch --locked
+          cargo info rfd@0.18.0
+          cargo info zbus@6.6.0
+          cargo info mundy@0.2.3
+      - name: Upgrade RFD only and inspect the native portal graph
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import pathlib,tomllib
+          p=pathlib.Path('desktop/Cargo.toml')
+          old=p.read_text(encoding='utf-8')
+          baseline=tomllib.loads(old)
+          assert baseline['dependencies']['rfd']=='0.15'
+          assert old.count('rfd = "0.15"')==1
+          new=old.replace('rfd = "0.15"','rfd = "=0.18.0"')
+          baseline['dependencies']['rfd']='=0.18.0'
+          assert tomllib.loads(new)==baseline
+          p.write_text(new,encoding='utf-8',newline='\n')
+          PY
+          cargo update -p rfd --precise 0.18.0
+          cargo metadata --manifest-path Cargo.toml --locked --format-version 1 > portal-rfd.json
+          python - <<'PY'
+          import json,pathlib,tomllib
+          m=json.loads(pathlib.Path('portal-rfd.json').read_text(encoding='utf-8'))
+          packages={p['id']:p for p in m['packages']}
+          rfd=[n for n in m['resolve']['nodes'] if packages[n['id']]['name']=='rfd']
+          assert len(rfd)==1 and packages[rfd[0]['id']]['version']=='0.18.0'
+          assert {'xdg-portal','wayland'}<=set(rfd[0]['features']),rfd[0]['features']
+          assert not {'gtk3','gtk4'} & set(rfd[0]['features']),rfd[0]['features']
+          old=tomllib.loads(pathlib.Path('portal-before.lock').read_text())['package']
+          new=tomllib.loads(pathlib.Path('Cargo.lock').read_text())['package']
+          def keys(ps): return {(p['name'],p['version'],p.get('source'),p.get('checksum')) for p in ps}
+          for row in sorted(keys(old)-keys(new),key=str): print('ABT-RFD-REMOVED',row)
+          for row in sorted(keys(new)-keys(old),key=str): print('ABT-RFD-ADDED',row)
+          assert not any(p['name']=='ashpd' for p in new)
+          print('ABT-RFD-PORTAL-GRAPH-PASS',rfd[0]['features'],len(new))
+          PY
+          cargo check -p translator-desktop --all-targets --locked
+      - name: Prepare checksum-verified Mundy manifest-only zbus migration
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import copy,hashlib,os,pathlib,re,tarfile,tomllib
+          cargo=pathlib.Path(os.environ.get('CARGO_HOME',pathlib.Path.home()/'.cargo'))
+          archives=list((cargo/'registry'/'cache').glob('*/mundy-0.2.3.crate'))
+          assert len(archives)==1,archives
+          archive=archives[0]
+          digest='f32eb0db40f2df2bcfb05c93b8f73938d4c26ce9ac8881f1df0c8d3296921a73'
+          lock=tomllib.loads(pathlib.Path('Cargo.lock').read_text())['package']
+          entries=[p for p in lock if p['name']=='mundy']
+          assert len(entries)==1 and entries[0]['version']=='0.2.3' and entries[0]['checksum']==digest
+          assert hashlib.sha256(archive.read_bytes()).hexdigest()==digest
+          root=pathlib.Path('vendor/mundy-probe')
+          assert not root.exists()
+          root.mkdir(parents=True)
+          seen=set()
+          with tarfile.open(archive,'r:gz') as tar:
+              members=tar.getmembers()
+              assert len(members)<=512 and sum(m.size for m in members if m.isfile())<=4*1024*1024
+              for m in members:
+                  path=pathlib.PurePosixPath(m.name)
+                  assert not path.is_absolute() and path.parts[0]=='mundy-0.2.3'
+                  assert all(part not in ('.','..','.git','.cargo') and re.fullmatch(r'[A-Za-z0-9_.+-]+',part) for part in path.parts)
+                  assert m.isdir() or m.isfile()
+                  assert not (m.mode&0o7000)
+                  if m.isdir(): continue
+                  rel=pathlib.Path(*path.parts[1:])
+                  assert rel.parts and rel.as_posix().lower() not in seen
+                  seen.add(rel.as_posix().lower())
+                  out=root/rel
+                  out.parent.mkdir(parents=True,exist_ok=True)
+                  with tar.extractfile(m) as f: data=f.read(m.size+1)
+                  assert len(data)==m.size
+                  out.write_bytes(data)
+                  print('ABT-MUNDY-ORIGINAL',rel.as_posix(),hashlib.sha256(data).hexdigest())
+          assert any(p.name.lower().startswith(('license','copying','notice')) for p in root.iterdir())
+          manifest=root/'Cargo.toml'
+          old=manifest.read_text(encoding='utf-8')
+          before=tomllib.loads(old)
+          assert before['package']['name']=='mundy' and before['package']['version']=='0.2.3'
+          deps=before['target']['cfg(target_os = "linux")']['dependencies']['zbus']
+          assert deps['version'].startswith('5') and deps.get('default-features') is False,deps
+          # Read the actual downloaded zbus 6 feature table rather than guessing.
+          zs=list((cargo/'registry'/'src').glob('*/zbus-6.6.0/Cargo.toml'))
+          assert len(zs)==1,zs
+          zfeatures=tomllib.loads(zs[0].read_text(encoding='utf-8'))['features']
+          assert 'proxy' in zfeatures
+          existing=set(deps.get('features',[]))
+          wanted=existing|{'proxy'}
+          assert wanted<=zfeatures.keys(),(wanted,zfeatures.keys())
+          match=list(re.finditer(r'(?ms)^\[target\.[^\n]+\.dependencies\.zbus\][ \t]*\n(.*?)(?=^\[|\Z)',old))
+          assert len(match)==1
+          section=match[0]
+          body=section.group(1)
+          body,count=re.subn(r'(?m)^version\s*=.*$', 'version = "=6.6.0"',body)
+          assert count==1
+          features_line='features = ['+', '.join('"'+x+'"' for x in sorted(wanted))+']'
+          if 'features' in deps:
+              body,count=re.subn(r'(?ms)^features\s*=\s*\[.*?\]',features_line,body)
+              assert count==1
+          else: body=body.rstrip()+'\n'+features_line+'\n\n'
+          new=old[:section.start(1)]+body+old[section.end(1):]
+          expected=copy.deepcopy(before)
+          target=expected['target']['cfg(target_os = "linux")']['dependencies']['zbus']
+          target['version']='=6.6.0'
+          target['features']=sorted(wanted)
+          # zbus 6 may rename its runtime feature; use only a verified equivalent.
+          if 'async-io' not in zfeatures:
+              assert 'default-rt' in zfeatures
+              assert 'zbus/async-io' in expected['features']['async-io']
+              expected['features']['async-io']=[x.replace('zbus/async-io','zbus/default-rt') for x in expected['features']['async-io']]
+              assert new.count('"zbus/async-io"')==1
+              new=new.replace('"zbus/async-io"','"zbus/default-rt"')
+          assert tomllib.loads(new)==expected
+          manifest.write_text(new,encoding='utf-8',newline='\n')
+          workspace=pathlib.Path('Cargo.toml')
+          old=workspace.read_text(encoding='utf-8')
+          expected=tomllib.loads(old)
+          assert expected['workspace']['exclude']==['vendor/cryoglyph']
+          assert expected['patch']['crates-io']=={'cryoglyph':{'path':'vendor/cryoglyph'}}
+          new=old.replace('exclude = ["vendor/cryoglyph"]','exclude = ["vendor/cryoglyph", "vendor/mundy-probe"]')+'\nmundy = { path = "vendor/mundy-probe" }\n'
+          expected['workspace']['exclude'].append('vendor/mundy-probe')
+          expected['patch']['crates-io']['mundy']={'path':'vendor/mundy-probe'}
+          assert tomllib.loads(new)==expected
+          workspace.write_text(new,encoding='utf-8',newline='\n')
+          print('ABT-MUNDY-MANIFEST-PATCH',digest,sorted(wanted))
+          PY
+          cargo update -p mundy
+          cargo metadata --manifest-path Cargo.toml --locked --format-version 1 > portal-theme.json
+      - name: Verify complete lock, preserved theme and portal features
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,pathlib,tomllib
+          old=tomllib.loads(pathlib.Path('portal-before.lock').read_text())['package']
+          new=tomllib.loads(pathlib.Path('Cargo.lock').read_text())['package']
+          for name,version in [('rfd','0.18.0'),('zbus','6.6.0'),('lru','0.18.5'),('serde','1.0.228'),('serde_core','1.0.228'),('serde_derive','1.0.228'),('libsqlite3-sys','0.40.0'),('lopdf','0.45.0'),('pdfium-render','0.8.36'),('keyring-core','1.0.1'),('dbus-secret-service-keyring-store','1.0.1')]:
+              assert [p['version'] for p in new if p['name']==name]==[version],name
+          banned={'ashpd','zbus_names','zvariant','zvariant_derive','paste','ravif','rav1e','metal','secret-service'}
+          assert not any(p['name'] in banned for p in new),[(p['name'],p['version']) for p in new if p['name'] in banned]
+          m=json.loads(pathlib.Path('portal-theme.json').read_text(encoding='utf-8'))
+          pkgs={p['id']:p for p in m['packages']}
+          nodes={n['id']:n for n in m['resolve']['nodes']}
+          def one(name):
+              matches=[p for p in pkgs.values() if p['name']==name]
+              assert len(matches)==1,name
+              return matches[0]
+          theme=one('mundy')
+          assert theme['source'] is None
+          assert {'async-io','color-scheme'}<=set(nodes[theme['id']]['features'])
+          assert 'linux-theme-detection' in nodes[one('iced_winit')['id']]['features']
+          assert {'xdg-portal','wayland'}<=set(nodes[one('rfd')['id']]['features'])
+          def keys(ps): return {(p['name'],p['version'],p.get('source'),p.get('checksum')) for p in ps}
+          for row in sorted(keys(old)-keys(new),key=str): print('ABT-PORTAL-THEME-REMOVED',row)
+          for row in sorted(keys(new)-keys(old),key=str): print('ABT-PORTAL-THEME-ADDED',row)
+          print('ABT-PORTAL-THEME-GRAPH-PASS',len(old),len(new))
+          PY
+      - name: Verify application source compatibility and existing workspace tests
+        run: |
+          set -euo pipefail
+          cp Cargo.lock portal-candidate.lock
+          cargo check --workspace --all-targets --locked
+          cargo test --workspace --locked
+          cmp portal-candidate.lock Cargo.lock
+      - name: Record candidate provenance and lock hash for review
+        run: |
+          python - <<'PY'
+          import hashlib,pathlib
+          for p in [pathlib.Path('Cargo.lock'),pathlib.Path('Cargo.toml'),pathlib.Path('desktop/Cargo.toml'),*sorted(pathlib.Path('vendor/mundy-probe').rglob('*'))]:
+              if p.is_file():
+                  data=p.read_bytes()
+                  print('ABT-PORTAL-THEME-FILE',p.as_posix(),len(data),hashlib.sha256(data).hexdigest())
+          PY
+          git diff --stat
+      - name: Audit the complete candidate without exceptions
+        run: |
+          set -euo pipefail
+          cargo install --locked cargo-audit
+          cargo audit --deny warnings

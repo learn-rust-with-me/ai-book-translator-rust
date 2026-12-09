@@ -48,3 +48,7 @@
 - [x] T036 Inspect both jobs of 48232887068: Windows edge and restricted GPU features pass; full candidate lock has 604 packages before allocator patch and no Metal/paste/ravif/rav1e afterward. Both jobs stop at CPU metadata graph assertion before compilation.
 - [x] T037 Add cargo tree diagnostics and strict compiler-artifact based CPU/GPU separation checks on both OS; preserve all dependency, DX12, workspace tests and lock guards. Record original allocator file inventory for later import review.
 - [ ] T038 Verify actual compiled renderer units (CPU must not compile GPU crates; GPU must compile requested backends), compare lock hashes across OS and actual audit; review candidate source/license delta before import.
+
+- [x] T039 Trace remaining zbus 5 consumers: ashpd 0.11.1 via rfd 0.15.4 and mundy 0.2.3 via iced_winit 0.14.1. Inspect app dialog usages and explicit design theme configuration.
+- [x] T040 Add independent read-only Windows/Linux portal/theme candidate: exact rfd 0.18.0, checksum-verified Mundy 0.2.3 manifest-only zbus 6.6.0 trial, preserve portal/Wayland and Linux system-theme detection, protected lock versions and strict audit. No production imports.
+- [ ] T041 Verify both candidate compiles, lock/pruning invariants and audit, review native portal runtime dependencies (libdbus/zenity), actual file open/multi-select/folder/save/cancel and theme-change behavior before promotion. If the manifest-only zbus change fails, inspect actual errors and migrate source explicitly; no feature disable workaround.

@@ -20,3 +20,13 @@ task-scheduler = { path = "../crates/task-scheduler", version = "=0.9.5" }
 
 ai-book-translator = { path = "..", version = "=0.9.5" }
 tempfile = "3"
+
+# Optional Windows/Linux GPU profile; default software renderer unchanged.
+[features]
+gpu-native = ["iced/wgpu-bare", "dep:wgpu", "dep:gpu-allocator"]
+
+[target.'cfg(any(windows, target_os = "linux"))'.dependencies]
+wgpu = { version = "=27.0.1", optional = true, default-features = false, features = ["std", "parking_lot", "wgsl", "dx12", "vulkan", "gles"] }
+
+[target.'cfg(windows)'.dependencies]
+gpu-allocator = { version = "=0.27.0", optional = true, default-features = false, features = ["d3d12"] }

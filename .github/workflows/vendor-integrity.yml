@@ -1,9 +1,9 @@
-name: Committed Cryoglyph integrity and GPU checks
+name: Committed vendor integrity and native GPU checks
 on:
   push:
-    paths: ['.github/workflows/vendor-integrity.yml', 'vendor/cryoglyph/**', 'Cargo.toml', 'Cargo.lock', 'desktop/Cargo.toml']
+    paths: ['.github/workflows/vendor-integrity.yml', 'vendor/cryoglyph/**', 'vendor/gpu-allocator/**', 'Cargo.toml', 'Cargo.lock', 'desktop/Cargo.toml']
   pull_request:
-    paths: ['.github/workflows/vendor-integrity.yml', 'vendor/cryoglyph/**', 'Cargo.toml', 'Cargo.lock', 'desktop/Cargo.toml']
+    paths: ['.github/workflows/vendor-integrity.yml', 'vendor/cryoglyph/**', 'vendor/gpu-allocator/**', 'Cargo.toml', 'Cargo.lock', 'desktop/Cargo.toml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -66,10 +66,41 @@ jobs:
           assert [p['version'] for p in packages if p['name'] == 'lru'] == ['0.18.5']
           cryo = [p for p in packages if p['name'] == 'cryoglyph']
           assert len(cryo) == 1 and cryo[0]['version'] == '0.1.0' and 'source' not in cryo[0]
-          for name in ('paste', 'ravif', 'rav1e'):
+          for name in ('paste', 'ravif', 'rav1e', 'metal'):
               assert not any(p['name'] == name for p in packages), name
           for name in ('serde', 'serde_core', 'serde_derive'):
               assert [p['version'] for p in packages if p['name'] == name] == ['1.0.228']
+          root = pathlib.Path('vendor/gpu-allocator')
+          allocator = json.loads((root / 'ABT-PROVENANCE.json').read_text())
+          assert allocator['schema'] == 1 and allocator['crate'] == 'gpu-allocator' and allocator['version'] == '0.27.0'
+          assert allocator['registry_archive_sha256'] == 'c151a2a5ef800297b4e79efa4f4bec035c5f51d5ae587287c9b952bdf734cacd'
+          assert allocator['upstream_commit'] == 'a1aee6d8b1b65ac4cb1189daa240e397b312dac9'
+          assert allocator['license_expression'] == 'MIT OR Apache-2.0'
+          expected_names = set([".cargo_vcs_info.json","Cargo.toml","Cargo.toml.orig","LICENSE-APACHE","LICENSE-MIT","README.md","src/allocator/dedicated_block_allocator/mod.rs","src/allocator/dedicated_block_allocator/visualizer.rs","src/allocator/free_list_allocator/mod.rs","src/allocator/free_list_allocator/visualizer.rs","src/allocator/mod.rs","src/d3d12/mod.rs","src/d3d12/visualizer.rs","src/lib.rs","src/metal/mod.rs","src/result.rs","src/visualizer/allocation_reports.rs","src/visualizer/memory_chunks.rs","src/visualizer/mod.rs","src/vulkan/mod.rs","src/vulkan/visualizer.rs"])
+          assert set(allocator['files']) == expected_names
+          data = allocator
+          verify(root)
+          with tempfile.TemporaryDirectory() as tmp:
+              fixture = pathlib.Path(tmp) / 'copy'
+              shutil.copytree(root, fixture)
+              (fixture / 'src/lib.rs').write_bytes(b'tampered')
+              try:
+                  verify(fixture)
+              except ValueError:
+                  pass
+              else:
+                  raise AssertionError('tampered allocator was accepted')
+          manifest = tomllib.loads((root / 'Cargo.toml').read_text())
+          assert manifest['package']['license'] == 'MIT OR Apache-2.0'
+          assert manifest['target']['cfg(windows)']['dependencies']['windows']['version'] == '=0.58.0'
+          assert not any(k in manifest for k in ('example','bench','dev-dependencies'))
+          assert workspace['patch']['crates-io']['gpu-allocator']['path'] == 'vendor/gpu-allocator'
+          assert 'vendor/gpu-allocator' in workspace['workspace']['exclude']
+          alloc = [p for p in packages if p['name']=='gpu-allocator']
+          assert len(alloc)==1 and alloc[0]['version']=='0.27.0' and 'source' not in alloc[0]
+          assert 'windows 0.58.0' in alloc[0]['dependencies']
+          assert 'windows 0.58.0' in next(p for p in packages if p['name']=='wgpu-hal')['dependencies']
+          print('ABT-COMMITTED-ALLOCATOR-INTEGRITY-PASS: 21 reviewed files, tamper rejection and DX12 edge')
           print('ABT-COMMITTED-VENDOR-INTEGRITY-PASS: all 14 reviewed files, tamper rejection, lru pin and dependency invariants')
           PY
   gpu-check:
@@ -89,9 +120,51 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev libxkbcommon-dev libwayland-dev libx11-dev libfontconfig1-dev libgtk-3-dev
       - run: rustup update stable
       - run: rustup default stable
-      - name: Verify active GPU dependency graph
-        run: cargo tree -p translator-desktop --features iced/wgpu --locked -i lru
-      - name: Compile explicitly enabled GPU path with the committed vendor subset
-        run: cargo check -p translator-desktop --features iced/wgpu --all-targets --locked
+      - name: Compile default CPU workspace and capture actual compiler artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo check --workspace --all-targets --locked --message-format=json > cpu-build.jsonl
+      - name: Compile opt-in GPU desktop and capture actual compiler artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo check -p translator-desktop --features gpu-native --all-targets --locked --message-format=json > gpu-build.jsonl
+      - name: Enforce actual CPU and GPU compiler-unit separation
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,os,pathlib
+          def units(file):
+              records=[json.loads(line) for line in pathlib.Path(file).read_text(encoding='utf-8').splitlines() if line.strip()]
+              assert any(r.get('reason')=='build-finished' and r.get('success') is True for r in records),file
+              result={}
+              for r in records:
+                  if r.get('reason')!='compiler-artifact': continue
+                  name=r['target']['name'].replace('-','_')
+                  result.setdefault(name,set()).update(r.get('features',[]))
+              assert result and 'translator_desktop' in result,file
+              return result
+          cpu=units('cpu-build.jsonl')
+          gpu=units('gpu-build.jsonl')
+          banned={'paste','ravif','rav1e','metal'}
+          gpu_units={'iced_wgpu','wgpu','wgpu_hal','cryoglyph'}
+          for mode,graph in [('cpu',cpu),('gpu',gpu)]:
+              assert 'iced_tiny_skia' in graph,(mode,'software renderer lost')
+              assert not banned & graph.keys(),(mode,banned & graph.keys())
+              print('ABT-COMPILER-RENDERER-UNITS',mode,sorted(set(graph) & (gpu_units|{'iced_tiny_skia','gpu_allocator'})))
+          assert not (gpu_units|{'gpu_allocator'}) & cpu.keys(),('default CPU compiled GPU units',sorted((gpu_units|{'gpu_allocator'}) & cpu.keys()))
+          assert 'gpu-native' not in cpu['translator_desktop']
+          assert gpu_units<=gpu.keys(),('missing GPU units',gpu_units-gpu.keys())
+          assert 'gpu-native' in gpu['translator_desktop']
+          assert {'wgsl','vulkan','gles'}<=gpu['wgpu'],gpu['wgpu']
+          assert not {'metal','default','webgpu'} & gpu['wgpu'],gpu['wgpu']
+          assert 'metal' not in gpu['wgpu_hal'],gpu['wgpu_hal']
+          if os.environ.get('RUNNER_OS')=='Windows':
+              assert 'dx12' in gpu['wgpu_hal'] and 'gpu_allocator' in gpu, gpu['wgpu_hal']
+              assert 'd3d12' in gpu['gpu_allocator'],gpu['gpu_allocator']
+          print('ABT-COMPILER-CPU-GPU-SEPARATION-PASS')
+          PY
       - name: Ensure Cargo.lock was not rewritten
         run: git diff --exit-code -- Cargo.lock

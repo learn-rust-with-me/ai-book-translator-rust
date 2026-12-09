@@ -1,8 +1,5 @@
-name: Native GPU profile and DX12 allocator compatibility (read-only)
+name: Historical native GPU allocator experiment (pinned baseline)
 on:
-  push:
-    branches: ['002-dependency-remediation']
-    paths: ['.github/workflows/dx12-allocator-probe.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,6 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: 75a99d367e5d5e13e1a0fae3835e57c7b73db0e5
           persist-credentials: false
       - run: rustup update stable && rustup default stable
       - name: Install Linux desktop build requirements

@@ -43,12 +43,17 @@
 
 - [x] T033 Verify Windows DX12 runner compile success and trace reintroduced paste solely to Metal 0.32.0, not image codecs. Preserve the strict pruning guard.
 - [x] T034 Implement read-only Windows/Linux native GPU feature candidate using iced/wgpu-bare and explicit wgpu DX12/Vulkan/GLES; retain default software renderer, exact verified allocator manifest pin, actual complete lock, active CPU/GPU graph assertions and strict audit. This is not a macOS Metal GPU solution.
-- [ ] T035 Verify both OS candidate GPU and CPU checks/tests, identical full lock SHA-256, absence of Metal/paste and other pruned crates, actual strict audit. Review all lock and vendor bytes/license obligations before import; no default renderer or release change.
+- [x] T035 Verify both OS candidate GPU and CPU checks/tests, identical full lock SHA-256, absence of Metal/paste and other pruned crates, actual strict audit. Review all lock and vendor bytes/license obligations before import; no default renderer or release change.
 
 - [x] T036 Inspect both jobs of 48232887068: Windows edge and restricted GPU features pass; full candidate lock has 604 packages before allocator patch and no Metal/paste/ravif/rav1e afterward. Both jobs stop at CPU metadata graph assertion before compilation.
 - [x] T037 Add cargo tree diagnostics and strict compiler-artifact based CPU/GPU separation checks on both OS; preserve all dependency, DX12, workspace tests and lock guards. Record original allocator file inventory for later import review.
-- [ ] T038 Verify actual compiled renderer units (CPU must not compile GPU crates; GPU must compile requested backends), compare lock hashes across OS and actual audit; review candidate source/license delta before import.
+- [x] T038 Verify actual compiled renderer units (CPU must not compile GPU crates; GPU must compile requested backends), compare lock hashes across OS and actual audit; review candidate source/license delta before import.
 
 - [x] T039 Trace remaining zbus 5 consumers: ashpd 0.11.1 via rfd 0.15.4 and mundy 0.2.3 via iced_winit 0.14.1. Inspect app dialog usages and explicit design theme configuration.
 - [x] T040 Add independent read-only Windows/Linux portal/theme candidate: exact rfd 0.18.0, checksum-verified Mundy 0.2.3 manifest-only zbus 6.6.0 trial, preserve portal/Wayland and Linux system-theme detection, protected lock versions and strict audit. No production imports.
 - [ ] T041 Verify both candidate compiles, lock/pruning invariants and audit, review native portal runtime dependencies (libdbus/zenity), actual file open/multi-select/folder/save/cancel and theme-change behavior before promotion. If the manifest-only zbus change fails, inspect actual errors and migrate source explicitly; no feature disable workaround.
+
+- [x] T042 Import verified GPU lock and opt-in feature, reviewed allocator source/license subset and provenance; use stable vendor path, omit upstream standalone examples/dev dependencies. Extend committed integrity and CPU/GPU compiler-unit gates. Archive historical probe on pinned baseline.
+- [x] T043 Inspect portal/theme candidate: RFD upgrade and zbus 6 resolution passed, Windows tests/audit confirmed 2 warnings; Linux E0164 on Value::Value pattern. Apply narrow Variant pattern migration in disposable runner, rebase probe onto imported GPU configuration and test both profiles; export exact artifacts for review.
+- [ ] T044 Verify committed GPU profile and allocator subset (both OS, native PDF/OCR, strict audit/deny, no lock rewrite); runtime GPU rendering and macOS Metal outside scope.
+- [ ] T045 Verify portal/theme corrected Linux source, full lock delta and both OS CPU/GPU, runtime portal/theme compatibility; import only after review.

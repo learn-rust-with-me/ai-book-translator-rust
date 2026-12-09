@@ -5,7 +5,7 @@ edition = "2021"
 [workspace]
 members = ["desktop", "crates/iced-design-framework", "crates/security-core", "crates/task-scheduler"]
 resolver = "2"
-exclude = ["vendor/cryoglyph"]
+exclude = ["vendor/cryoglyph", "vendor/gpu-allocator"]
 [dependencies]
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
@@ -32,3 +32,5 @@ sysinfo = {version="=0.33.1",default-features=false,features=["system"]}
 
 [patch.crates-io]
 cryoglyph = { path = "vendor/cryoglyph" }
+
+gpu-allocator = { path = "vendor/gpu-allocator" }

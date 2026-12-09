@@ -144,12 +144,20 @@ jobs:
               new=new.replace('"zbus/async-io"','"zbus/default-rt"')
           assert tomllib.loads(new)==expected
           manifest.write_text(new,encoding='utf-8',newline='\n')
+          # zbus 6 renamed the nested variant; Value::Value is now a function.
+          source=root/'src/freedesktop/mod.rs'
+          raw=source.read_text(encoding='utf-8')
+          pattern='if let Value::Value(inner) = value {'
+          assert raw.count(pattern)==1
+          patched=raw.replace(pattern,'if let Value::Variant(inner) = value {')
+          source.write_text(patched,encoding='utf-8',newline='\n')
+          print('ABT-MUNDY-SOURCE-PATCH',hashlib.sha256(raw.encode()).hexdigest(),hashlib.sha256(patched.encode()).hexdigest())
           workspace=pathlib.Path('Cargo.toml')
           old=workspace.read_text(encoding='utf-8')
           expected=tomllib.loads(old)
-          assert expected['workspace']['exclude']==['vendor/cryoglyph']
-          assert expected['patch']['crates-io']=={'cryoglyph':{'path':'vendor/cryoglyph'}}
-          new=old.replace('exclude = ["vendor/cryoglyph"]','exclude = ["vendor/cryoglyph", "vendor/mundy-probe"]')+'\nmundy = { path = "vendor/mundy-probe" }\n'
+          assert expected['workspace']['exclude']==['vendor/cryoglyph','vendor/gpu-allocator']
+          assert expected['patch']['crates-io']=={'cryoglyph':{'path':'vendor/cryoglyph'},'gpu-allocator':{'path':'vendor/gpu-allocator'}}
+          new=old.replace('exclude = ["vendor/cryoglyph", "vendor/gpu-allocator"]','exclude = ["vendor/cryoglyph", "vendor/gpu-allocator", "vendor/mundy-probe"]')+'\nmundy = { path = "vendor/mundy-probe" }\n'
           expected['workspace']['exclude'].append('vendor/mundy-probe')
           expected['patch']['crates-io']['mundy']={'path':'vendor/mundy-probe'}
           assert tomllib.loads(new)==expected
@@ -192,6 +200,7 @@ jobs:
           cp Cargo.lock portal-candidate.lock
           cargo check --workspace --all-targets --locked
           cargo test --workspace --locked
+          cargo check -p translator-desktop --features gpu-native --all-targets --locked
           cmp portal-candidate.lock Cargo.lock
       - name: Record candidate provenance and lock hash for review
         run: |
@@ -203,6 +212,24 @@ jobs:
                   print('ABT-PORTAL-THEME-FILE',p.as_posix(),len(data),hashlib.sha256(data).hexdigest())
           PY
           git diff --stat
+      - name: Export exact combined candidate files for review
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64,hashlib,pathlib,subprocess
+          root=pathlib.Path('vendor/mundy-probe')
+          files=[pathlib.Path('Cargo.lock'),pathlib.Path('Cargo.toml'),pathlib.Path('desktop/Cargo.toml')]
+          files.extend(p for p in sorted(root.rglob('*')) if p.is_file() and (p.relative_to(root).as_posix().startswith('src/') or p.name.lower().startswith(('license','copying','notice')) or p.name in ('Cargo.toml','Cargo.toml.orig','.cargo_vcs_info.json','README.md')))
+          assert sum(p.stat().st_size for p in files)<=2*1024*1024
+          for p in files:
+              data=p.read_bytes(); name=p.as_posix()
+              print(f'ABT-BEGIN:{name}:{subprocess.check_output(["git","hash-object",name],text=True).strip()}:{len(data)}')
+              print(hashlib.sha256(data).hexdigest()+'  '+name)
+              encoded=base64.b64encode(data).decode('ascii')
+              for i in range(0,len(encoded),120): print('ABT-DATA:'+encoded[i:i+120])
+              print('ABT-END')
+          PY
       - name: Audit the complete candidate without exceptions
         run: |
           set -euo pipefail

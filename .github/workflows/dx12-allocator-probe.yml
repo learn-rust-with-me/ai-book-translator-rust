@@ -126,6 +126,8 @@ jobs:
                       raw=f.read(m.size+1)
                   assert len(raw)==m.size
                   out.write_bytes(raw)
+          for path in sorted(root.rglob('*')):
+              if path.is_file(): print('ABT-ALLOCATOR-ORIGINAL-INVENTORY',path.relative_to(root).as_posix(),hashlib.sha256(path.read_bytes()).hexdigest())
           manifest=root/'Cargo.toml'
           old=manifest.read_text(encoding='utf-8')
           before=tomllib.loads(old)
@@ -216,16 +218,20 @@ jobs:
           print('ABT-ALLOCATOR-FEATURES',a.get('features',{}))
           print('ABT-ALLOCATOR-OPTIONAL',[(name,dep) for name,dep in a.get('dependencies',{}).items() if isinstance(dep,dict) and dep.get('optional')])
           PY
-      - name: Verify active host GPU and default CPU graphs
+      - name: Record host resolver graphs for diagnostics
         run: |
           set -euo pipefail
           host=$(rustc -vV | sed -n 's/^host: //p' | tr -d '\r')
+          test -n "$host"
+          cp Cargo.lock gpu-candidate-before-check.lock
           cargo metadata --manifest-path desktop/Cargo.toml --filter-platform "$host" --features gpu-native --locked --format-version 1 > gpu-host.json
           cargo metadata --manifest-path desktop/Cargo.toml --filter-platform "$host" --locked --format-version 1 > cpu-host.json
+          cargo tree -p translator-desktop --target "$host" --edges normal,build --prefix none --format '{p}' --locked > cpu-tree.txt
+          cargo tree -p translator-desktop --target "$host" --features gpu-native --edges normal,build --prefix none --format '{p}' --locked > gpu-tree.txt
           python - <<'PY'
-          import json,pathlib
-          for file,enabled in [('gpu-host.json',True),('cpu-host.json',False)]:
-              m=json.loads(pathlib.Path(file).read_text(encoding='utf-8'))
+          import json,pathlib,re
+          for mode in ('cpu','gpu'):
+              m=json.loads(pathlib.Path(mode+'-host.json').read_text(encoding='utf-8'))
               pkgs={p['id']:p for p in m['packages']}
               nodes={n['id']:n for n in m['resolve']['nodes']}
               starts=[p['id'] for p in pkgs.values() if p['name']=='translator-desktop']
@@ -238,24 +244,62 @@ jobs:
                   seen.add(k)
                   stack.extend(d['pkg'] for d in nodes[k]['deps'] if any(t['kind'] in (None,'build') for t in d['dep_kinds']))
               names={pkgs[k]['name'] for k in seen}
-              assert not names & {'paste','ravif','rav1e','metal'}, (file,names & {'paste','ravif','rav1e','metal'})
-              assert ('iced_wgpu' in names)==enabled,(file,'renderer graph')
-              assert 'iced_tiny_skia' in names
-              if enabled:
-                  for name in ('wgpu','wgpu-hal'):
-                      items=[nodes[k] for k in seen if pkgs[k]['name']==name]
-                      assert len(items)==1,name
-                      f=set(items[0]['features'])
-                      assert 'vulkan' in f and 'gles' in f and 'metal' not in f,(name,f)
-              print('ABT-HOST-RENDERER-PASS',file,enabled,len(names))
+              tree=set(re.findall(r'^([A-Za-z0-9_-]+) v[^\s]+',pathlib.Path(mode+'-tree.txt').read_text(encoding='utf-8'),re.M))
+              assert tree and 'translator-desktop' in tree,mode
+              print('ABT-HOST-METADATA-RENDERER',mode,sorted(names & {'iced_wgpu','iced_tiny_skia','wgpu','wgpu-hal','gpu-allocator'}))
+              print('ABT-HOST-TREE-RENDERER',mode,sorted(tree & {'iced_wgpu','iced_tiny_skia','wgpu','wgpu-hal','gpu-allocator'}))
+              assert not (names|tree) & {'paste','ravif','rav1e','metal'},mode
+              # Metadata is a resolution graph, not the compiler's executed unit graph.
+              # Keep both views as diagnostics; the strict check below uses actual artifacts.
           PY
-      - name: Compile native GPU profile with actual DX12 or Vulkan/GLES enabled
-        run: cargo check -p translator-desktop --features gpu-native --all-targets --locked
-      - name: Verify default CPU workspace still compiles and tests pass
+      - name: Compile default CPU workspace and capture actual compiler artifacts
         run: |
           set -euo pipefail
-          cargo check --workspace --all-targets --locked
+          cargo check --workspace --all-targets --locked --message-format=json > cpu-build.jsonl
+      - name: Compile opt-in GPU desktop and capture actual compiler artifacts
+        run: |
+          set -euo pipefail
+          cargo check -p translator-desktop --features gpu-native --all-targets --locked --message-format=json > gpu-build.jsonl
+      - name: Enforce actual CPU and GPU compiler-unit separation
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,os,pathlib
+          def units(file):
+              records=[json.loads(line) for line in pathlib.Path(file).read_text(encoding='utf-8').splitlines() if line.strip()]
+              assert any(r.get('reason')=='build-finished' and r.get('success') is True for r in records),file
+              result={}
+              for r in records:
+                  if r.get('reason')!='compiler-artifact': continue
+                  name=r['target']['name'].replace('-','_')
+                  result.setdefault(name,set()).update(r.get('features',[]))
+              assert result and 'translator_desktop' in result,file
+              return result
+          cpu=units('cpu-build.jsonl')
+          gpu=units('gpu-build.jsonl')
+          banned={'paste','ravif','rav1e','metal'}
+          gpu_units={'iced_wgpu','wgpu','wgpu_hal','cryoglyph'}
+          for mode,graph in [('cpu',cpu),('gpu',gpu)]:
+              assert 'iced_tiny_skia' in graph,(mode,'software renderer lost')
+              assert not banned & graph.keys(),(mode,banned & graph.keys())
+              print('ABT-COMPILER-RENDERER-UNITS',mode,sorted(set(graph) & (gpu_units|{'iced_tiny_skia','gpu_allocator'})))
+          assert not (gpu_units|{'gpu_allocator'}) & cpu.keys(),('default CPU compiled GPU units',sorted((gpu_units|{'gpu_allocator'}) & cpu.keys()))
+          assert 'gpu-native' not in cpu['translator_desktop']
+          assert gpu_units<=gpu.keys(),('missing GPU units',gpu_units-gpu.keys())
+          assert 'gpu-native' in gpu['translator_desktop']
+          assert {'wgsl','vulkan','gles'}<=gpu['wgpu'],gpu['wgpu']
+          assert not {'metal','default','webgpu'} & gpu['wgpu'],gpu['wgpu']
+          assert 'metal' not in gpu['wgpu_hal'],gpu['wgpu_hal']
+          if os.environ.get('RUNNER_OS')=='Windows':
+              assert 'dx12' in gpu['wgpu_hal'] and 'gpu_allocator' in gpu, gpu['wgpu_hal']
+              assert 'd3d12' in gpu['gpu_allocator'],gpu['gpu_allocator']
+          print('ABT-COMPILER-CPU-GPU-SEPARATION-PASS')
+          PY
+      - name: Run default CPU workspace tests and confirm unchanged candidate lock
+        run: |
+          set -euo pipefail
           cargo test --workspace --locked
+          cmp gpu-candidate-before-check.lock Cargo.lock
       - name: Reject reintroduced pruned dependencies before exporting any candidate
         run: |
           python - <<'PY'

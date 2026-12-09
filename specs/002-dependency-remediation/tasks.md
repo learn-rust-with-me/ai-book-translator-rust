@@ -44,3 +44,7 @@
 - [x] T033 Verify Windows DX12 runner compile success and trace reintroduced paste solely to Metal 0.32.0, not image codecs. Preserve the strict pruning guard.
 - [x] T034 Implement read-only Windows/Linux native GPU feature candidate using iced/wgpu-bare and explicit wgpu DX12/Vulkan/GLES; retain default software renderer, exact verified allocator manifest pin, actual complete lock, active CPU/GPU graph assertions and strict audit. This is not a macOS Metal GPU solution.
 - [ ] T035 Verify both OS candidate GPU and CPU checks/tests, identical full lock SHA-256, absence of Metal/paste and other pruned crates, actual strict audit. Review all lock and vendor bytes/license obligations before import; no default renderer or release change.
+
+- [x] T036 Inspect both jobs of 48232887068: Windows edge and restricted GPU features pass; full candidate lock has 604 packages before allocator patch and no Metal/paste/ravif/rav1e afterward. Both jobs stop at CPU metadata graph assertion before compilation.
+- [x] T037 Add cargo tree diagnostics and strict compiler-artifact based CPU/GPU separation checks on both OS; preserve all dependency, DX12, workspace tests and lock guards. Record original allocator file inventory for later import review.
+- [ ] T038 Verify actual compiled renderer units (CPU must not compile GPU crates; GPU must compile requested backends), compare lock hashes across OS and actual audit; review candidate source/license delta before import.

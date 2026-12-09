@@ -1,9 +1,9 @@
 name: Committed vendor integrity and native GPU checks
 on:
   push:
-    paths: ['.github/workflows/vendor-integrity.yml', 'vendor/cryoglyph/**', 'vendor/gpu-allocator/**', 'Cargo.toml', 'Cargo.lock', 'desktop/Cargo.toml']
+    paths: ['.github/workflows/vendor-integrity.yml', 'vendor/cryoglyph/**', 'vendor/gpu-allocator/**', 'vendor/mundy/**', 'Cargo.toml', 'Cargo.lock', 'desktop/Cargo.toml']
   pull_request:
-    paths: ['.github/workflows/vendor-integrity.yml', 'vendor/cryoglyph/**', 'vendor/gpu-allocator/**', 'Cargo.toml', 'Cargo.lock', 'desktop/Cargo.toml']
+    paths: ['.github/workflows/vendor-integrity.yml', 'vendor/cryoglyph/**', 'vendor/gpu-allocator/**', 'vendor/mundy/**', 'Cargo.toml', 'Cargo.lock', 'desktop/Cargo.toml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -101,6 +101,42 @@ jobs:
           assert 'windows 0.58.0' in alloc[0]['dependencies']
           assert 'windows 0.58.0' in next(p for p in packages if p['name']=='wgpu-hal')['dependencies']
           print('ABT-COMMITTED-ALLOCATOR-INTEGRITY-PASS: 21 reviewed files, tamper rejection and DX12 edge')
+          root = pathlib.Path('vendor/mundy')
+          data = json.loads((root / 'ABT-PROVENANCE.json').read_text())
+          assert data['schema'] == 1 and data['crate'] == 'mundy' and data['version'] == '0.2.3'
+          assert data['registry_archive_sha256'] == 'f32eb0db40f2df2bcfb05c93b8f73938d4c26ce9ac8881f1df0c8d3296921a73'
+          assert data['upstream_commit'] == '608fe75c6a5eb82b14ac4539455c00ce01e774fb'
+          assert data['license_expression'] == 'Apache-2.0'
+          expected_names = set([".cargo_vcs_info.json","Cargo.toml","Cargo.toml.orig","build.rs","changelog.md","examples/readme.md","license.txt","readme.md","src/android/MundyBackgroundThread.java","src/android/MundySupport.java","src/android/mod.rs","src/android/result.rs","src/android/subscription.rs","src/android/support.rs","src/async_rt.rs","src/callback.rs","src/callback_utils.rs","src/color.rs","src/doc/caveats.md","src/fallback.rs","src/freedesktop/mod.rs","src/impls.rs","src/interest.rs","src/lib.rs","src/macos/main_thread.rs","src/macos/mod.rs","src/macos/observer.rs","src/macos/preference.rs","src/stream_utils/dedup.rs","src/stream_utils/either.rs","src/stream_utils/mod.rs","src/stream_utils/scan.rs","src/stream_utils/unfold_state.rs","src/web/accent_color.rs","src/web/bool.rs","src/web/drop_on_main_thread.rs","src/web/event_listener.rs","src/web/mod.rs","src/web/multi_value.rs","src/windows/hook.rs","src/windows/main_thread.rs","src/windows/mod.rs"])
+          assert set(data['files']) == expected_names
+          assert data['files']['Cargo.toml'] == '7e3f84c91c977bcfc1fec92a6e9edfc7d35bfe88428e2d99499152cd26e9d397'
+          assert data['files']['src/freedesktop/mod.rs'] == '3eeaff4102b1b6fdaf49c9297cfcb0ba455e2da5ac7a800dc95e61291358b9bc'
+          assert data['files']['license.txt'] == 'cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30'
+          verify(root)
+          with tempfile.TemporaryDirectory() as tmp:
+              fixture = pathlib.Path(tmp) / 'copy'
+              shutil.copytree(root, fixture)
+              (fixture / 'src/freedesktop/mod.rs').write_bytes(b'tampered')
+              try:
+                  verify(fixture)
+              except ValueError:
+                  pass
+              else:
+                  raise AssertionError('tampered mundy was accepted')
+          manifest = tomllib.loads((root / 'Cargo.toml').read_text())
+          assert manifest['package']['license'] == 'Apache-2.0'
+          zbus = manifest['target']['cfg(target_os = "linux")']['dependencies']['zbus']
+          assert zbus['version'] == '=6.6.0' and not zbus['default-features'] and zbus['features'] == ['proxy']
+          assert 'zbus/default-rt' in manifest['features']['async-io']
+          assert workspace['patch']['crates-io']['mundy']['path'] == 'vendor/mundy'
+          assert 'vendor/mundy' in workspace['workspace']['exclude']
+          mundy = [p for p in packages if p['name']=='mundy']
+          assert len(mundy)==1 and mundy[0]['version']=='0.2.3' and 'source' not in mundy[0]
+          assert [p['version'] for p in packages if p['name']=='zbus']==['6.6.0']
+          assert [p['version'] for p in packages if p['name']=='rfd']==['0.18.0']
+          for name in ('ashpd','zbus_names','zvariant','zvariant_derive','chrono','secret-service'):
+              assert not any(p['name']==name for p in packages),name
+          print('ABT-COMMITTED-MUNDY-INTEGRITY-PASS: 42 reviewed files, tamper rejection and zbus 6')
           print('ABT-COMMITTED-VENDOR-INTEGRITY-PASS: all 14 reviewed files, tamper rejection, lru pin and dependency invariants')
           PY
   gpu-check:

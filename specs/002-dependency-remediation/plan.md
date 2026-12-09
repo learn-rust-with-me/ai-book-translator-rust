@@ -69,3 +69,7 @@ Import exact runner-verified lock/manifest and three Rust modules only after cro
 
 ## Native metadata reliability and portal protocol smoke
 Resolve unauthenticated GitHub API rate limiting using the read-only job token scoped to a single exact metadata request; reject redirects, no credential on archive or test child. Preserve live metadata, fixed asset identity and byte digest verification. Re-run committed native gates. Before promoting RFD/Mundy, exercise actual library APIs over a private synthetic D-Bus FileChooser/Settings service with bounded operation and no fallback to real UI, then restore exact candidate graph before export. This checks runtime protocol behavior, not visual desktop integration; actual GNOME/KDE/Windows dialog and theme/IME acceptance remains explicit. Require combined graph/audit, source/license review, all mainline gates before merge.
+
+
+## Portal/theme promotion to development branch
+The combined PDFium+portal/theme lock and CPU/GPU builds passed both OS, with a single audit warning; real library D-Bus protocol smoke passed against the isolated synthetic service. Import exact reviewed combined lock and source, retain build/license/source bytes and provenance, make portal regression permanent on committed source, and re-run all mainline gates. This is staging in the development branch, not actual visual UI acceptance or merge. Verify real GUI behavior separately, address ttf-parser and licensing, and use owner-authorized mainline merge only when required gates pass.

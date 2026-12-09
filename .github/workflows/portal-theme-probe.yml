@@ -173,9 +173,9 @@ jobs:
           import json,pathlib,tomllib
           old=tomllib.loads(pathlib.Path('portal-before.lock').read_text())['package']
           new=tomllib.loads(pathlib.Path('Cargo.lock').read_text())['package']
-          for name,version in [('rfd','0.18.0'),('zbus','6.6.0'),('lru','0.18.5'),('serde','1.0.228'),('serde_core','1.0.228'),('serde_derive','1.0.228'),('libsqlite3-sys','0.40.0'),('lopdf','0.45.0'),('pdfium-render','0.8.36'),('keyring-core','1.0.1'),('dbus-secret-service-keyring-store','1.0.1')]:
+          for name,version in [('rfd','0.18.0'),('zbus','6.6.0'),('lru','0.18.5'),('serde','1.0.228'),('serde_core','1.0.228'),('serde_derive','1.0.228'),('libsqlite3-sys','0.40.0'),('lopdf','0.45.0'),('pdfium-render','0.9.7'),('keyring-core','1.0.1'),('dbus-secret-service-keyring-store','1.0.1')]:
               assert [p['version'] for p in new if p['name']==name]==[version],name
-          banned={'ashpd','zbus_names','zvariant','zvariant_derive','paste','ravif','rav1e','metal','secret-service'}
+          banned={'ashpd','zbus_names','zvariant','zvariant_derive','paste','ravif','rav1e','metal','secret-service','chrono'}
           assert not any(p['name'] in banned for p in new),[(p['name'],p['version']) for p in new if p['name'] in banned]
           m=json.loads(pathlib.Path('portal-theme.json').read_text(encoding='utf-8'))
           pkgs={p['id']:p for p in m['packages']}

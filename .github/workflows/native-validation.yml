@@ -1,8 +1,9 @@
 name: Native PDF and OCR validation (synthetic)
 on:
   push:
-    branches: ['experiment/iced-0.14-rc', '002-dependency-remediation']
-    paths: ['.github/workflows/native-validation.yml', 'src/extract.rs', 'src/ocr.rs', 'src/pdf.rs', 'src/workers.rs', 'tests/advanced_pdf.rs', 'tests/fixtures/**', 'desktop/Cargo.toml', 'Cargo.toml', 'Cargo.lock', 'vendor/cryoglyph/**']
+    paths: ['.github/workflows/native-validation.yml', 'src/extract.rs', 'src/ocr.rs', 'src/pdf.rs', 'src/workers.rs', 'tests/advanced_pdf.rs', 'tests/fixtures/**', 'desktop/Cargo.toml', 'Cargo.toml', 'Cargo.lock', 'vendor/**', 'tests/**', 'crates/**']
+  pull_request:
+    paths: ['.github/workflows/native-validation.yml', 'src/extract.rs', 'src/ocr.rs', 'src/pdf.rs', 'src/workers.rs', 'tests/advanced_pdf.rs', 'tests/fixtures/**', 'desktop/Cargo.toml', 'Cargo.toml', 'Cargo.lock', 'vendor/**', 'tests/**', 'crates/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -75,6 +76,7 @@ jobs:
           set -euo pipefail
           cargo test -p ai-book-translator --locked --test advanced_pdf -- --ignored --nocapture
           cargo test -p ai-book-translator --locked --lib scanned_pdf_integration -- --ignored --nocapture
+          cargo test -p ai-book-translator --locked --lib pdfium_binding_lifecycle -- --ignored --nocapture
       - name: Exercise CLI import, PDF preview and checkpoint backup restore
         shell: bash
         run: |

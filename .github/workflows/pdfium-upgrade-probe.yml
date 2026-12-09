@@ -1,8 +1,5 @@
-name: PDFium wrapper upgrade without chrono (read-only)
+name: Historical PDFium 0.9.7 experiment (pinned baseline)
 on:
-  push:
-    branches: ['002-dependency-remediation']
-    paths: ['.github/workflows/pdfium-upgrade-probe.yml', 'scripts/*pdfium-upgrade-probe.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,6 +10,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: d7e03185e1f4469b2ad146b1193440857557039e
           persist-credentials: false
       - run: rustup update stable && rustup default stable
       - name: Install OCR and test font from Ubuntu repositories
@@ -143,6 +141,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: d7e03185e1f4469b2ad146b1193440857557039e
           persist-credentials: false
       - run: |
           rustup update stable

@@ -60,7 +60,7 @@
 
 - [x] T046 Inspect GPU integration HEAD and identify upstream pdfium-render 0.9.7 optional dates feature as chrono remediation candidate. Confirm existing app uses PDFium text/bitmap operations, not annotation date setters.
 - [x] T047 Add read-only Windows/Linux PDFium wrapper upgrade probe. Keep explicit PDFium ABI 7350, image_025, thread_safe; disable unused dates; adapt fallible bitmap conversion without changing image limits or fail-closed behavior. Reuse pinned native asset validations and native PDF/OCR/preview/backup tests, export only after successful tests, strict audit remains.
-- [ ] T048 Verify candidate locks match across OS, all tests and dependency guards, review exact source and lock changes before import. Native Chromium/PDFium binary upgrade and security assessment remain separate.
+- [x] T048 Verify candidate locks match across OS, all tests and dependency guards, review exact source and lock changes before import. Native Chromium/PDFium binary upgrade and security assessment remain separate.
 
 - [x] T049 Record committed d54cd6f GPU/native/Secret Service CI success and strict audit (5 findings). Portal/theme corrected candidate passes both OS CPU/GPU and tests, identical 577-package lock and 2 findings; no runtime picker/theme acceptance yet.
 - [x] T050 First PDFium candidate resolves 0.9.7, removes chrono/iana-time-zone and preserves ABI/image/thread_safe. Linux compile fails two signed page-count conversions. Fix with TryFrom plus Context (no unchecked casts), export changed extraction module too and compare exact lock bytes before/after native tests.
@@ -68,8 +68,12 @@
 
 - [x] T052 Inspect PDFium retry 48249635621: Linux resolver/check/strict Clippy passed with chrono absent, native round-trip failed on second Book::init with PdfiumLibraryBindingsAlreadyInitialized.
 - [x] T053 Add candidate process-wide PDFium runtime with checked/canonical path resolution, serialized fallible initialization, no system fallback or library switching, and regression for concurrent initialization, repeated reads, missing path and different-path rejection. Keep full native round-trip and OCR tests.
-- [ ] T054 Verify both OS lifecycle, all native PDF/OCR/preview/backup checks, exact lock/hash and strict audit; review candidate before import.
+- [x] T054 Verify both OS lifecycle, all native PDF/OCR/preview/backup checks, exact lock/hash and strict audit (4 warnings; no chrono); review candidate before import.
 
 - [x] T055 Record owner conditional permission to merge tested increments into master; preserve constitution and security gates, no automatic release. Current stacked PRs remain open/draft because outstanding acceptance and dependency/license blockers remain.
 - [x] T056 Fix lifecycle regression Clippy err_expect finding with explicit Result match (does not require Pdfium: Debug or suppress lint); rerun candidate.
 - [ ] T057 Review and validate consolidated accepted head against current master; all applicable tests, dependency/security/license checks and required review must pass. Merge only verified eligible revision; verify master and branch next phase from accepted SHA. No release implied.
+
+- [x] T058 Import verified PDFium 0.9.7 lock, manifest and three Rust modules exactly. Update committed native lifecycle tests, trigger native/keyring regressions on applicable future branches and PRs, pin historical probe and rebase portal/theme candidate onto accepted PDFium wrapper.
+- [ ] T059 Verify committed-head standard, native, vendor/GPU, keyring and strict security gates; compare current audit with four-warning candidate result. No native library production approval.
+- [ ] T060 Revalidate combined portal/theme candidate with PDFium 0.9.7 and chrono absent; review source and licenses and establish runtime picker/theme evidence before import. Two independent candidates are not a verified combined lock. Target one maintenance warning remains hypothetical until audit.

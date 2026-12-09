@@ -1,8 +1,9 @@
 name: Windows native PDF and OCR validation (synthetic)
 on:
   push:
-    branches: ['experiment/iced-0.14-rc', '001-native-integrity', '002-dependency-remediation']
-    paths: ['.github/workflows/native-windows.yml', 'src/extract.rs', 'src/ocr.rs', 'src/pdf.rs', 'src/workers.rs', 'tests/advanced_pdf.rs', 'tests/fixtures/**', 'scripts/*windows-pdfium-pin.ps1', 'desktop/Cargo.toml', 'Cargo.toml', 'Cargo.lock', 'vendor/cryoglyph/**']
+    paths: ['.github/workflows/native-windows.yml', 'src/extract.rs', 'src/ocr.rs', 'src/pdf.rs', 'src/workers.rs', 'tests/advanced_pdf.rs', 'tests/fixtures/**', 'scripts/*windows-pdfium-pin.ps1', 'desktop/Cargo.toml', 'Cargo.toml', 'Cargo.lock', 'vendor/**', 'tests/**', 'crates/**']
+  pull_request:
+    paths: ['.github/workflows/native-windows.yml', 'src/extract.rs', 'src/ocr.rs', 'src/pdf.rs', 'src/workers.rs', 'tests/advanced_pdf.rs', 'tests/fixtures/**', 'scripts/*windows-pdfium-pin.ps1', 'desktop/Cargo.toml', 'Cargo.toml', 'Cargo.lock', 'vendor/**', 'tests/**', 'crates/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -89,6 +90,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Native round trip failed' }
           cargo test -p ai-book-translator --locked --lib scanned_pdf_integration -- --ignored --nocapture
           if ($LASTEXITCODE -ne 0) { throw 'Native scanned PDF test failed' }
+          cargo test -p ai-book-translator --locked --lib pdfium_binding_lifecycle -- --ignored --nocapture
+          if ($LASTEXITCODE -ne 0) { throw 'Native PDFium binding lifecycle test failed' }
       - name: Verify native CLI preview and backup restore
         run: |
           $ErrorActionPreference = 'Stop'

@@ -1,7 +1,6 @@
 name: Linux native Secret Service migration regression
 on:
   push:
-    branches: ['002-dependency-remediation']
     paths: ['.github/workflows/dbus-migration-probe.yml', 'scripts/secret-service-migration-smoke.sh', 'scripts/fixtures/secret_service_probe.rs', 'crates/security-core/**', 'Cargo.lock']
   pull_request:
     paths: ['.github/workflows/dbus-migration-probe.yml', 'scripts/secret-service-migration-smoke.sh', 'scripts/fixtures/secret_service_probe.rs', 'crates/security-core/**', 'Cargo.lock']
@@ -40,9 +39,9 @@ jobs:
           assert {'keyring-core','dbus-secret-service-keyring-store'}<=direct
           assert 'keyring' not in direct
           lock=tomllib.loads(pathlib.Path('Cargo.lock').read_text())['package']
-          for name,version in [('keyring-core','1.0.1'),('dbus-secret-service-keyring-store','1.0.1'),('zbus','5.19.0'),('zbus_names','4.3.5'),('zvariant','5.15.1'),('zvariant_derive','5.15.1'),('lru','0.18.5'),('serde','1.0.228'),('serde_core','1.0.228'),('serde_derive','1.0.228'),('libsqlite3-sys','0.40.0'),('lopdf','0.45.0'),('pdfium-render','0.8.36')]:
+          for name,version in [('keyring-core','1.0.1'),('dbus-secret-service-keyring-store','1.0.1'),('zbus','5.19.0'),('zbus_names','4.3.5'),('zvariant','5.15.1'),('zvariant_derive','5.15.1'),('lru','0.18.5'),('serde','1.0.228'),('serde_core','1.0.228'),('serde_derive','1.0.228'),('libsqlite3-sys','0.40.0'),('lopdf','0.45.0'),('pdfium-render','0.9.7')]:
               assert [p['version'] for p in lock if p['name']==name]==[version],name
-          assert not any(p['name'] in ('paste','ravif','rav1e','secret-service') for p in lock)
+          assert not any(p['name'] in ('paste','ravif','rav1e','secret-service','chrono','metal') for p in lock)
           print('ABT-COMMITTED-SECRET-GRAPH-PASS',len(lock))
           PY
           cargo fmt -p security-core -- --check

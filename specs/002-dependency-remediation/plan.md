@@ -7,3 +7,6 @@
 5. Run standard CI on the actual committed lock and native regressions as applicable. Compare audit results from the same head. Revisit upstream remediation for remaining dependencies separately.
 
 Constitution check: Rust application unchanged initially; only CI and documentation. Existing security workflows and deny.toml untouched. No private books, secrets or providers. All output from runners treated as data; only exact verified lock bytes may be imported.
+
+## Additional dependency pruning probe
+Iced 0.14's image feature enables image/default; image-without-codecs keeps the widget while relying on explicitly enabled codecs. Confirmed app callers use cover-v1.png and page.png (desktop catalog/ui/workspace, src/ocr.rs, src/workers.rs). Root image dependency already enables PNG with defaults off. Probe the single feature substitution on a disposable runner, forbid package additions, assert removal of ravif/rav1e/paste from the full lock and retain PNG. No production manifest/lock changes yet; other crates may still enable extra codecs, and a failure is evidence to investigate, not a reason to relax the checks. After successful resolution and build, verify native preview/cover/GUI and apply a reviewed lock atop the accepted Serde change. Upstream: https://docs.rs/crate/iced/0.14.0/source/Cargo.toml.orig and https://docs.rs/crate/iced/0.14.0/features.

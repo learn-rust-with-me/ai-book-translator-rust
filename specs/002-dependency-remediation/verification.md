@@ -10,3 +10,9 @@ Audit: 13 denied warnings (9 unmaintained package-version instances, 1 unsound l
 - Deny reports unlicensed internal ai-book-translator, security-core, task-scheduler and rejected webpki-roots 1.0.12 CDLA-Permissive-2.0, via reqwest/hyper-rustls. Owner review required. No license allowlist modification.
 - GPU run 48098902451 cancelled during system package install; graph comparison and compile skipped.
 Candidate execution pending. No dependency fix confirmed yet.
+
+## Interim runner observation
+- Run 48222127386 job 148024672928: Serde resolution, candidate lock export and Linux prerequisites steps passed. Candidate check/test in progress; audit pending.
+- Run 48222127308 job 148024672951: archive verification, temporary lru resolution and CPU/GPU graph comparison steps passed. GPU compile in progress.
+- At observation, both logs returned HTTP 404 BlobNotFound while jobs were running; no lock bytes imported, no final result claimed. No candidate lock or production dependency change made.
+- Trace for additional candidate: image 0.25.10 -> ravif 0.13.0 -> rav1e 0.8.1 -> paste 1.0.15 (unmaintained). Add read-only codec probe to verify if Iced's image-without-codecs feature can prune this chain while retaining PNG. Native display validation remains required.

@@ -1,0 +1,28 @@
+name: License remediation proposal (read-only)
+on:
+  push:
+    branches: ['002-dependency-remediation']
+    paths: ['.github/workflows/license-remediation-probe.yml', 'scripts/verify-license-remediation.py', 'third-party-notices/**', 'security/LICENSE-REVIEW.md', 'deny.toml', 'Cargo.lock', 'Cargo.toml', 'desktop/Cargo.toml', 'crates/**/Cargo.toml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  license-proposal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup update stable && rustup default stable
+      - run: cargo install --locked cargo-deny --version 0.22.3
+      - name: Verify committed graph and fetch exact archives
+        run: |
+          cargo fetch --locked
+          cargo metadata --locked --format-version 1 > "$RUNNER_TEMP/abt-license-meta.json"
+          python3 scripts/verify-committed-gui-vendor.py "$RUNNER_TEMP/abt-license-meta.json"
+      - name: Verify notice and narrow proposed policy with negative controls
+        run: python3 scripts/verify-license-remediation.py
+      - name: Ensure active release policy, lock, manifests and source are unchanged
+        if: always()
+        run: git diff --exit-code

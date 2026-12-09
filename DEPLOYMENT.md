@@ -141,3 +141,6 @@ Sau khi xác nhận build/test Windows/Linux, cần chạy cargo clippy, cargo a
 - https://www.freedesktop.org/software/systemd/man/latest/systemd.resource-control.html
 - https://jrsoftware.org/ishelp/topic_setup_privilegesrequired.htm
 - https://www.sqlite.org/lang_vacuum.html
+
+## Dependency license notice (T090)
+Windows portable/installer and Linux development packaging now include `third-party-notices/` with the exact CDLA-Permissive-2.0 agreement for locked `webpki-roots 1.0.12`. This is one reviewed dependency notice, not a complete release notice inventory or license for the application. See [license review](security/LICENSE-REVIEW.md). Do not distribute publicly until owner licensing, complete notices and required release gates are resolved.

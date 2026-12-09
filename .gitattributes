@@ -4,3 +4,4 @@
 /vendor/cosmic-text-font-probe/** -text
 /vendor/fontdb-ttc-probe/** -text
 /vendor/iced_winit-font-probe/** -text
+/third-party-notices/** -text

@@ -1,8 +1,8 @@
 name: Windows native PDF and OCR validation (synthetic)
 on:
   push:
-    branches: ['experiment/iced-0.14-rc']
-    paths: ['.github/workflows/native-windows.yml', 'src/extract.rs', 'src/ocr.rs', 'src/pdf.rs', 'src/workers.rs', 'tests/advanced_pdf.rs', 'tests/fixtures/**', 'Cargo.lock']
+    branches: ['experiment/iced-0.14-rc', '001-native-integrity']
+    paths: ['.github/workflows/native-windows.yml', 'src/extract.rs', 'src/ocr.rs', 'src/pdf.rs', 'src/workers.rs', 'tests/advanced_pdf.rs', 'tests/fixtures/**', 'scripts/*windows-pdfium-pin.ps1', 'Cargo.lock']
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,7 +22,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'rustup update failed' }
           rustup default stable
           if ($LASTEXITCODE -ne 0) { throw 'rustup default failed' }
-      - name: Verify publisher PDFium asset and extract only the expected DLL
+      - name: Test pinned PDFium validation without network
+        run: ./scripts/test-windows-pdfium-pin.ps1
+      - name: Verify pinned PDFium asset and extract only the expected DLL
         run: |
           $ErrorActionPreference = 'Stop'
           $root = Join-Path $env:RUNNER_TEMP 'abt-win-native'
@@ -32,13 +34,12 @@ jobs:
           $assets = @($release.assets | Where-Object { $_.name -ceq 'pdfium-win-x64.tgz' })
           if ($assets.Count -ne 1) { throw 'Expected exactly one asset' }
           $asset = $assets[0]
-          $url = 'https://github.com/bblanchon/pdfium-binaries/releases/download/chromium%2F7350/pdfium-win-x64.tgz'
-          if ($asset.browser_download_url.Replace('/chromium/7350/', '/chromium%2F7350/') -cne $url) { throw 'Unexpected asset URL' }
-          if ($asset.digest -cnotmatch '^sha256:[a-f0-9]{64}$' -or $asset.size -le 0 -or $asset.size -gt 64MB) { throw 'Missing or invalid publisher digest/size' }
-          $archive = Join-Path $root 'pdfium-win-x64.tgz'
-          Invoke-WebRequest -Uri $url -OutFile $archive -TimeoutSec 120
-          if ((Get-Item -LiteralPath $archive).Length -ne $asset.size) { throw 'Asset size mismatch' }
-          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ine $asset.digest.Substring(7)) { throw 'PDFium digest mismatch' }
+          . ./scripts/windows-pdfium-pin.ps1
+          Assert-AbtWindowsPdfiumAsset $asset
+          $pin = Get-AbtWindowsPdfiumPin
+          $archive = Join-Path $root $pin.name
+          Invoke-WebRequest -Uri $pin.browser_download_url -OutFile $archive -TimeoutSec 120
+          Assert-AbtWindowsPdfiumArchive $archive
           Write-Host "ABT-WINDOWS-PDFIUM-ASSET $($asset.id) $($asset.digest) $($asset.size)"
           $env:ABT_NATIVE_ROOT = $root
           @'

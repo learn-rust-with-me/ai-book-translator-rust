@@ -1,12 +1,14 @@
 """CI-only isolated GUI font dependency experiments; never import a runner tree wholesale."""
 import copy
 import hashlib
+import json
 import os
 import pathlib
 import re
 import sys
 import tarfile
 import tomllib
+import urllib.request
 
 assert os.environ.get("GITHUB_ACTIONS") == "true"
 root = pathlib.Path.cwd()
@@ -57,6 +59,38 @@ with tarfile.open(archive, "r:gz") as tar:
         assert len(data) == m.size
         out.write_bytes(data)
         print("ABT-GUI-FONT-UPSTREAM", mode, rel.as_posix(), hashlib.sha256(data).hexdigest())
+# iced_winit's published crate omits the workspace-root MIT license.
+# Supplement from the exact archive-recorded upstream commit, not a floating
+# branch or a guessed license. Pin the reviewed upstream license blob too.
+if mode == "wayland" and not any(p.name.lower().startswith(("license", "copying", "notice")) for p in dest.iterdir()):
+    manifest_data = tomllib.loads((dest / "Cargo.toml").read_text(encoding="utf-8"))
+    assert manifest_data["package"]["repository"] == "https://github.com/iced-rs/iced"
+    assert manifest_data["package"]["license"] == "MIT"
+    vcs = (dest / ".cargo_vcs_info.json").read_bytes()
+    assert hashlib.sha256(vcs).hexdigest() == "782820e8487fa2dc9e40f9ad30eff8f288432be4e5f0405c929e32685630d461"
+    info = json.loads(vcs)
+    revision = info["git"]["sha1"]
+    assert re.fullmatch(r"[0-9a-f]{40}", revision)
+    assert info["path_in_vcs"] == "winit"
+    assert not info["git"].get("dirty", False)
+    url = f"https://raw.githubusercontent.com/iced-rs/iced/{revision}/LICENSE"
+
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            return None
+
+    request = urllib.request.Request(url, headers={"User-Agent": "abt-font-provenance"})
+    with urllib.request.build_opener(NoRedirect()).open(request, timeout=30) as response:
+        assert response.geturl() == url
+        data = response.read(16385)
+    assert 0 < len(data) <= 16384
+    blob = hashlib.sha1(f"blob {len(data)}\0".encode("ascii") + data).hexdigest()
+    assert blob == "f1148e26eac8202a1c2a170b41aa766d7dbb0c8d", "upstream license differs from reviewed MIT text"
+    assert b"Permission is hereby granted, free of charge" in data
+    assert b"THE SOFTWARE IS PROVIDED" in data
+    assert not (dest / "LICENSE").exists()
+    (dest / "LICENSE").write_bytes(data)
+    print("ABT-GUI-FONT-LICENSE-SUPPLEMENT", revision, blob, hashlib.sha256(data).hexdigest(), len(data))
 assert any(p.name.lower().startswith(("license", "copying", "notice")) for p in dest.iterdir())
 manifest = dest / "Cargo.toml"
 old = manifest.read_text(encoding="utf-8")

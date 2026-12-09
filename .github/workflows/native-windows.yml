@@ -1,8 +1,8 @@
 name: Windows native PDF and OCR validation (synthetic)
 on:
   push:
-    branches: ['experiment/iced-0.14-rc', '001-native-integrity']
-    paths: ['.github/workflows/native-windows.yml', 'src/extract.rs', 'src/ocr.rs', 'src/pdf.rs', 'src/workers.rs', 'tests/advanced_pdf.rs', 'tests/fixtures/**', 'scripts/*windows-pdfium-pin.ps1', 'Cargo.lock']
+    branches: ['experiment/iced-0.14-rc', '001-native-integrity', '002-dependency-remediation']
+    paths: ['.github/workflows/native-windows.yml', 'src/extract.rs', 'src/ocr.rs', 'src/pdf.rs', 'src/workers.rs', 'tests/advanced_pdf.rs', 'tests/fixtures/**', 'scripts/*windows-pdfium-pin.ps1', 'desktop/Cargo.toml', 'Cargo.toml', 'Cargo.lock', 'vendor/cryoglyph/**']
   workflow_dispatch:
 permissions:
   contents: read

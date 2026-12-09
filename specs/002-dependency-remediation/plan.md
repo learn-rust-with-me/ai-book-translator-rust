@@ -73,3 +73,7 @@ Resolve unauthenticated GitHub API rate limiting using the read-only job token s
 
 ## Portal/theme promotion to development branch
 The combined PDFium+portal/theme lock and CPU/GPU builds passed both OS, with a single audit warning; real library D-Bus protocol smoke passed against the isolated synthetic service. Import exact reviewed combined lock and source, retain build/license/source bytes and provenance, make portal regression permanent on committed source, and re-run all mainline gates. This is staging in the development branch, not actual visual UI acceptance or merge. Verify real GUI behavior separately, address ttf-parser and licensing, and use owner-authorized mainline merge only when required gates pass.
+
+
+## Final font-parser remediation staged by dependency edge
+Committed Portal/Theme CI passes, leaving one unmaintained font parser advisory and license blockers. Migrate first-party PDF font parsing in an isolated candidate to exact already locked skrifa 0.44.0. Require same-host baseline/candidate fingerprints for Vietnamese glyph IDs, metrics, wrapping and exact PDF font dictionary/stream/CMap output plus all real native tests; no direct app source/lock import until verified. Then assess fontdb 0.24 compatibility and upstream maintained Wayland title renderer options, review actual source maintenance and runtime behavior, and preserve rendering functionality. No audit suppression, fabricated lock or license decision. Mainline integration remains conditional on all required gates.

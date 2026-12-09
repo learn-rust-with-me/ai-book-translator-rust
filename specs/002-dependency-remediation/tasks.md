@@ -84,5 +84,8 @@
 - [x] T064 Verify protocol fixture, compare combined cross-OS lock/audit and review candidate source/manifest/licenses. Real visual file-dialog/IME and desktop environment smoke remain separately required before mainline acceptance.
 
 - [x] T065 Import exact combined lock/desktop manifest and checksum-reviewed Mundy source/build/license subset into development branch; add committed vendor integrity and portal protocol regression, update keyring graph guard to zbus 6. Record native Linux metadata retry success.
-- [ ] T066 Verify committed-head CI on both OS (standard, native, GPU/vendor, credential regression, portal protocol and strict audit/deny). Visual GNOME/KDE/Windows file picker/theme, IME and GPU display acceptance still pending; no merge yet.
+- [x] T066 Verify committed-head CI on both OS (standard, native, GPU/vendor, credential regression, portal protocol PASS; strict audit 1 and deny still fail). Visual GNOME/KDE/Windows file picker/theme, IME and GPU display acceptance still pending; no merge yet.
 - [ ] T067 Trace remaining ttf-parser consumers, find maintained compatible font pipeline, prove Vietnamese glyph/metrics and PDF/font embedding fidelity before import; license compliance remains separate.
+
+- [x] T068 Trace final advisory: direct first-party PDF exporter, fontdb 0.23 via cosmic-text 0.15 and owned_ttf_parser via ab_glyph/sctk-adwaita. Add read-only first-party skrifa 0.44 candidate using already locked version and exact baseline/candidate glyph, metrics, wrapping and PDF font-object fingerprints on both OS; retain native integration tests and strict audit.
+- [ ] T069 Verify exact candidate source/lock and per-host baseline fingerprints/native integration on Windows/Linux. If metrics differ, investigate rather than accepting output drift. Then address fontdb/cosmic-text and Wayland title font backend separately; do not remove Wayland/decorations or use advisory ignores.

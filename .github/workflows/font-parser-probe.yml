@@ -1,0 +1,307 @@
+name: PDF font parser compatibility (read-only)
+on:
+  push:
+    branches: ['002-dependency-remediation']
+    paths: ['.github/workflows/font-parser-probe.yml', 'scripts/*font-parser-probe.py', 'scripts/fixtures/pdf_font_compatibility.rs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup update stable && rustup default stable
+      - name: Install OCR and test font from Ubuntu repositories
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng fonts-dejavu-core pkg-config libdbus-1-dev
+      - name: Verify matching PDFium publisher asset before extracting one library
+        shell: bash
+        env:
+          ABT_METADATA_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, re, tarfile, urllib.request
+          tag = 'chromium/7350'
+          name = 'pdfium-linux-x64.tgz'
+          asset_url = 'https://github.com/bblanchon/pdfium-binaries/releases/download/chromium%2F7350/' + name
+          api = 'https://api.github.com/repos/bblanchon/pdfium-binaries/releases/tags/chromium%2F7350'
+          # Read-only job token is scoped to this step and exact public API endpoint.
+          # Never send Authorization to the release archive/CDN or a redirect.
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+          token = os.environ.pop('ABT_METADATA_TOKEN', '')
+          assert token, 'missing scoped GitHub metadata token'
+          req = urllib.request.Request(api, headers={'Accept': 'application/vnd.github+json', 'User-Agent': 'abt-native-test', 'Authorization': 'Bearer ' + token})
+          opener = urllib.request.build_opener(NoRedirect())
+          with opener.open(req, timeout=30) as response:
+              assert response.geturl() == api
+              release = json.loads(response.read(2 * 1024 * 1024))
+          del req, token
+          print('ABT-PDFIUM-METADATA: authenticated read, exact endpoint')
+          assert release['tag_name'] == tag and not release['draft']
+          assets = [a for a in release['assets'] if a['name'] == name]
+          assert len(assets) == 1
+          asset = assets[0]
+          assert asset['browser_download_url'].replace('/chromium/7350/', '/chromium%2F7350/') == asset_url
+          digest = asset.get('digest') or ''
+          assert re.fullmatch(r'sha256:[0-9a-f]{64}', digest), 'publisher SHA-256 missing; fail closed'
+          size = asset['size']
+          # Pin the exact asset verified by run 48099439959.
+          assert asset['id'] == 281345410
+          assert digest == 'sha256:5a53c802a970d7d1414c0d2fdd8a0900e239b3e7e4eff7a5ddcbd433322606f2'
+          assert size == 2948065
+          root = pathlib.Path(os.environ['RUNNER_TEMP']) / 'abt-native'
+          root.mkdir(exist_ok=False)
+          archive = root / name
+          with urllib.request.urlopen(asset_url, timeout=90) as response:
+              blob = response.read(size + 1)
+          assert len(blob) == size
+          assert hashlib.sha256(blob).hexdigest() == digest.removeprefix('sha256:')
+          archive.write_bytes(blob)
+          print('ABT-PDFIUM-ASSET', asset['id'], digest, size)
+          with tarfile.open(archive, 'r:gz') as tar:
+              members = [m for m in tar if m.name.removeprefix('./') == 'lib/libpdfium.so']
+              assert len(members) == 1
+              member = members[0]
+              assert member.isfile() and 0 < member.size <= 128 * 1024 * 1024
+              with tar.extractfile(member) as source:
+                  binary = source.read(member.size + 1)
+              assert len(binary) == member.size and binary.startswith(b'\x7fELF')
+          library = root / 'libpdfium.so'
+          library.write_bytes(binary)
+          library.chmod(0o644)
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              env.write('BOOK_PDFIUM_LIBRARY=' + str(library) + '\n')
+              env.write('BOOK_OCR_EXECUTABLE=/usr/bin/tesseract\n')
+              env.write('BOOK_OCR_LANG=eng\n')
+              env.write('BOOK_TEST_FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf\n')
+              env.write('BOOK_TEST_SCAN=' + str(pathlib.Path('tests/fixtures/mixed-document.pdf').resolve()) + '\n')
+          PY
+      - name: Compare baseline and candidate font parser on the same trusted font
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup component add rustfmt clippy
+          cargo fetch --locked
+          python scripts/prepare-font-parser-probe.py baseline
+          cargo test -p ai-book-translator --lib font_parser_compatibility --locked -- --ignored --nocapture | tee "$RUNNER_TEMP/abt-font-baseline.log"
+          python scripts/prepare-font-parser-probe.py candidate
+          cargo metadata --offline --format-version 1 > "$RUNNER_TEMP/abt-font-candidate-meta.json"
+          cargo fmt -p ai-book-translator
+          cargo check -p ai-book-translator --all-targets --locked
+          cargo clippy -p ai-book-translator --all-targets --locked -- -D warnings
+          cargo test -p ai-book-translator --lib font_parser_compatibility --locked -- --ignored --nocapture | tee "$RUNNER_TEMP/abt-font-candidate.log"
+          python scripts/verify-font-parser-probe.py
+          cp Cargo.lock "$RUNNER_TEMP/abt-font-candidate.lock"
+      - name: Verify actual native integration on committed synthetic fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test -p ai-book-translator --locked --test advanced_pdf -- --ignored --nocapture
+          cargo test -p ai-book-translator --locked --lib scanned_pdf_integration -- --ignored --nocapture
+          cargo test -p ai-book-translator --locked --lib pdfium_binding_lifecycle -- --ignored --nocapture
+      - name: Exercise CLI import, PDF preview and checkpoint backup restore
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build -p ai-book-translator --locked
+          bin="$PWD/target/debug/ai-book-translator"
+          root="$(mktemp -d "$RUNNER_TEMP/abt-native-check.XXXXXX")"
+          trap 'rm -rf -- "$root"' EXIT
+          "$bin" --work "$root/book" init --input "$BOOK_TEST_SCAN" --font "$BOOK_TEST_FONT"
+          "$bin" --work "$root/book" preview-page --page 2 --output "$root/preview.png"
+          "$bin" --work "$root/book" status > "$root/before.json"
+          "$bin" --work "$root/book" backup --output "$root/snapshot" --confirm-offline
+          "$bin" --work "$root/restored" restore --snapshot "$root/snapshot" --confirm-offline
+          "$bin" --work "$root/restored" status > "$root/after.json"
+          python3 - "$root" <<'PY'
+          import json, pathlib, struct, sys
+          root = pathlib.Path(sys.argv[1])
+          png = (root / 'preview.png').read_bytes()
+          assert png[:8] == b'\x89PNG\r\n\x1a\n'
+          assert png[12:16] == b'IHDR'
+          width, height = struct.unpack('>II', png[16:24])
+          assert 0 < width <= 1200 and 0 < height <= 1800
+          before = json.loads((root / 'before.json').read_text())
+          after = json.loads((root / 'after.json').read_text())
+          assert before == after and before['total'] > 0
+          print('ABT-NATIVE-PREVIEW', width, height)
+          print('ABT-NATIVE-BACKUP-RESTORE verified')
+          PY
+      - name: Verify candidate backend tests and unchanged lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test -p ai-book-translator --locked
+          cmp Cargo.lock "$RUNNER_TEMP/abt-font-candidate.lock"
+          python scripts/verify-font-parser-probe.py
+          cargo tree -i ttf-parser --target all --locked
+      - name: Export candidate for independent review
+        shell: bash
+        run: python scripts/export-font-parser-probe.py
+      - name: Strict audit of complete candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo install --locked cargo-audit
+          cargo audit --deny warnings
+  native-windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          rustup update stable
+          if ($LASTEXITCODE -ne 0) { throw 'rustup update failed' }
+          rustup default stable
+          if ($LASTEXITCODE -ne 0) { throw 'rustup default failed' }
+      - name: Test pinned PDFium validation without network
+        run: ./scripts/test-windows-pdfium-pin.ps1
+      - name: Verify pinned PDFium asset and extract only the expected DLL
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'abt-win-native'
+          New-Item -ItemType Directory -Path $root | Out-Null
+          $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/bblanchon/pdfium-binaries/releases/tags/chromium%2F7350'
+          if ($release.tag_name -ne 'chromium/7350' -or $release.draft) { throw 'Unexpected release' }
+          $assets = @($release.assets | Where-Object { $_.name -ceq 'pdfium-win-x64.tgz' })
+          if ($assets.Count -ne 1) { throw 'Expected exactly one asset' }
+          $asset = $assets[0]
+          . ./scripts/windows-pdfium-pin.ps1
+          Assert-AbtWindowsPdfiumAsset $asset
+          $pin = Get-AbtWindowsPdfiumPin
+          $archive = Join-Path $root $pin.name
+          Invoke-WebRequest -Uri $pin.browser_download_url -OutFile $archive -TimeoutSec 120
+          Assert-AbtWindowsPdfiumArchive $archive
+          Write-Host "ABT-WINDOWS-PDFIUM-ASSET $($asset.id) $($asset.digest) $($asset.size)"
+          $env:ABT_NATIVE_ROOT = $root
+          @'
+          import os, pathlib, tarfile
+          root = pathlib.Path(os.environ['ABT_NATIVE_ROOT'])
+          with tarfile.open(root / 'pdfium-win-x64.tgz', 'r:gz') as tar:
+              members = [m for m in tar if m.name.removeprefix('./') == 'bin/pdfium.dll']
+              assert len(members) == 1
+              member = members[0]
+              assert member.isfile() and 0 < member.size <= 128 * 1024 * 1024
+              with tar.extractfile(member) as source:
+                  binary = source.read(member.size + 1)
+              assert len(binary) == member.size and binary.startswith(b'MZ')
+          (root / 'pdfium.dll').write_bytes(binary)
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'Safe PDFium extraction failed' }
+          "BOOK_PDFIUM_LIBRARY=$(Join-Path $root 'pdfium.dll')" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Verify pinned Tesseract installer and install in ephemeral runner
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # Exact release and independently published Chocolatey verification hash.
+          $url = 'https://github.com/tesseract-ocr/tesseract/releases/download/5.5.3/tesseract-ocr-w64-setup-5.5.3.20260724.exe'
+          $expected = 'BEE9E3434BD94FD65387D9BE28CD467A41F61B1275383B55B0F59A1331270AE4'
+          $installer = Join-Path $env:RUNNER_TEMP 'abt-tesseract-setup.exe'
+          Invoke-WebRequest -Uri $url -OutFile $installer -TimeoutSec 120
+          if ((Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash -ine $expected) { throw 'Tesseract installer checksum mismatch' }
+          $p = Start-Process -FilePath $installer -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Tesseract installer failed: $($p.ExitCode)" }
+          $dir = Join-Path $env:ProgramFiles 'Tesseract-OCR'
+          $exe = Join-Path $dir 'tesseract.exe'
+          $data = Join-Path $dir 'tessdata'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf) -or -not (Test-Path -LiteralPath (Join-Path $data 'eng.traineddata') -PathType Leaf)) { throw 'Expected English OCR installation not found' }
+          & $exe --version
+          if ($LASTEXITCODE -ne 0) { throw 'Tesseract smoke test failed' }
+          $font = Join-Path $env:WINDIR 'Fonts\arial.ttf'
+          if (-not (Test-Path -LiteralPath $font -PathType Leaf)) { throw 'Expected system test font missing' }
+          @(
+            "BOOK_OCR_EXECUTABLE=$exe"
+            "BOOK_OCR_TESSDATA=$data"
+            'BOOK_OCR_LANG=eng'
+            "BOOK_TEST_FONT=$font"
+            "BOOK_TEST_SCAN=$((Resolve-Path -LiteralPath 'tests/fixtures/mixed-document.pdf').Path)"
+          ) | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Compare baseline and candidate font parser on the same trusted font
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup component add rustfmt clippy
+          cargo fetch --locked
+          python scripts/prepare-font-parser-probe.py baseline
+          cargo test -p ai-book-translator --lib font_parser_compatibility --locked -- --ignored --nocapture | tee "$RUNNER_TEMP/abt-font-baseline.log"
+          python scripts/prepare-font-parser-probe.py candidate
+          cargo metadata --offline --format-version 1 > "$RUNNER_TEMP/abt-font-candidate-meta.json"
+          cargo fmt -p ai-book-translator
+          cargo check -p ai-book-translator --all-targets --locked
+          cargo clippy -p ai-book-translator --all-targets --locked -- -D warnings
+          cargo test -p ai-book-translator --lib font_parser_compatibility --locked -- --ignored --nocapture | tee "$RUNNER_TEMP/abt-font-candidate.log"
+          python scripts/verify-font-parser-probe.py
+          cp Cargo.lock "$RUNNER_TEMP/abt-font-candidate.lock"
+      - name: Run native OCR and round trip integration tests
+        run: |
+          cargo test -p ai-book-translator --locked --test advanced_pdf -- --ignored --nocapture
+          if ($LASTEXITCODE -ne 0) { throw 'Native round trip failed' }
+          cargo test -p ai-book-translator --locked --lib scanned_pdf_integration -- --ignored --nocapture
+          if ($LASTEXITCODE -ne 0) { throw 'Native scanned PDF test failed' }
+          cargo test -p ai-book-translator --locked --lib pdfium_binding_lifecycle -- --ignored --nocapture
+          if ($LASTEXITCODE -ne 0) { throw 'Native PDFium binding lifecycle test failed' }
+      - name: Verify native CLI preview and backup restore
+        run: |
+          $ErrorActionPreference = 'Stop'
+          cargo build -p ai-book-translator --locked
+          if ($LASTEXITCODE -ne 0) { throw 'Backend build failed' }
+          $bin = (Resolve-Path -LiteralPath 'target/debug/ai-book-translator.exe').Path
+          $root = Join-Path $env:RUNNER_TEMP ('abt-win-check-' + [guid]::NewGuid().ToString('N'))
+          New-Item -ItemType Directory -Path $root | Out-Null
+          function Invoke-Backend([string[]]$Arguments) {
+              & $bin @Arguments
+              if ($LASTEXITCODE -ne 0) { throw "Backend operation failed ($LASTEXITCODE)" }
+          }
+          try {
+              $book = Join-Path $root 'book'
+              $preview = Join-Path $root 'preview.png'
+              $snapshot = Join-Path $root 'snapshot'
+              $restored = Join-Path $root 'restored'
+              Invoke-Backend @('--work', $book, 'init', '--input', $env:BOOK_TEST_SCAN, '--font', $env:BOOK_TEST_FONT)
+              Invoke-Backend @('--work', $book, 'preview-page', '--page', '2', '--output', $preview)
+              Invoke-Backend @('--work', $book, 'status') | Set-Content -LiteralPath (Join-Path $root 'before.json') -Encoding utf8
+              Invoke-Backend @('--work', $book, 'backup', '--output', $snapshot, '--confirm-offline')
+              Invoke-Backend @('--work', $restored, 'restore', '--snapshot', $snapshot, '--confirm-offline')
+              Invoke-Backend @('--work', $restored, 'status') | Set-Content -LiteralPath (Join-Path $root 'after.json') -Encoding utf8
+              $env:ABT_CHECK_ROOT = $root
+              @'
+          import json, os, pathlib, struct
+          root = pathlib.Path(os.environ['ABT_CHECK_ROOT'])
+          png = (root / 'preview.png').read_bytes()
+          assert png[:8] == b'\x89PNG\r\n\x1a\n' and png[12:16] == b'IHDR'
+          width, height = struct.unpack('>II', png[16:24])
+          assert 0 < width <= 1200 and 0 < height <= 1800
+          before = json.loads((root / 'before.json').read_text(encoding='utf-8-sig'))
+          after = json.loads((root / 'after.json').read_text(encoding='utf-8-sig'))
+          assert before == after and before['total'] > 0
+          print('ABT-WINDOWS-NATIVE-PREVIEW', width, height)
+          print('ABT-WINDOWS-NATIVE-BACKUP-RESTORE verified')
+          '@ | python -
+              if ($LASTEXITCODE -ne 0) { throw 'Native evidence verification failed' }
+          } finally {
+              Remove-Item -LiteralPath $root -Recurse -Force
+          }
+      - name: Verify candidate backend tests and unchanged lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test -p ai-book-translator --locked
+          cmp Cargo.lock "$RUNNER_TEMP/abt-font-candidate.lock"
+          python scripts/verify-font-parser-probe.py
+          cargo tree -i ttf-parser --target all --locked
+      - name: Strict audit of complete candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo install --locked cargo-audit
+          cargo audit --deny warnings

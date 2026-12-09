@@ -39,4 +39,8 @@
 
 - [x] T030 Review failed DX12 retry: actual GPU lock coverage recovered (588 -> 621), allocator pin accepted and Windows edge checks passed; the final guard against reintroduced paste/ravif/rav1e failed. Add full/active graph diagnostic and allow read-only compilation before the unchanged rejection/export guard. Do not import candidate while guard fails.
 - [x] T031 Convert one-shot migration probe to repeatable committed-source regression against pinned pre-migration baseline; keep strict audit/deny in existing Security gates workflow.
-- [ ] T032 Verify committed migration regression, Windows/Linux locked checks, native PDF/OCR and actual strict audit delta; GUI and other OS native credential smoke remain pending.
+- [x] T032 Verify committed migration regression, Windows/Linux locked checks, native PDF/OCR and actual strict audit delta (5 remaining). GUI and other OS native credential smoke remain pending.
+
+- [x] T033 Verify Windows DX12 runner compile success and trace reintroduced paste solely to Metal 0.32.0, not image codecs. Preserve the strict pruning guard.
+- [x] T034 Implement read-only Windows/Linux native GPU feature candidate using iced/wgpu-bare and explicit wgpu DX12/Vulkan/GLES; retain default software renderer, exact verified allocator manifest pin, actual complete lock, active CPU/GPU graph assertions and strict audit. This is not a macOS Metal GPU solution.
+- [ ] T035 Verify both OS candidate GPU and CPU checks/tests, identical full lock SHA-256, absence of Metal/paste and other pruned crates, actual strict audit. Review all lock and vendor bytes/license obligations before import; no default renderer or release change.

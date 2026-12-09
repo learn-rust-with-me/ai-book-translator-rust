@@ -90,6 +90,7 @@ jobs:
           cargo test -p ai-book-translator --locked --test advanced_pdf -- --ignored --nocapture
           cargo test -p ai-book-translator --locked --lib scanned_pdf_integration -- --ignored --nocapture
           cargo test -p ai-book-translator --locked --lib pdfium_binding_lifecycle -- --ignored --nocapture
+          cargo test -p ai-book-translator --locked --lib font_parser_compatibility -- --ignored --nocapture
       - name: Exercise CLI import, PDF preview and checkpoint backup restore
         shell: bash
         run: |

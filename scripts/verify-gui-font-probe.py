@@ -31,6 +31,11 @@ for name, version in [
     assert [p["version"] for p in after if p["name"] == name] == [version], name
 banned = {"paste", "ravif", "rav1e", "metal", "secret-service", "chrono", "ashpd", "zbus_names", "zvariant", "zvariant_derive"}
 assert not any(p["name"] in banned for p in after)
+root_before = next(p for p in before if p["name"] == "ai-book-translator")
+root_after = next(p for p in after if p["name"] == "ai-book-translator")
+assert root_before == root_after
+assert "skrifa 0.44.0" in root_after["dependencies"] and "ttf-parser" not in root_after["dependencies"]
+assert "0.44.0" in [p["version"] for p in after if p["name"] == "skrifa"]
 m = json.loads((temp / "abt-gui-font-meta.json").read_text(encoding="utf-8"))
 packages = {p["id"]: p for p in m["packages"]}
 nodes = {n["id"]: n for n in m["resolve"]["nodes"]}
@@ -48,14 +53,14 @@ assert "sctk-adwaita" in features("winit")
 if mode == "fontdb":
     assert one("fontdb")["version"] == "0.24.0"
     assert one("cosmic-text")["source"] is None
-    assert parents == {"ai-book-translator", "owned_ttf_parser"}, parents
+    assert parents == {"owned_ttf_parser"}, parents
     assert "wayland-csd-adwaita" in features("winit")
     # Upstream fontdb 0.24 vendors a minimal ttf-parser subset. Removing
     # its registry edge is not proof that this code is maintained or secure.
     print("ABT-FONTDB-REVIEW-REQUIRED", one("fontdb")["manifest_path"])
 else:
     assert one("iced_winit")["source"] is None
-    assert parents == {"ai-book-translator", "fontdb"}, parents
+    assert parents == {"fontdb"}, parents
     assert "wayland-csd-adwaita-crossfont" in features("winit")
     assert "wayland-csd-adwaita" not in features("winit")
     assert "crossfont" in features("sctk-adwaita") and "ab_glyph" not in features("sctk-adwaita")

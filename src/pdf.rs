@@ -1,7 +1,122 @@
 use anyhow::{anyhow, bail, Result};
 use lopdf::{dictionary, Document, Object, ObjectId, Stream};
+use skrifa::{
+    charmap::Charmap,
+    instance::{LocationRef, Size},
+    metrics::GlyphMetrics,
+    raw::TableProvider,
+    FontRef, MetadataProvider,
+};
 use std::{collections::BTreeMap, path::Path};
-use ttf_parser::{Face, GlyphId};
+
+#[derive(Clone, Copy)]
+struct PdfGlyphId(u16);
+
+#[derive(Clone, Copy)]
+struct PdfFontBounds {
+    x_min: i16,
+    y_min: i16,
+    x_max: i16,
+    y_max: i16,
+}
+
+/// Fontations-backed metrics in unscaled design units. The PDF encoder uses
+/// 16-bit TrueType glyph IDs and embeds the original font bytes, not outlines
+/// reconstructed by a new parser. Do not substitute .notdef for missing text.
+struct PdfFont<'a> {
+    charmap: Charmap<'a>,
+    glyph_metrics: GlyphMetrics<'a>,
+    units: u16,
+    count: u16,
+    bounds: PdfFontBounds,
+    ascender: i16,
+    descender: i16,
+}
+
+impl<'a> PdfFont<'a> {
+    fn parse(bytes: &'a [u8]) -> Result<Self> {
+        let font = FontRef::from_index(bytes, 0).map_err(|_| anyhow!("Invalid font"))?;
+        let head = font.head().map_err(|_| anyhow!("Invalid font head"))?;
+        font.hhea()
+            .map_err(|_| anyhow!("Invalid font horizontal header"))?;
+        font.maxp()
+            .map_err(|_| anyhow!("Invalid font glyph count"))?;
+        font.cmap().map_err(|_| anyhow!("Invalid font cmap"))?;
+        font.hmtx()
+            .map_err(|_| anyhow!("Invalid font horizontal metrics"))?;
+        if font.glyf().is_err() {
+            bail!("TrueType outlines required; use a TTF font");
+        }
+        let units = head.units_per_em();
+        if !(16..=16384).contains(&units) {
+            bail!("Invalid font units per em");
+        }
+        let metrics = font.metrics(Size::unscaled(), LocationRef::default());
+        if metrics.units_per_em != units || metrics.glyph_count == 0 {
+            bail!("Invalid font metrics");
+        }
+        fn signed_metric(value: f32) -> Result<i16> {
+            if !value.is_finite()
+                || value < f32::from(i16::MIN)
+                || value > f32::from(i16::MAX)
+                || value.fract() != 0.0
+            {
+                bail!("Invalid integral font metric");
+            }
+            Ok(value as i16)
+        }
+        let bounds = PdfFontBounds {
+            x_min: head.x_min(),
+            y_min: head.y_min(),
+            x_max: head.x_max(),
+            y_max: head.y_max(),
+        };
+        if bounds.x_min > bounds.x_max || bounds.y_min > bounds.y_max {
+            bail!("Invalid font bounding box");
+        }
+        Ok(Self {
+            charmap: font.charmap(),
+            glyph_metrics: font.glyph_metrics(Size::unscaled(), LocationRef::default()),
+            units,
+            count: metrics.glyph_count,
+            bounds,
+            ascender: signed_metric(metrics.ascent)?,
+            descender: signed_metric(metrics.descent)?,
+        })
+    }
+
+    fn units_per_em(&self) -> u16 {
+        self.units
+    }
+
+    fn global_bounding_box(&self) -> PdfFontBounds {
+        self.bounds
+    }
+
+    fn ascender(&self) -> i16 {
+        self.ascender
+    }
+
+    fn descender(&self) -> i16 {
+        self.descender
+    }
+
+    fn glyph_index(&self, c: char) -> Option<PdfGlyphId> {
+        let id = u16::try_from(self.charmap.map(c)?.to_u32()).ok()?;
+        (id != 0 && id < self.count).then_some(PdfGlyphId(id))
+    }
+
+    fn glyph_hor_advance(&self, glyph: PdfGlyphId) -> Option<u16> {
+        if glyph.0 >= self.count {
+            return None;
+        }
+        let width = self
+            .glyph_metrics
+            .advance_width(skrifa::GlyphId::new(u32::from(glyph.0)))?;
+        (width.is_finite() && width >= 0.0 && width <= f32::from(u16::MAX) && width.fract() == 0.0)
+            .then_some(width as u16)
+    }
+}
 /// Conservative rejection of known executable actions/embedded content; not a complete sanitizer.
 pub(crate) fn reject_active_content(doc: &Document) -> Result<()> {
     fn walk(o: &Object, depth: usize) -> Result<()> {
@@ -66,10 +181,7 @@ pub(crate) fn reject_active_content(doc: &Document) -> Result<()> {
     Ok(())
 }
 pub fn check_font(bytes: &[u8]) -> Result<()> {
-    let f = Face::parse(bytes, 0).map_err(|_| anyhow!("Invalid font"))?;
-    if f.tables().glyf.is_none() {
-        bail!("TrueType outlines required; use a TTF font");
-    }
+    let f = PdfFont::parse(bytes)?;
     for c in "Tiếng Việt: ăâđêôơư Áấễộự".chars() {
         if f.glyph_index(c).is_none() {
             bail!("Font lacks Vietnamese glyph {c}");
@@ -86,7 +198,7 @@ fn number(n: i64) -> Object {
 fn font(
     doc: &mut Document,
     bytes: &[u8],
-    face: &Face<'_>,
+    face: &PdfFont<'_>,
     chars: &BTreeMap<u16, char>,
 ) -> Result<ObjectId> {
     let units = face.units_per_em();
@@ -100,7 +212,8 @@ fn font(
     for gid in chars.keys() {
         widths.push(number(*gid as i64));
         widths.push(Object::Array(vec![number(scaled(
-            face.glyph_hor_advance(GlyphId(*gid)).unwrap_or(units) as i32,
+            face.glyph_hor_advance(PdfGlyphId(*gid))
+                .ok_or_else(|| anyhow!("Invalid glyph advance"))? as i32,
             units,
         ))]));
     }
@@ -133,7 +246,7 @@ struct RenderLine {
 }
 /// Word wrapping for prose, fixed visual column wrapping for protected code.
 /// Keep indentation and never silently replace an unsupported glyph.
-fn wrap(text: &str, face: &Face<'_>, size: f32, max: f32, code: bool) -> Result<Vec<String>> {
+fn wrap(text: &str, face: &PdfFont<'_>, size: f32, max: f32, code: bool) -> Result<Vec<String>> {
     let mut out = Vec::new();
     let normalized = text.replace("\r\n", "\n").replace('\r', "\n");
     for line in normalized.split('\n') {
@@ -152,7 +265,11 @@ fn wrap(text: &str, face: &Face<'_>, size: f32, max: f32, code: bool) -> Result<
                 let gid = face
                     .glyph_index(c)
                     .ok_or_else(|| anyhow!("Font lacks glyph {c:?}"))?;
-                let w = face.glyph_hor_advance(gid).unwrap_or(face.units_per_em()) as f32 * size
+                let w = face
+                    .glyph_hor_advance(gid)
+                    .ok_or_else(|| anyhow!("Invalid glyph advance"))?
+                    as f32
+                    * size
                     / face.units_per_em() as f32;
                 if width + w > max && end > start {
                     break;
@@ -286,7 +403,7 @@ pub fn render(root: &Path, rows: &[(u32, String, String)]) -> Result<()> {
     reject_active_content(&doc)?;
     let bytes = security_core::bounded_read(&root.join("font.ttf"), security_core::MAX_FONT)?;
     check_font(&bytes)?;
-    let face = Face::parse(&bytes, 0).map_err(|_| anyhow!("Invalid font"))?;
+    let face = PdfFont::parse(&bytes)?;
     let original = doc.get_pages();
     let mut groups: BTreeMap<u32, Vec<RenderLine>> = BTreeMap::new();
     let mut headings = BTreeMap::new();
@@ -452,5 +569,86 @@ mod security_tests {
         let mut d = Document::with_version("1.5");
         d.add_object(dictionary! {"Type"=>"Page"});
         assert!(reject_active_content(&d).is_ok());
+    }
+}
+
+// Shared compatibility fixture: executed against baseline and candidate on
+// the same runner/font. Never use a private book or user-provided font here.
+#[cfg(test)]
+mod font_parser_compatibility_tests {
+    use super::*;
+    use sha2::{Digest, Sha256};
+
+    #[test]
+    fn rejects_empty_and_invalid_font_data() {
+        assert!(check_font(b"").is_err());
+        assert!(check_font(b"not a TrueType font").is_err());
+        assert!(check_font(&[0; 256]).is_err());
+    }
+
+    #[test]
+    #[ignore = "requires the trusted native CI BOOK_TEST_FONT"]
+    fn font_parser_compatibility() {
+        let path = std::path::PathBuf::from(
+            std::env::var_os("BOOK_TEST_FONT").expect("Set BOOK_TEST_FONT"),
+        );
+        let bytes = security_core::bounded_read(&path, security_core::MAX_FONT).unwrap();
+        check_font(&bytes).unwrap();
+        assert!(check_font(&bytes[..bytes.len().min(16)]).is_err());
+        let face = PdfFont::parse(&bytes).unwrap();
+        let vietnamese: String = (0x1EA0..=0x1EF9)
+            .map(|n| char::from_u32(n).unwrap())
+            .collect();
+        let corpus = format!(
+            "Tiếng Việt: ăâđêôơư ĂÂĐÊÔƠƯ ÀÁẢÃẠ ỲÝỶỸỴ {vietnamese}\nBản dịch tiếng Việt - Trang gốc 123\n    let x = vec![1, 2, 3]; // giữ mã Rust\n"
+        );
+        let mut gids = BTreeMap::new();
+        let mut glyphs = Vec::new();
+        for c in corpus.chars().filter(|c| *c != '\n') {
+            let id = face
+                .glyph_index(c)
+                .unwrap_or_else(|| panic!("missing glyph {c:?}"));
+            let width = face.glyph_hor_advance(id).unwrap();
+            assert_ne!(id.0, 0);
+            gids.entry(id.0).or_insert(c);
+            glyphs.push((u32::from(c), id.0, width));
+        }
+        assert!(face.glyph_index('\u{10ffff}').is_none());
+        let bbox = face.global_bounding_box();
+        let wraps = (
+            wrap(&corpus, &face, 11.0, 485.0, false).unwrap(),
+            wrap(&corpus, &face, 9.0, 485.0, true).unwrap(),
+            wrap(&corpus, &face, 11.0, 61.0, false).unwrap(),
+            wrap("    fn test() {\n\tlet a = 42;\n}", &face, 9.0, 65.0, true).unwrap(),
+        );
+        let mut doc = Document::with_version("1.5");
+        let font_id = font(&mut doc, &bytes, &face, &gids).unwrap();
+        assert!(doc.objects.contains_key(&font_id));
+        assert!(doc
+            .objects
+            .values()
+            .any(|o| matches!(o, Object::Stream(s) if s.content == bytes)));
+        // Object order is deterministic (BTreeMap). Includes descriptor, widths,
+        // ToUnicode CMap, CID mapping and exact original FontFile2 stream bytes.
+        let objects = format!("{:?}", doc.objects);
+        let font_hash = format!("{:x}", Sha256::digest(&bytes));
+        let pdf_hash = format!("{:x}", Sha256::digest(objects.as_bytes()));
+        let evidence = serde_json::json!({
+            "font_sha256": font_hash,
+            "units": face.units_per_em(),
+            "bounds": [bbox.x_min, bbox.y_min, bbox.x_max, bbox.y_max],
+            "ascent": face.ascender(),
+            "descent": face.descender(),
+            "glyphs": glyphs,
+            "wraps": wraps,
+            "pdf_font_objects_sha256": pdf_hash
+        });
+        let encoded = serde_json::to_vec(&evidence).unwrap();
+        println!("ABT-FONT-FINGERPRINT {:x}", Sha256::digest(&encoded));
+        println!(
+            "ABT-FONT-COVERAGE {} glyphs, embedded font {}",
+            gids.len(),
+            font_hash
+        );
     }
 }

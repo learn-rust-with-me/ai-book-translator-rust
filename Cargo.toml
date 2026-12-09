@@ -16,7 +16,7 @@ serde_json = "1"
 sha2 = "0.10"
 lopdf = { version = "=0.45.0", default-features = false }
 pdfium-render = { version = "=0.9.7", default-features = false, features = ["pdfium_7350", "image_025", "thread_safe"] }
-ttf-parser = "0.25"
+skrifa = "=0.44.0"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 url = "2"
 security-core = { path = "crates/security-core", version = "=0.9.5" }

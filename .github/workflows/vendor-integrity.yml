@@ -136,6 +136,13 @@ jobs:
           assert [p['version'] for p in packages if p['name']=='rfd']==['0.18.0']
           for name in ('ashpd','zbus_names','zvariant','zvariant_derive','chrono','secret-service'):
               assert not any(p['name']==name for p in packages),name
+          backend = next(p for p in packages if p['name']=='ai-book-translator')
+          assert 'skrifa 0.44.0' in backend['dependencies']
+          assert 'ttf-parser' not in backend['dependencies']
+          assert workspace['dependencies']['skrifa'] == '=0.44.0'
+          assert 'ttf-parser' not in workspace['dependencies']
+          assert '0.44.0' in [p['version'] for p in packages if p['name']=='skrifa']
+          print('ABT-COMMITTED-PDF-FONT-PARSER-PASS: skrifa direct edge, no direct ttf-parser')
           print('ABT-COMMITTED-MUNDY-INTEGRITY-PASS: 42 reviewed files, tamper rejection and zbus 6')
           print('ABT-COMMITTED-VENDOR-INTEGRITY-PASS: all 14 reviewed files, tamper rejection, lru pin and dependency invariants')
           PY

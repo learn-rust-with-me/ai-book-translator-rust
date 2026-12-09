@@ -1,8 +1,5 @@
-name: PDF font parser compatibility (read-only)
+name: Historical PDF font parser comparison (pinned baseline)
 on:
-  push:
-    branches: ['002-dependency-remediation']
-    paths: ['.github/workflows/font-parser-probe.yml', 'scripts/*font-parser-probe.py', 'scripts/fixtures/pdf_font_compatibility.rs', 'scripts/verify-font-parser-workspace.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,6 +10,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: c3e1883aca11bd17ce665d416d63aa10be193b54
           persist-credentials: false
       - run: rustup update stable && rustup default stable
       - name: Install OCR and test font from Ubuntu repositories
@@ -161,6 +159,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: c3e1883aca11bd17ce665d416d63aa10be193b54
           persist-credentials: false
       - run: |
           rustup update stable

@@ -85,3 +85,7 @@ First-party font candidate has identical per-host fingerprints and passes native
 
 ## Preserve vendor license provenance and font metadata fidelity
 The published iced_winit crate lacks its workspace license. Fetch the exact recorded upstream commit's MIT license only after archive/VCS/repository validation and verify against reviewed Git blob; fail closed if different, with no credential or redirect. For fontdb 0.24, record real inlined parser files and license hashes, compare same-host face metadata and family/style/weight queries against 0.23 using trusted runner font files, reject small malformed/truncated inputs, and restore fixture-only lock edits. Review unchecked TTC face-count allocation/iteration separately before acceptance; never equate absence of a RustSec dependency entry with audited parser code. Do not change first-party runtime code or policy, and keep mainline blocked until full eligibility.
+
+
+## Promote verified first-party PDF font parser
+Import exact runner-verified Cargo.toml, Cargo.lock and src/pdf.rs after both OS complete actual native/check/Clippy/tests, same-font fingerprints and lock checks and audit confirms only prior transitive warning. Keep compatibility test in permanent native CI and pin old differential workflow for reproducibility. Protect the direct skrifa edge and rerun separate GUI candidates on this accepted graph; never splice candidate locks. GUI copied-parser resource validation, Wayland real display/native library review, licenses, full security and mainline acceptance remain required.

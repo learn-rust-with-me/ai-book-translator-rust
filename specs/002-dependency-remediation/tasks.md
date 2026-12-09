@@ -88,7 +88,7 @@
 - [ ] T067 Trace remaining ttf-parser consumers, find maintained compatible font pipeline, prove Vietnamese glyph/metrics and PDF/font embedding fidelity before import; license compliance remains separate.
 
 - [x] T068 Trace final advisory: direct first-party PDF exporter, fontdb 0.23 via cosmic-text 0.15 and owned_ttf_parser via ab_glyph/sctk-adwaita. Add read-only first-party skrifa 0.44 candidate using already locked version and exact baseline/candidate glyph, metrics, wrapping and PDF font-object fingerprints on both OS; retain native integration tests and strict audit.
-- [ ] T069 Verify exact candidate source/lock and per-host baseline fingerprints/native integration on Windows/Linux. If metrics differ, investigate rather than accepting output drift. Then address fontdb/cosmic-text and Wayland title font backend separately; do not remove Wayland/decorations or use advisory ignores.
+- [x] T069 Verify exact candidate source/lock and per-host baseline fingerprints/native integration on Windows/Linux. No measured drift. Remaining GUI edges handled separately; no feature disabling or advisory ignore.
 
 - [x] T070 Inspect font compatibility run 48260039132: both OS match baseline glyph/metrics/wrapping/PDF font fingerprints, strict Clippy and all native/backend tests passed, same 574-package lock; final cargo tree root-scope diagnostic failed before export/audit.
 - [x] T071 Fix workspace-scoped cargo tree and enforce exact remaining two ttf-parser reverse edges using full locked Cargo metadata; preserve every prior test/lock guard, export and audit.
@@ -98,3 +98,7 @@
 - [x] T074 Inspect 48262104640: both Wayland candidates fail before compilation because published iced_winit archive has no LICENSE; do not bypass review. Add exact archive VCS-based MIT supplement, pinned reviewed license Git blob and bounded no-redirect unauthenticated retrieval.
 - [x] T075 Review public fontdb 0.24.0 source scope: inlined 0.25.1 parser reads names, table records and OS/2, raw TTC face count is used for allocation/iteration. Add same-host baseline/candidate four-font family/weight/style matching fingerprints, malformed/truncated (small TTC) rejection and source/license inventory. Do not claim DoS protection or complete security from these tests.
 - [ ] T076 Verify new Wayland candidate license provenance, CPU/GPU and exact lock/feature graph; review native FreeType/fontconfig and actual title rendering. Verify fontdb differential, bound malformed collection count/resource use before adopting copied parser, review notices; actual shaping/GUI/IME acceptance remains open.
+
+- [x] T077 Accept PDF skrifa candidate 48262104419: both OS native/check/Clippy/backend, per-host fingerprints, exact lock/metadata reverse-edge guard passed, strict audit reports only existing ttf-parser warning. Independently verify three exported files and exact source/lock delta; import exact bytes.
+- [x] T078 Make native font regression permanent on both OS, pin historical probe to tested baseline, add committed PDF parser graph guard, rebase GUI candidates onto verified root skrifa edge.
+- [ ] T079 Verify committed-head CI, GUI alternatives, font metadata/matching and bounded resource handling. Confirm no direct ttf-parser edge or new advisories; remaining transitive warning and licensing block merge.

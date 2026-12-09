@@ -92,6 +92,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Native scanned PDF test failed' }
           cargo test -p ai-book-translator --locked --lib pdfium_binding_lifecycle -- --ignored --nocapture
           if ($LASTEXITCODE -ne 0) { throw 'Native PDFium binding lifecycle test failed' }
+          cargo test -p ai-book-translator --locked --lib font_parser_compatibility -- --ignored --nocapture
+          if ($LASTEXITCODE -ne 0) { throw 'Native font parser compatibility test failed' }
       - name: Verify native CLI preview and backup restore
         run: |
           $ErrorActionPreference = 'Stop'

@@ -26,6 +26,7 @@ jobs:
           cargo update -p pdfium-render --precise 0.9.7
           cargo metadata --locked --format-version 1 > "$RUNNER_TEMP/abt-pdfium-meta.json"
           python scripts/verify-pdfium-upgrade-probe.py
+          cp Cargo.lock "$RUNNER_TEMP/abt-pdfium-candidate.lock"
           cargo fmt -p ai-book-translator
           cargo check -p ai-book-translator --all-targets --locked
           cargo clippy -p ai-book-translator --all-targets --locked -- -D warnings
@@ -120,6 +121,7 @@ jobs:
         run: |
           set -euo pipefail
           cargo test -p ai-book-translator --locked
+          cmp Cargo.lock "$RUNNER_TEMP/abt-pdfium-candidate.lock"
           python scripts/verify-pdfium-upgrade-probe.py
           python -c "import hashlib,pathlib; b=pathlib.Path('Cargo.lock').read_bytes(); print('ABT-PDFIUM-LOCK',len(b),hashlib.sha256(b).hexdigest())"
       - name: Export exact candidate files after successful native validation
@@ -155,6 +157,7 @@ jobs:
           cargo update -p pdfium-render --precise 0.9.7
           cargo metadata --locked --format-version 1 > "$RUNNER_TEMP/abt-pdfium-meta.json"
           python scripts/verify-pdfium-upgrade-probe.py
+          cp Cargo.lock "$RUNNER_TEMP/abt-pdfium-candidate.lock"
           cargo fmt -p ai-book-translator
           cargo check -p ai-book-translator --all-targets --locked
           cargo clippy -p ai-book-translator --all-targets --locked -- -D warnings
@@ -271,6 +274,7 @@ jobs:
         run: |
           set -euo pipefail
           cargo test -p ai-book-translator --locked
+          cmp Cargo.lock "$RUNNER_TEMP/abt-pdfium-candidate.lock"
           python scripts/verify-pdfium-upgrade-probe.py
           python -c "import hashlib,pathlib; b=pathlib.Path('Cargo.lock').read_bytes(); print('ABT-PDFIUM-LOCK',len(b),hashlib.sha256(b).hexdigest())"
       - name: Strict audit of complete candidate

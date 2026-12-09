@@ -61,3 +61,7 @@
 - [x] T046 Inspect GPU integration HEAD and identify upstream pdfium-render 0.9.7 optional dates feature as chrono remediation candidate. Confirm existing app uses PDFium text/bitmap operations, not annotation date setters.
 - [x] T047 Add read-only Windows/Linux PDFium wrapper upgrade probe. Keep explicit PDFium ABI 7350, image_025, thread_safe; disable unused dates; adapt fallible bitmap conversion without changing image limits or fail-closed behavior. Reuse pinned native asset validations and native PDF/OCR/preview/backup tests, export only after successful tests, strict audit remains.
 - [ ] T048 Verify candidate locks match across OS, all tests and dependency guards, review exact source and lock changes before import. Native Chromium/PDFium binary upgrade and security assessment remain separate.
+
+- [x] T049 Record committed d54cd6f GPU/native/Secret Service CI success and strict audit (5 findings). Portal/theme corrected candidate passes both OS CPU/GPU and tests, identical 577-package lock and 2 findings; no runtime picker/theme acceptance yet.
+- [x] T050 First PDFium candidate resolves 0.9.7, removes chrono/iana-time-zone and preserves ABI/image/thread_safe. Linux compile fails two signed page-count conversions. Fix with TryFrom plus Context (no unchecked casts), export changed extraction module too and compare exact lock bytes before/after native tests.
+- [ ] T051 Verify corrected PDFium candidate native tests, cross-OS hashes and audit; review source and lock delta. Complete portal/theme runtime compatibility review separately before import.

@@ -49,3 +49,7 @@ Promote verified 604-package cross-platform GPU lock and opt-in gpu-native manif
 
 ## Remove unused chrono via upstream PDFium wrapper
 Try upstream pdfium-render 0.9.7's optional dates feature, using the existing native ABI 7350 and image/thread-safe functionality. Do not update the native library at the same time. Adapt only fallible bitmap conversions, propagate errors, and verify native extraction/OCR/preview/backup/restore on the exact existing pinned assets. Require unchanged security constraints, actual lock/feature inspection, locked backend check/Clippy/tests, cross-OS lock hashes and strict audit before importing. This is a separate disposable candidate while GPU and portal/theme CI runs; reconcile on the accepted head if other dependencies change. Later assess the production Chromium binary upgrade independently.
+
+
+## PDFium 0.9.7 compatibility retry
+Initial resolver successfully removes chrono but the new signed page-count API requires checked conversion. Preserve bounds, negative-value rejection and source page-count consistency; export the changed extraction module as well. Require exact candidate lock byte equality through native validation, no production imports until accepted. GPU integration has passed committed CI; portal/theme remains runtime-validation pending.

@@ -6,7 +6,7 @@ import pathlib
 import subprocess
 
 assert os.environ.get("GITHUB_ACTIONS") == "true"
-for name in ("Cargo.lock", "Cargo.toml", "src/ocr.rs", "src/workers.rs"):
+for name in ("Cargo.lock", "Cargo.toml", "src/extract.rs", "src/ocr.rs", "src/workers.rs"):
     data = pathlib.Path(name).read_bytes()
     git = subprocess.check_output(["git", "hash-object", name], text=True).strip()
     print(f"ABT-BEGIN:{name}:{git}:{len(data)}")

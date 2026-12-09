@@ -24,6 +24,8 @@ Source: "..\..\dist\windows-staging\ai-book-translator.exe"; DestDir: "{app}"; F
 Source: "..\..\dist\windows-staging\installed.marker"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\dist\windows-staging\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\dist\windows-staging\DEPLOYMENT.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\dist\windows-staging\third-party-notices\README.md"; DestDir: "{app}\third-party-notices"; Flags: ignoreversion
+Source: "..\..\dist\windows-staging\third-party-notices\webpki-roots-1.0.12\CDLA-Permissive-2.0.txt"; DestDir: "{app}\third-party-notices\webpki-roots-1.0.12"; Flags: ignoreversion
 Source: "..\..\dist\windows-staging\native\pdfium.dll"; DestDir: "{app}\native"; Flags: ignoreversion skipifsourcedoesntexist
 [Icons]
 Name: "{group}\AI Book Translator"; Filename: "{app}\translator-desktop.exe"; WorkingDir: "{app}"

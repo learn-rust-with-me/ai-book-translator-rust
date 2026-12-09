@@ -22,12 +22,23 @@ jobs:
       - run: cargo install --locked cargo-audit
       - name: Install cargo-deny
         id: deny_install
-        run: cargo install --locked cargo-deny
+        run: cargo install --locked cargo-deny --version 0.22.3
       - run: cargo audit --deny warnings
       # Collect the independent policy result even when audit rejects an advisory.
       - name: Cargo deny policy
         if: ${{ !cancelled() && steps.deny_install.outcome == 'success' }}
         run: cargo deny --locked check
+      - name: Verify approved license scope and original CA data notice
+        if: ${{ !cancelled() && steps.deny_install.outcome == 'success' }}
+        run: |
+          cargo fetch --locked
+          python3 -I scripts/verify-license-remediation.py --guard
+      - name: Cargo deny entire workspace including GPU
+        if: ${{ !cancelled() && steps.deny_install.outcome == 'success' }}
+        run: cargo deny --locked --workspace --all-features check
+      - name: Verify no tracked file or Cargo.lock changed
+        if: always()
+        run: git diff --exit-code
   secret-scan:
     runs-on: ubuntu-latest
     timeout-minutes: 15

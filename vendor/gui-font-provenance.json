@@ -1,0 +1,252 @@
+{
+  "schema": 1,
+  "acceptance_run": 48271524797,
+  "linux_job": 148190315288,
+  "windows_job": 148190314835,
+  "lock_sha256": "b6f270566568e866aa86747dc1be260cdcec2755a5497e7748fee29dedeb548b",
+  "lock_bytes": 147257,
+  "root_manifest_sha256": "0661024fd67de266d433931392a5d486e2a7f3af8fded303f3ad823e6901c8fe",
+  "packages": [
+    {
+      "name": "cosmic-text",
+      "version": "0.15.0",
+      "path": "vendor/cosmic-text-font-probe",
+      "upstream": "https://github.com/pop-os/cosmic-text",
+      "revision": "c82ee1c5b5b8032e91eaff1cb34294b538727a7d",
+      "archive_sha256": "173852283a9a57a3cbe365d86e74dc428a09c50421477d5ad6fe9d9509e37737",
+      "license": "MIT OR Apache-2.0",
+      "changes": "Pin fontdb 0.24.0; active manifest removes dev-only targets, dependencies, test profile."
+    },
+    {
+      "name": "fontdb",
+      "version": "0.24.0",
+      "path": "vendor/fontdb-ttc-probe",
+      "upstream": "https://github.com/RazrFalcon/fontdb",
+      "revision": "ecb707e6096b59146b750f66a32c125a43515192",
+      "archive_sha256": "2660c5e9157bf76d2db1294e4a9feba604ef610819a3b591088d0d8392a3290f",
+      "license": "MIT",
+      "changes": "TTC count/header/offset guard; active manifest removes dev-only example/test/dependencies; original copied-parser MIT/Apache licenses preserved."
+    },
+    {
+      "name": "iced_winit",
+      "version": "0.14.1",
+      "path": "vendor/iced_winit-font-probe",
+      "upstream": "https://github.com/iced-rs/iced",
+      "revision": "38237dd294da3256c2ac4d3f8288fc73956c91e0",
+      "archive_sha256": "7589888c8e951899cc688247a69933bb7a0511f0b4b2e122ac3fcd5dacb37f72",
+      "license": "MIT",
+      "changes": "Manifest-only Wayland CSD Crossfont backend; original MIT license supplemented."
+    }
+  ],
+  "files": {
+    "vendor/cosmic-text-font-probe/CHANGELOG.md": {
+      "bytes": 8907,
+      "sha256": "7732ab4c2075a017aef2578ed6551dc8f0d1a1e7ef58402dde76bf96254240f4"
+    },
+    "vendor/cosmic-text-font-probe/LICENSE-APACHE": {
+      "bytes": 11357,
+      "sha256": "000b4962e6b27176a0ff89cce4be555b16472cafb5671eb2804a8fdac6854793"
+    },
+    "vendor/cosmic-text-font-probe/LICENSE-MIT": {
+      "bytes": 1075,
+      "sha256": "95557bafe728379e206f3b6d4aceeaa054d271c71d722411a6222e2dec01138c"
+    },
+    "vendor/cosmic-text-font-probe/README.md": {
+      "bytes": 3744,
+      "sha256": "78f353b4b55de2001ad7aca064338ee39b4d261efa1cbc11793ffcb158ccb7d8"
+    },
+    "vendor/cosmic-text-font-probe/src/attrs.rs": {
+      "bytes": 14592,
+      "sha256": "49d1de956488eb3f8cd82dbd118d3489566bc31678d9aba313a4026849268c91"
+    },
+    "vendor/cosmic-text-font-probe/src/bidi_para.rs": {
+      "bytes": 2663,
+      "sha256": "a81f78e45237d2622e70d01869e4691f748d633f1f8a766d81009d2cedc195f3"
+    },
+    "vendor/cosmic-text-font-probe/src/buffer_line.rs": {
+      "bytes": 9444,
+      "sha256": "b7db3ecae9d7dbad8fcc2b60fc6cebe277512818d535b2baed986352dcd41377"
+    },
+    "vendor/cosmic-text-font-probe/src/buffer.rs": {
+      "bytes": 54055,
+      "sha256": "c715f18a4288cfc15c1d919a1998146d4d44072704bd6d24dfc30811149647d8"
+    },
+    "vendor/cosmic-text-font-probe/src/cached.rs": {
+      "bytes": 2266,
+      "sha256": "558236f3643b7cde57a3b37090ccad8f9984f7f0e34fba810c4e6e43707b012b"
+    },
+    "vendor/cosmic-text-font-probe/src/cursor.rs": {
+      "bytes": 4334,
+      "sha256": "a931e0536eee7676c887e92b6a7d9cac4f8e6b2465d52f29c69238569a86285c"
+    },
+    "vendor/cosmic-text-font-probe/src/edit/editor.rs": {
+      "bytes": 35928,
+      "sha256": "9d61a742fea99db9044fce28a253f790f6b48369c24ec9646a3209a6a69fa1cb"
+    },
+    "vendor/cosmic-text-font-probe/src/edit/mod.rs": {
+      "bytes": 11460,
+      "sha256": "e1c91dfeda328e70919005eb35883645307aeb913913913f752b6e19e0c0c70a"
+    },
+    "vendor/cosmic-text-font-probe/src/edit/syntect.rs": {
+      "bytes": 16250,
+      "sha256": "4ad92254178db4e4e9fc583ee6acd630440e5ddeea1edcdf166d2266b5ce05fe"
+    },
+    "vendor/cosmic-text-font-probe/src/edit/vi.rs": {
+      "bytes": 50113,
+      "sha256": "67e8f9fd5a5cd6c473b3d79119fa7eb0b9a9a454bbcfb2e38a09d6765444aae7"
+    },
+    "vendor/cosmic-text-font-probe/src/font/fallback/macos.rs": {
+      "bytes": 3766,
+      "sha256": "7a200cdd634814e86fc49719a71ba21591972a6a49e44fd70e2303417e67e39a"
+    },
+    "vendor/cosmic-text-font-probe/src/font/fallback/mod.rs": {
+      "bytes": 17684,
+      "sha256": "2a7267084cc6254dfaa67a8344cf53721b578907053c42de5142b82a9bc88523"
+    },
+    "vendor/cosmic-text-font-probe/src/font/fallback/other.rs": {
+      "bytes": 954,
+      "sha256": "b5981c13c15a61a91643904533aea350ad3a3679aea321d7708d6914c0ede7b9"
+    },
+    "vendor/cosmic-text-font-probe/src/font/fallback/unix.rs": {
+      "bytes": 4673,
+      "sha256": "0ca043dc44da2d3c30b0a9c69bae9bda88a354be782a3c8be2cc5fc6fd96dae4"
+    },
+    "vendor/cosmic-text-font-probe/src/font/fallback/windows.rs": {
+      "bytes": 3126,
+      "sha256": "b96f09a775b9274da0ab424b4160b01ccfd9da1e693116debf51da5e5b4119aa"
+    },
+    "vendor/cosmic-text-font-probe/src/font/mod.rs": {
+      "bytes": 7598,
+      "sha256": "35dcd14b7e26601e082bd9352bc47b055744d7945fe846d928dfd6ae368d16f0"
+    },
+    "vendor/cosmic-text-font-probe/src/font/system.rs": {
+      "bytes": 14949,
+      "sha256": "e8705234177bfb1084d9c9aa06a4ea625a6d82281d5b8f1bb3c7c91f1e4b7bb8"
+    },
+    "vendor/cosmic-text-font-probe/src/glyph_cache.rs": {
+      "bytes": 5238,
+      "sha256": "d32978b61cc491a68ae43368e3b7413e60fa376e10bde1c6b5df4265d4522a54"
+    },
+    "vendor/cosmic-text-font-probe/src/layout.rs": {
+      "bytes": 4638,
+      "sha256": "49f6321ca047f8c9e1ac3f0d596be96f9c4d22cc623de29cdf61e2806501a770"
+    },
+    "vendor/cosmic-text-font-probe/src/lib.rs": {
+      "bytes": 4666,
+      "sha256": "be80920be9f6891a2c2b731908c99ddb103526df35e8ac5783c899ddef3b7ca7"
+    },
+    "vendor/cosmic-text-font-probe/src/line_ending.rs": {
+      "bytes": 2804,
+      "sha256": "44e25c4d8ec372e7516efec234139aed3eb79fd0f8adbaa870072097eb686cd0"
+    },
+    "vendor/cosmic-text-font-probe/src/math.rs": {
+      "bytes": 315,
+      "sha256": "9acafa8fef8e2653fbb1081ae6c6e3fb58877e8c05069e9661effdd9d1ade27a"
+    },
+    "vendor/cosmic-text-font-probe/src/shape_run_cache.rs": {
+      "bytes": 1407,
+      "sha256": "85ea80e64a91d9d8bdad212ebdeed473880dd70ef10e3e2911f7f9fbf1d6abe4"
+    },
+    "vendor/cosmic-text-font-probe/src/shape.rs": {
+      "bytes": 61689,
+      "sha256": "615110123ec7e3ab29d0dc17de8c717cab1c8ac3b02f4024fe82b54f16ddd191"
+    },
+    "vendor/cosmic-text-font-probe/src/swash.rs": {
+      "bytes": 7718,
+      "sha256": "955a684430853c736c2e8f8e8c364a2a8217238232d222d0dd064e201ad4803d"
+    },
+    "vendor/fontdb-ttc-probe/CHANGELOG.md": {
+      "bytes": 9029,
+      "sha256": "5ebf831a758ef57402e5913510a2782b2341538323e262dd5693a75b5ca87885"
+    },
+    "vendor/fontdb-ttc-probe/LICENSE": {
+      "bytes": 1083,
+      "sha256": "59a1fdac3bd550043599bd159fd70f09a1108c2b09e3751d39b11e1ff8e51f00"
+    },
+    "vendor/fontdb-ttc-probe/README.md": {
+      "bytes": 2461,
+      "sha256": "de71c68e92a72da1fdf6b5f0fa291ce8819b9dd030ecefcfe751d2f0fdc05e37"
+    },
+    "vendor/fontdb-ttc-probe/src/lib.rs": {
+      "bytes": 48581,
+      "sha256": "70a343c8c478ce05789d07745fbdb942520901b896e6d621e8046e73e0e6e907"
+    },
+    "vendor/fontdb-ttc-probe/src/ttf_parser/language.rs": {
+      "bytes": 19825,
+      "sha256": "c37fffe8271cdfe6e65fe05c0f15fe68c5831830c0593ea3b3b48d50b62cac74"
+    },
+    "vendor/fontdb-ttc-probe/src/ttf_parser/mod.rs": {
+      "bytes": 7588,
+      "sha256": "2a173e63e8e0e56ebd49b71243a63f1d0bb075c8edfb6352acfb929aaf33e7b0"
+    },
+    "vendor/fontdb-ttc-probe/src/ttf_parser/name.rs": {
+      "bytes": 6604,
+      "sha256": "51d2cc48e5c0ee5f2423755b64e7124e5ce88c1ff4035c2618764353072a512c"
+    },
+    "vendor/fontdb-ttc-probe/src/ttf_parser/os2.rs": {
+      "bytes": 5396,
+      "sha256": "1e2c83c0b1ba8812151f86ccfd1bb740b12c93e62cc73896cdc55f5bbcb01c5d"
+    },
+    "vendor/fontdb-ttc-probe/src/ttf_parser/parser.rs": {
+      "bytes": 8914,
+      "sha256": "b783a855bc07b4945a4fe0c4c8396cd28ecdd43a3f35d240d38a9a9319ef239c"
+    },
+    "vendor/fontdb-ttc-probe/TTF-PARSER-LICENSE-APACHE": {
+      "bytes": 10847,
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    "vendor/fontdb-ttc-probe/TTF-PARSER-LICENSE-MIT": {
+      "bytes": 1061,
+      "sha256": "f3c9fe731c701ed77fd5fbaac573872af04dc5869385eb9bd5e3c73c42713814"
+    },
+    "vendor/iced_winit-font-probe/Cargo.toml": {
+      "bytes": 2939,
+      "sha256": "32fed264b909434b387c04d33125ae2379a5561f0689b13ac60744c0566ca14f"
+    },
+    "vendor/iced_winit-font-probe/LICENSE": {
+      "bytes": 1073,
+      "sha256": "fc9086ba4eba4b77e4c603906362742bc3715ffa2c7810c6074fe7780d3a0398"
+    },
+    "vendor/iced_winit-font-probe/README.md": {
+      "bytes": 1053,
+      "sha256": "4d630c9e4dfcfe0a61c8d61a7dedeb81e14a782312fdbe26c594eea43aa2921f"
+    },
+    "vendor/iced_winit-font-probe/src/clipboard.rs": {
+      "bytes": 3239,
+      "sha256": "a22787f6644d54c903e4f0a942ebd301a24b28ad64f730b9d66815117f00e757"
+    },
+    "vendor/iced_winit-font-probe/src/conversion.rs": {
+      "bytes": 55970,
+      "sha256": "1e382829eee4e06436ac485581a5eadc2c2f3d2a3f6c6625ae0531fa5316fa67"
+    },
+    "vendor/iced_winit-font-probe/src/error.rs": {
+      "bytes": 801,
+      "sha256": "71ee4325daee93a87c897c933b3c4c4dfb2d8f6445b79d4c8fa54e192486ef94"
+    },
+    "vendor/iced_winit-font-probe/src/lib.rs": {
+      "bytes": 73521,
+      "sha256": "ba9fc11df9bc27959d5f26633bb81b42c47f459a3d4f8609cdacefddb133dce8"
+    },
+    "vendor/iced_winit-font-probe/src/proxy.rs": {
+      "bytes": 4150,
+      "sha256": "98fd36252bf8aec9b9708da5cbf5aaa3ab1bafee115366095b657972986aa53c"
+    },
+    "vendor/iced_winit-font-probe/src/window.rs": {
+      "bytes": 13049,
+      "sha256": "ce13c18da33760b65fb3402300de8d31e24f4cb0fe4cc0beec5d0b195d8ffc28"
+    },
+    "vendor/iced_winit-font-probe/src/window/state.rs": {
+      "bytes": 7677,
+      "sha256": "95482e880de39ce7ea0a7c9a200df2dd1c9ce8789e334736902061db23fb93c2"
+    },
+    "vendor/cosmic-text-font-probe/Cargo.toml.candidate": {
+      "bytes": 3672,
+      "sha256": "d582ed1f2d8ca34ee849b5872b78fba55ecb6cae2695e18d4bc9d1b580e7d217"
+    },
+    "vendor/fontdb-ttc-probe/Cargo.toml.candidate": {
+      "bytes": 1855,
+      "sha256": "0b61ebb7912c696fe7e83b80dd3aca28e47fec32f42155bb1da06ad820cdc2a3"
+    }
+  },
+  "pruned": "Only runtime src, crate readme/changelog, original license notices, normalized manifest and provenance retained. Unused upstream font/image/sample/test/bench fixtures, upstream CI/shell, local lockfiles omitted. No font binaries distributed. Candidate manifests preserved for semantic dev-only comparison."
+}

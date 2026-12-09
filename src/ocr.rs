@@ -136,7 +136,9 @@ impl OcrConfig {
                     .set_maximum_height(3200),
             )
             .map_err(|e| anyhow!("PDFium OCR rendering: {e:?}"))?;
-        let image = bitmap.as_image();
+        let image = bitmap
+            .as_image()
+            .map_err(|e| anyhow!("PDFium OCR bitmap conversion: {e:?}"))?;
         let (width, height) = (image.width(), image.height());
         image.save_with_format(&png, image::ImageFormat::Png)?;
         drop(image);

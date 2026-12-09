@@ -148,6 +148,7 @@ pub fn render_cover(root: &Path) -> Result<Value> {
     let tmp = tempfile::NamedTempFile::new_in(root)?;
     bitmap
         .as_image()
+        .map_err(|e| anyhow::anyhow!("PDFium bitmap conversion: {e:?}"))?
         .save_with_format(tmp.path(), image::ImageFormat::Png)?;
     match tmp.persist_noclobber(&out) {
         Ok(_) => {}
@@ -198,7 +199,7 @@ pub fn render_preview(root: &Path, page: u32, translated: bool, output: &Path) -
     let doc = pdfium
         .load_pdf_from_file(&input, None)
         .map_err(|e| anyhow::anyhow!("PDFium preview: {e:?}"))?;
-    let pages = u32::from(doc.pages().len());
+    let pages = u32::try_from(doc.pages().len()).context("Invalid PDFium page count")?;
     if page == 0 || page > pages {
         bail!("Page {page} outside 1..={pages}")
     }
@@ -220,6 +221,7 @@ pub fn render_preview(root: &Path, page: u32, translated: bool, output: &Path) -
     let tmp = tempfile::NamedTempFile::new_in(parent)?;
     bitmap
         .as_image()
+        .map_err(|e| anyhow::anyhow!("PDFium bitmap conversion: {e:?}"))?
         .save_with_format(tmp.path(), image::ImageFormat::Png)?;
     tmp.persist_noclobber(output).map_err(|e| e.error)?;
     tx.commit()?;

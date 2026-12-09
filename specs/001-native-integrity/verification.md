@@ -8,3 +8,8 @@ Baseline at b5a67a7:
 Candidate status: unverified until hosted runner output is available. No release readiness claim. Native pin is a compatibility check only.
 
 SDD method: artifacts authored following GitHub Spec Kit's documented constitution/specify/plan/tasks/implement/converge sequence. The upstream CLI/integration was not installed or invoked in this environment. To use initialized Spec Kit later, select SPECIFY_FEATURE_DIRECTORY=specs/001-native-integrity; keep machine-local feature.json untracked.
+
+## Candidate evidence (recorded in Phase 002)
+- At 1436b7d, native Windows run 48217764185 job 148009878043 passed: two accepted metadata and ten rejected metadata/archive cases, exact PDFium pin, both native tests, 1200x1697 preview and backup/restore.
+- Standard run 48217764096 passed Windows/Linux locked fmt/check/Clippy/test/build. Security run 48217764075: Gitleaks passed; audit/deny failed (13 denied warnings, including three newly observed yanked Serde packages).
+- Native integrity acceptance met; release security gate remains open. See specs/002-dependency-remediation/verification.md. No merge or release.

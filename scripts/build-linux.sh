@@ -30,6 +30,9 @@ mkdir -p "$stage"
 install -m 0755 target/release/ai-book-translator "$stage/"
 if (( ! headless )); then install -m 0755 target/release/translator-desktop "$stage/"; fi
 cp README.md DEPLOYMENT.md SECURITY.md "$stage/"
+# Carry the exact CA data license alongside both development artifact types.
+cp -R third-party-notices "$stage/"
+test -s "$stage/third-party-notices/webpki-roots-1.0.12/CDLA-Permissive-2.0.txt"
 cp deploy/linux/ai-book-translator.service "$stage/"
 printf 'portable\n' > "$stage/portable.marker"
 artifact="dist/AI-Book-Translator-0.9.5-linux-$kind-$(uname -m).tar.gz"

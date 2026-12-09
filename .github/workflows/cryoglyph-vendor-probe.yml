@@ -1,0 +1,174 @@
+name: Reviewed Cryoglyph vendor candidate (read-only)
+on:
+  push:
+    branches: ['002-dependency-remediation']
+    paths: ['.github/workflows/cryoglyph-vendor-probe.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup update stable && rustup default stable
+      - name: Install desktop build requirements
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev libxkbcommon-dev libwayland-dev libx11-dev libfontconfig1-dev libgtk-3-dev
+      - name: Fetch and verify exact published Cryoglyph archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo fetch --locked
+          cp Cargo.lock "$RUNNER_TEMP/abt-vendor-before.lock"
+          python3 - <<'PY'
+          import hashlib, os, pathlib, re, tarfile, tomllib
+          root = pathlib.Path.cwd()
+          cargo = pathlib.Path(os.environ.get('CARGO_HOME', pathlib.Path.home() / '.cargo'))
+          lock = tomllib.loads((root / 'Cargo.lock').read_text())['package']
+          entry = [p for p in lock if p['name'] == 'cryoglyph']
+          assert len(entry) == 1 and entry[0]['version'] == '0.1.0'
+          assert entry[0]['source'] == 'registry+https://github.com/rust-lang/crates.io-index'
+          expected = '08bc795bdbccdbd461736fb163930a009da6597b226d6f6fce33e7a8eb6ec519'
+          assert entry[0]['checksum'] == expected
+          archives = list((cargo / 'registry' / 'cache').glob('*/cryoglyph-0.1.0.crate'))
+          assert len(archives) == 1
+          archive = archives[0]
+          assert hashlib.sha256(archive.read_bytes()).hexdigest() == expected
+          dest = root / 'vendor' / 'cryoglyph'
+          assert not dest.exists()
+          dest.mkdir(parents=True)
+          original = {}
+          with tarfile.open(archive, 'r:gz') as tar:
+              members = tar.getmembers()
+              assert len(members) <= 256
+              assert sum(m.size for m in members if m.isfile()) <= 2 * 1024 * 1024
+              for m in members:
+                  p = pathlib.PurePosixPath(m.name)
+                  assert not p.is_absolute() and p.parts[0] == 'cryoglyph-0.1.0'
+                  assert all(part not in ('.', '..', '.git', '.cargo') and re.fullmatch(r'[A-Za-z0-9_.+-]+', part) for part in p.parts)
+                  assert m.isfile() or m.isdir()
+                  assert not (m.mode & 0o7000)
+                  if m.isdir():
+                      continue
+                  relative = pathlib.Path(*p.parts[1:])
+                  assert relative.parts and str(relative) not in original
+                  with tar.extractfile(m) as f:
+                      raw = f.read(m.size + 1)
+                  assert len(raw) == m.size
+                  target = dest / relative
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(raw)
+                  original[str(relative)] = hashlib.sha256(raw).hexdigest()
+          assert 'Cargo.toml' in original
+          assert any(name.lower().startswith(('license', 'copying')) for name in original)
+          manifest = dest / 'Cargo.toml'
+          old = manifest.read_text()
+          before = tomllib.loads(old)
+          assert before['package']['name'] == 'cryoglyph' and before['package']['version'] == '0.1.0'
+          assert before['package']['license'] == 'MIT OR Apache-2.0 OR Zlib'
+          dep = before['dependencies']['lru']
+          assert dep['version'] == '0.16' and dep['default-features'] is False
+          sections = list(re.finditer(r'(?ms)^\[dependencies\.lru\][ \t]*\n(.*?)(?=^\[|\Z)', old))
+          assert len(sections) == 1
+          sec = sections[0]
+          body, count = re.subn(r'(?m)^([ \t]*version[ \t]*=[ \t]*).+$', r'\g<1>"=0.18.5"', sec.group(1))
+          assert count == 1
+          new = old[:sec.start(1)] + body + old[sec.end(1):]
+          before['dependencies']['lru']['version'] = '=0.18.5'
+          assert tomllib.loads(new) == before
+          manifest.write_text(new)
+          for name, digest in sorted(original.items()):
+              path = dest / name
+              current = hashlib.sha256(path.read_bytes()).hexdigest()
+              if name == 'Cargo.toml':
+                  assert current != digest
+              else:
+                  assert current == digest
+              print('ABT-VENDOR-INVENTORY', name, digest, current)
+          print('ABT-VENDOR-PROVENANCE', expected, 'MIT OR Apache-2.0 OR Zlib', len(original))
+          PY
+      - name: Resolve stable relative vendor patch on top of narrowed image feature
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib, tomllib
+          root = pathlib.Path('Cargo.toml')
+          old = root.read_text()
+          before = tomllib.loads(old)
+          assert 'patch' not in before and 'exclude' not in before['workspace']
+          assert old.count('resolver = "2"') == 1
+          new = old.replace('resolver = "2"', 'resolver = "2"\nexclude = ["vendor/cryoglyph"]', 1)
+          new += '\n[patch.crates-io]\ncryoglyph = { path = "vendor/cryoglyph" }\n'
+          before['workspace']['exclude'] = ['vendor/cryoglyph']
+          before['patch'] = {'crates-io': {'cryoglyph': {'path': 'vendor/cryoglyph'}}}
+          assert tomllib.loads(new) == before
+          root.write_text(new)
+          desktop = pathlib.Path('desktop/Cargo.toml')
+          old = desktop.read_text()
+          before = tomllib.loads(old)
+          features = before['dependencies']['iced']['features']
+          assert old.count('"image"') == 1 and features.count('image') == 1
+          new = old.replace('"image"', '"image-without-codecs"', 1)
+          features[features.index('image')] = 'image-without-codecs'
+          assert tomllib.loads(new) == before
+          desktop.write_text(new)
+          PY
+          cargo update -p cryoglyph
+          cargo metadata --format-version 1 > "$RUNNER_TEMP/abt-vendor-meta.json"
+          python3 - <<'PY'
+          import json, os, pathlib, tomllib
+          temp = pathlib.Path(os.environ['RUNNER_TEMP'])
+          before = tomllib.loads((temp / 'abt-vendor-before.lock').read_text())['package']
+          after = tomllib.loads(pathlib.Path('Cargo.lock').read_text())['package']
+          def key(p):
+              return (p['name'], p['version'], p.get('source'), p.get('checksum'))
+          removed = set(map(key, before)) - set(map(key, after))
+          added = set(map(key, after)) - set(map(key, before))
+          for row in sorted(removed):
+              print('ABT-VENDOR-REMOVED', row)
+          for row in sorted(added):
+              print('ABT-VENDOR-ADDED', row)
+              assert row[0] in ('lru', 'cryoglyph', 'hashbrown', 'foldhash', 'allocator-api2', 'equivalent'), row
+          for name, version in [('lru','0.18.5'), ('serde','1.0.228'), ('serde_core','1.0.228'), ('serde_derive','1.0.228'), ('libsqlite3-sys','0.40.0'), ('lopdf','0.45.0'), ('pdfium-render','0.8.36')]:
+              assert [p['version'] for p in after if p['name'] == name] == [version], name
+          for name in ('paste','rav1e','ravif'):
+              assert all(p['name'] != name for p in after), name
+          entries = [p for p in after if p['name'] == 'cryoglyph']
+          assert len(entries) == 1 and entries[0]['version'] == '0.1.0' and 'source' not in entries[0]
+          meta = json.loads((temp / 'abt-vendor-meta.json').read_text())
+          packages = {p['id']: p for p in meta['packages']}
+          nodes = [n for n in meta['resolve']['nodes'] if packages[n['id']]['name'] == 'image']
+          assert len(nodes) == 1 and 'png' in nodes[0]['features']
+          assert 'avif' not in nodes[0]['features'] and 'default' not in nodes[0]['features']
+          print('ABT-VENDOR-CANDIDATE-COUNT', len(before), len(after))
+          PY
+      - name: Export exact public candidate files for provenance and license review
+        shell: bash
+        run: |
+          set -euo pipefail
+          emit() {
+            local file="$1"
+            printf 'ABT-BEGIN:%s:%s:%s\n' "$file" "$(git hash-object "$file")" "$(wc -c < "$file" | tr -d ' ')"
+            sha256sum "$file"
+            base64 -w 120 "$file" | sed 's/^/ABT-DATA:/'
+            echo ABT-END
+          }
+          for file in Cargo.toml desktop/Cargo.toml Cargo.lock; do emit "$file"; done
+          while IFS= read -r -d '' file; do emit "$file"; done < <(find vendor/cryoglyph -type f -print0 | sort -z)
+      - name: Compile CPU and explicitly enabled GPU candidates under locked graph
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo check --workspace --all-targets --locked
+          cargo check -p translator-desktop --features iced/wgpu --all-targets --locked
+          cargo test --workspace --locked
+      - name: Strict audit of candidate (remaining warnings must fail)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo install --locked cargo-audit
+          cargo audit --deny warnings

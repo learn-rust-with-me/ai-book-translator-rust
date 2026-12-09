@@ -32,10 +32,24 @@ pub fn allowed_secret(name: &str) -> Result<()> {
     }
     Ok(())
 }
-#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+#[cfg(target_os = "linux")]
+use keyring_core as keyring;
+
+#[cfg(any(windows, target_os = "macos"))]
 fn entry(name: &str) -> Result<keyring::Entry> {
     allowed_secret(name)?;
     keyring::Entry::new("AI Book Translator", name)
+        .map_err(|_| anyhow::anyhow!("OS credential store unavailable"))
+}
+
+#[cfg(target_os = "linux")]
+fn entry(name: &str) -> Result<keyring::Entry> {
+    use keyring_core::api::CredentialStoreApi;
+    allowed_secret(name)?;
+    let store = dbus_secret_service_keyring_store::store::Store::new()
+        .map_err(|_| anyhow::anyhow!("OS credential store unavailable"))?;
+    store
+        .build("AI Book Translator", name, None)
         .map_err(|_| anyhow::anyhow!("OS credential store unavailable"))
 }
 /// Explicit environment overrides OS keyring. Never fall back to a disk or mock store.

@@ -25,6 +25,9 @@ foreach ($name in @('ai-book-translator.exe','translator-desktop.exe')) {
     Copy-Item -LiteralPath (Join-Path $root "target/x86_64-pc-windows-msvc/release/$name") -Destination $stage
 }
 foreach ($name in @('README.md','DEPLOYMENT.md','SECURITY.md')) { Copy-Item -LiteralPath (Join-Path $root $name) -Destination $stage }
+# Carry the exact CA data license into the portable ZIP and installer staging.
+Copy-Item -LiteralPath (Join-Path $root 'third-party-notices') -Destination $stage -Recurse
+if (-not (Test-Path -LiteralPath (Join-Path $stage 'third-party-notices/webpki-roots-1.0.12/CDLA-Permissive-2.0.txt') -PathType Leaf)) { throw 'Missing required CA data notice' }
 if ($PdfiumSha256) {
     $dll=Join-Path $root 'native/pdfium.dll'
     if ($PdfiumSha256 -notmatch '^[A-Fa-f0-9]{64}$' -or -not (Test-Path -LiteralPath $dll)) { throw 'Provide native/pdfium.dll and trusted publisher SHA-256.' }

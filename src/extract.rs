@@ -27,15 +27,13 @@ fn usable(text: String) -> Result<String> {
     }
     Ok(text.replace("\r\n", "\n").replace('\r', "\n"))
 }
-pub(crate) fn bind_pdfium() -> Result<Pdfium> {
+fn resolve_pdfium_path() -> Result<PathBuf> {
     if let Some(path) = std::env::var_os("BOOK_PDFIUM_LIBRARY") {
         let path = PathBuf::from(path);
         if !path.is_absolute() || !path.is_file() {
             bail!("BOOK_PDFIUM_LIBRARY must point to an existing absolute DLL/shared library path: {}", path.display());
         }
-        return Pdfium::bind_to_library(&path)
-            .map(Pdfium::new)
-            .map_err(|e| anyhow!("Cannot load PDFium {}: {e:?}", path.display()));
+        return Ok(path);
     }
     let mut dirs = Vec::new();
     if let Some(root) = std::env::var_os("BOOK_TRANSLATOR_ROOT") {
@@ -53,12 +51,52 @@ pub(crate) fn bind_pdfium() -> Result<Pdfium> {
     for dir in dirs {
         let path = Pdfium::pdfium_platform_library_name_at_path(&dir);
         if path.is_file() {
-            return Pdfium::bind_to_library(&path)
-                .map(Pdfium::new)
-                .map_err(|e| anyhow!("Cannot load PDFium {}: {e:?}", path.display()));
+            return Ok(path);
         }
     }
     bail!("PDFium unavailable. Install matching PDFium in native/ or set BOOK_PDFIUM_LIBRARY to an absolute trusted library. System DLL search disabled.")
+}
+
+/// PDFium 0.9 uses process-global bindings. Keep one initialized handle alive
+/// for the lifetime of the process; serialize initialization and never switch
+/// libraries or silently fall back to a system DLL after configuration changes.
+static PDFIUM_RUNTIME: std::sync::OnceLock<(PathBuf, Pdfium)> = std::sync::OnceLock::new();
+static PDFIUM_INIT: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn bind_pdfium_at(path: &Path) -> Result<&'static Pdfium> {
+    if !path.is_file() {
+        bail!(
+            "PDFium library path is not an existing file: {}",
+            path.display()
+        );
+    }
+    let path = path
+        .canonicalize()
+        .with_context(|| format!("Cannot resolve PDFium library {}", path.display()))?;
+    let _guard = PDFIUM_INIT
+        .lock()
+        .map_err(|_| anyhow!("PDFium initialization lock poisoned"))?;
+    if let Some((loaded, pdfium)) = PDFIUM_RUNTIME.get() {
+        if loaded != &path {
+            bail!("PDFium library already initialized from a different path; restart the process");
+        }
+        return Ok(pdfium);
+    }
+    let bindings = Pdfium::bind_to_library(&path)
+        .map_err(|e| anyhow!("Cannot load PDFium {}: {e:?}", path.display()))?;
+    let pdfium = Pdfium::new(bindings);
+    PDFIUM_RUNTIME
+        .set((path, pdfium))
+        .map_err(|_| anyhow!("PDFium runtime unexpectedly initialized"))?;
+    let (_, pdfium) = PDFIUM_RUNTIME
+        .get()
+        .context("PDFium runtime initialization failed")?;
+    Ok(pdfium)
+}
+
+pub(crate) fn bind_pdfium() -> Result<&'static Pdfium> {
+    let path = resolve_pdfium_path()?;
+    bind_pdfium_at(&path)
 }
 
 pub(crate) fn extract(source: &Path) -> Result<ExtractedBook> {
@@ -116,7 +154,8 @@ pub(crate) fn extract(source: &Path) -> Result<ExtractedBook> {
         })
         .transpose()?;
     if let Some(p) = &pdf {
-        if usize::from(p.pages().len()) != page_map.len() {
+        let page_count = usize::try_from(p.pages().len()).context("Invalid PDFium page count")?;
+        if page_count != page_map.len() {
             bail!("PDFium page count mismatch");
         }
     }
@@ -201,6 +240,56 @@ mod tests {
         }
         assert_eq!(usable("a\r\nb".into()).unwrap(), "a\nb");
     }
+    #[test]
+    fn missing_pdfium_path_is_rejected_without_initialization() {
+        let temp = tempfile::tempdir().unwrap();
+        assert!(bind_pdfium_at(&temp.path().join("missing-native-library")).is_err());
+    }
+
+    #[test]
+    #[ignore = "requires trusted PDFium and a local scanned PDF"]
+    fn pdfium_binding_lifecycle() {
+        let temp = tempfile::tempdir().unwrap();
+        let missing = temp.path().join("missing-native-library");
+        assert!(bind_pdfium_at(&missing).is_err());
+
+        // Concurrent callers must receive the same initialized handle; never
+        // race a second call to Pdfium::new. No concurrent document mutations.
+        let handles = std::thread::scope(|scope| {
+            let threads: Vec<_> = (0..4)
+                .map(|_| scope.spawn(|| bind_pdfium().unwrap()))
+                .collect();
+            threads
+                .into_iter()
+                .map(|t| t.join().unwrap())
+                .collect::<Vec<_>>()
+        });
+        let pdfium = handles[0];
+        assert!(handles.iter().all(|p| std::ptr::eq(*p, pdfium)));
+        let source = PathBuf::from(std::env::var_os("BOOK_TEST_SCAN").expect("Set BOOK_TEST_SCAN"));
+        for _ in 0..3 {
+            let current = bind_pdfium().unwrap();
+            assert!(std::ptr::eq(current, pdfium));
+            let doc = current.load_pdf_from_file(&source, None).unwrap();
+            assert_eq!(doc.pages().len(), 2);
+        }
+
+        // A different existing path must be rejected before the native loader
+        // sees it, even though the runtime is already available.
+        let other = temp.path().join("different-native-library");
+        std::fs::write(&other, b"not a native library").unwrap();
+        let error = match bind_pdfium_at(&other) {
+            Ok(_) => panic!("switch must fail"),
+            Err(error) => error,
+        };
+        assert!(error.to_string().contains("different path"));
+        assert!(bind_pdfium_at(&missing).is_err());
+        assert!(std::ptr::eq(bind_pdfium().unwrap(), pdfium));
+        println!(
+            "ABT-PDFIUM-LIFECYCLE-PASS: concurrent init, repeated reads and rejected path changes"
+        );
+    }
+
     #[test]
     #[ignore = "requires native PDFium and a local CMap regression fixture"]
     fn cmap_pdfium_integration() {

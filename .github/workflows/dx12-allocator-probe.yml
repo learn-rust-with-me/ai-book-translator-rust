@@ -1,0 +1,357 @@
+name: Historical native GPU allocator experiment (pinned baseline)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-gpu:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 75a99d367e5d5e13e1a0fae3835e57c7b73db0e5
+          persist-credentials: false
+      - run: rustup update stable && rustup default stable
+      - name: Install Linux desktop build requirements
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev libxkbcommon-dev libwayland-dev libx11-dev libfontconfig1-dev libgtk-3-dev
+      - name: Record resolver toolchain and host
+        run: cargo --version && rustc -vV
+      - name: Inspect active Windows GPU graph and actual resolver lock
+        run: |
+          set -euo pipefail
+          cp Cargo.lock before-gpu.lock
+          python - <<'PY'
+          import pathlib,tomllib
+          manifest=pathlib.Path('desktop/Cargo.toml')
+          old=manifest.read_text(encoding='utf-8')
+          expected=tomllib.loads(old)
+          assert 'features' not in expected and 'target' not in expected
+          extra='\n# Optional Windows/Linux GPU profile; default software renderer unchanged.\n[features]\ngpu-native = ["iced/wgpu-bare", "dep:wgpu", "dep:gpu-allocator"]\n\n[target.\'cfg(any(windows, target_os = "linux"))\'.dependencies]\nwgpu = { version = "=27.0.1", optional = true, default-features = false, features = ["std", "parking_lot", "wgsl", "dx12", "vulkan", "gles"] }\n\n[target.\'cfg(windows)\'.dependencies]\ngpu-allocator = { version = "=0.27.0", optional = true, default-features = false, features = ["d3d12"] }\n'
+          expected['features']={'gpu-native':['iced/wgpu-bare','dep:wgpu','dep:gpu-allocator']}
+          expected['target']={
+              'cfg(any(windows, target_os = "linux"))':{'dependencies':{'wgpu':{'version':'=27.0.1','optional':True,'default-features':False,'features':['std','parking_lot','wgsl','dx12','vulkan','gles']}}},
+              'cfg(windows)':{'dependencies':{'gpu-allocator':{'version':'=0.27.0','optional':True,'default-features':False,'features':['d3d12']}}}
+          }
+          assert tomllib.loads(old+extra)==expected
+          manifest.write_text(old+extra,encoding='utf-8',newline='\n')
+          PY
+          cargo metadata --manifest-path Cargo.toml --features translator-desktop/gpu-native --format-version 1 > gpu-all.json
+          python - <<'PY'
+          import json,pathlib,tomllib
+          p=json.loads(pathlib.Path('gpu-all.json').read_text(encoding='utf-8'))
+          root=pathlib.Path(p['workspace_root']).resolve()
+          assert root==pathlib.Path.cwd().resolve(), ('unexpected workspace root',root)
+          lock=root/'Cargo.lock'
+          assert lock.is_file()
+          print('ABT-GPU-WORKSPACE-ROOT',root,lock)
+          ps=tomllib.loads(lock.read_text())['package']
+          if not any(x['name']=='gpu-allocator' and x['version']=='0.27.0' for x in ps):
+              print('ABT-GPU-LOCK-REGEN-REQUIRED')
+              pathlib.Path('gpu-lock-regeneration-needed').touch()
+          PY
+          if test -f gpu-lock-regeneration-needed; then
+            # Only a disposable runner may regenerate; all resulting changes require review.
+            cargo generate-lockfile --offline --manifest-path Cargo.toml
+          fi
+          cargo metadata --manifest-path desktop/Cargo.toml --features gpu-native --filter-platform x86_64-pc-windows-msvc --format-version 1 > gpu-before.json
+          python - <<'PY'
+          import json, pathlib, tomllib
+          p = json.loads(pathlib.Path('gpu-before.json').read_text(encoding='utf-8'))
+          assert pathlib.Path(p['workspace_root']).resolve()==pathlib.Path.cwd().resolve()
+          pkgs = {x['id']:x for x in p['packages']}
+          for node in p['resolve']['nodes']:
+              pkg = pkgs[node['id']]
+              if pkg['name'] in ('gpu-allocator','wgpu-hal','windows','windows-core'):
+                  edges = [(pkgs[d['pkg']]['name'],pkgs[d['pkg']]['version']) for d in node['deps']]
+                  print('ABT-DX12-BEFORE', pkg['name'],pkg['version'],node['features'],edges)
+          old = tomllib.loads(pathlib.Path('before-gpu.lock').read_text())['package']
+          new = tomllib.loads(pathlib.Path('Cargo.lock').read_text())['package']
+          print('ABT-GPU-LOCK-COUNTS',len(old),len(new))
+          for name in ('gpu-allocator','wgpu-hal','windows'):
+              print('ABT-GPU-LOCK',name,[x['version'] for x in old if x['name']==name],[x['version'] for x in new if x['name']==name])
+          assert any(x['name']=='gpu-allocator' and x['version']=='0.27.0' for x in new), 'actual lock still missing allocator'
+          assert any(x['name']=='windows' and x['version']=='0.58.0' for x in new), 'actual lock still missing DX12 Windows dependency'
+          PY
+      - name: Test targeted allocator manifest pin in disposable checkout
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import copy, hashlib, json, os, pathlib, re, tarfile, tomllib
+          meta = json.loads(pathlib.Path('gpu-before.json').read_text(encoding='utf-8'))
+          selected = [p for p in meta['packages'] if p['name']=='gpu-allocator' and p['version']=='0.27.0']
+          assert len(selected)==1, 'expected gpu-allocator 0.27.0'
+          package = selected[0]
+          assert package['source']=='registry+https://github.com/rust-lang/crates.io-index'
+          source = pathlib.Path(package['manifest_path'])
+          cargo = pathlib.Path(os.environ.get('CARGO_HOME',pathlib.Path.home()/'.cargo'))
+          archives = list((cargo/'registry'/'cache').glob('*/gpu-allocator-0.27.0.crate'))
+          assert len(archives)==1
+          archive = archives[0]
+          expected = 'c151a2a5ef800297b4e79efa4f4bec035c5f51d5ae587287c9b952bdf734cacd'
+          assert hashlib.sha256(archive.read_bytes()).hexdigest()==expected
+          lock = tomllib.loads(pathlib.Path('Cargo.lock').read_text())['package']
+          locked = [x for x in lock if x['name']=='gpu-allocator' and x['version']=='0.27.0']
+          assert len(locked)==1 and locked[0]['checksum']==expected, 'GPU resolver lock does not contain allocator; do not fabricate it'
+          root = pathlib.Path('vendor')/'gpu-allocator-probe'
+          assert not root.exists()
+          root.mkdir(parents=True)
+          with tarfile.open(archive,'r:gz') as tar:
+              members=tar.getmembers()
+              assert len(members)<=512 and sum(m.size for m in members if m.isfile())<=8*1024*1024
+              seen=set()
+              for m in members:
+                  path=pathlib.PurePosixPath(m.name)
+                  assert not path.is_absolute() and path.parts[0]=='gpu-allocator-0.27.0'
+                  assert all(part not in ('.','..','.git','.cargo') and re.fullmatch(r'[A-Za-z0-9_.+-]+',part) for part in path.parts)
+                  assert m.isdir() or m.isfile()
+                  assert not (m.mode&0o7000)
+                  if m.isdir(): continue
+                  rel=pathlib.Path(*path.parts[1:])
+                  assert rel.parts and str(rel).lower() not in seen
+                  seen.add(str(rel).lower())
+                  out=root/rel
+                  out.parent.mkdir(parents=True,exist_ok=True)
+                  with tar.extractfile(m) as f:
+                      raw=f.read(m.size+1)
+                  assert len(raw)==m.size
+                  out.write_bytes(raw)
+          for path in sorted(root.rglob('*')):
+              if path.is_file(): print('ABT-ALLOCATOR-ORIGINAL-INVENTORY',path.relative_to(root).as_posix(),hashlib.sha256(path.read_bytes()).hexdigest())
+          manifest=root/'Cargo.toml'
+          old=manifest.read_text(encoding='utf-8')
+          before=tomllib.loads(old)
+          assert before['package']['name']=='gpu-allocator' and before['package']['version']=='0.27.0'
+          sections=list(re.finditer(r'(?ms)^\[target\.[^\n]+\.dependencies\.windows\][ \t]*\n(.*?)(?=^\[|\Z)',old))
+          assert len(sections)==1,'unexpected allocator Windows dependency section'
+          sec=sections[0]
+          header=old[sec.start():sec.start(1)]
+          assert 'cfg(windows)' in header
+          dependency=before['target']['cfg(windows)']['dependencies']['windows']
+          assert dependency['version'].replace(' ','')=='>=0.53,<=0.58',dependency
+          body,count=re.subn(r'(?m)^([ \t]*version[ \t]*=[ \t]*).+$',r'\g<1>"=0.58.0"',sec.group(1))
+          assert count==1
+          new=old[:sec.start(1)]+body+old[sec.end(1):]
+          expected_toml=copy.deepcopy(before)
+          expected_toml['target']['cfg(windows)']['dependencies']['windows']['version']='=0.58.0'
+          assert tomllib.loads(new)==expected_toml
+          manifest.write_text(new,encoding='utf-8',newline='\n')
+          workspace=pathlib.Path('Cargo.toml')
+          w=workspace.read_text(encoding='utf-8')
+          expected_root=tomllib.loads(w)
+          assert expected_root['workspace']['exclude']==['vendor/cryoglyph']
+          assert expected_root['patch']['crates-io']=={'cryoglyph':{'path':'vendor/cryoglyph'}}
+          new_root=w.replace('exclude = ["vendor/cryoglyph"]','exclude = ["vendor/cryoglyph", "vendor/gpu-allocator-probe"]')+'\ngpu-allocator = { path = "vendor/gpu-allocator-probe" }\n'
+          expected_root['workspace']['exclude'].append('vendor/gpu-allocator-probe')
+          expected_root['patch']['crates-io']['gpu-allocator']={'path':'vendor/gpu-allocator-probe'}
+          assert tomllib.loads(new_root)==expected_root
+          workspace.write_text(new_root,encoding='utf-8',newline='\n')
+          print('ABT-ALLOCATOR-PATCH',expected,'windows >=0.53, <=0.58 -> =0.58.0')
+          PY
+          cargo update -p gpu-allocator
+          cargo metadata --manifest-path desktop/Cargo.toml --features gpu-native --filter-platform x86_64-pc-windows-msvc --format-version 1 > gpu-after.json
+          python - <<'PY'
+          import json,pathlib,tomllib
+          meta=json.loads(pathlib.Path('gpu-after.json').read_text(encoding='utf-8'))
+          pkgs={x['id']:x for x in meta['packages']}
+          nodes={x['id']:x for x in meta['resolve']['nodes']}
+          def pkg(name,version):
+              matches=[x for x in pkgs.values() if x['name']==name and x['version']==version]
+              assert len(matches)==1,name
+              return matches[0]
+          def win_edge(p):
+              edges=[d['pkg'] for d in nodes[p['id']]['deps'] if pkgs[d['pkg']]['name']=='windows']
+              assert len(edges)==1,p['name']
+              return edges[0]
+          hal=pkg('wgpu-hal','27.0.4')
+          alloc=pkg('gpu-allocator','0.27.0')
+          assert alloc['source'] is None
+          assert 'dx12' in nodes[hal['id']]['features'] and 'd3d12' in nodes[alloc['id']]['features']
+          assert win_edge(hal)==win_edge(alloc)
+          assert pkgs[win_edge(hal)]['version']=='0.58.0'
+          lock=tomllib.loads(pathlib.Path('Cargo.lock').read_text())['package']
+          for name,version in [('lru','0.18.5'),('serde','1.0.228'),('serde_core','1.0.228'),('serde_derive','1.0.228'),('libsqlite3-sys','0.40.0'),('lopdf','0.45.0'),('pdfium-render','0.8.36')]:
+              assert [p['version'] for p in lock if p['name']==name]==[version],name
+          wgpu=pkg('wgpu','27.0.1')
+          features=set(nodes[wgpu['id']]['features'])
+          assert {'dx12','vulkan','gles','wgsl','std'}<=features,features
+          assert not {'default','metal','webgpu'} & features,features
+          assert 'metal' not in nodes[hal['id']]['features'], nodes[hal['id']]['features']
+          print('ABT-NATIVE-GPU-FEATURES',sorted(features))
+          print('ABT-DX12-EDGE-PASS',win_edge(hal))
+          banned={'paste','ravif','rav1e','metal'}
+          present=[(p['name'],p['version']) for p in lock if p['name'] in banned]
+          print('ABT-DX12-REINTRODUCED',present)
+          for p in lock:
+              edges=[x for x in p.get('dependencies',[]) if x.split()[0] in banned|{'image','egui','egui_extras'}]
+              if edges: print('ABT-DX12-LOCK-PARENT',p['name'],p['version'],edges)
+          for n in meta['resolve']['nodes']:
+              p=pkgs[n['id']]
+              if p['name'] in banned|{'image','egui','egui_extras','gpu-allocator'}:
+                  print('ABT-DX12-ACTIVE-FEATURES',p['name'],p['version'],n['features'])
+          pathlib.Path('gpu-reintroduced.json').write_text(json.dumps(present))
+          PY
+      - name: Trace dependencies returning in the complete GPU lock
+        run: |
+          set -euo pipefail
+          cargo metadata --manifest-path Cargo.toml --features translator-desktop/gpu-native --locked --format-version 1 > gpu-after-all.json
+          python - <<'PY'
+          import json,pathlib,tomllib
+          m=json.loads(pathlib.Path('gpu-after-all.json').read_text(encoding='utf-8'))
+          pkgs={p['id']:p for p in m['packages']}
+          for n in m['resolve']['nodes']:
+              pkg=pkgs[n['id']]
+              edges=[(pkgs[d['pkg']]['name'],pkgs[d['pkg']]['version'],d['dep_kinds']) for d in n['deps'] if pkgs[d['pkg']]['name'] in ('paste','ravif','rav1e','image','egui','egui_extras')]
+              if edges: print('ABT-DX12-ALL-PARENT',pkg['name'],pkg['version'],edges)
+          v=pathlib.Path('vendor/gpu-allocator-probe/Cargo.toml')
+          a=tomllib.loads(v.read_text(encoding='utf-8'))
+          print('ABT-ALLOCATOR-FEATURES',a.get('features',{}))
+          print('ABT-ALLOCATOR-OPTIONAL',[(name,dep) for name,dep in a.get('dependencies',{}).items() if isinstance(dep,dict) and dep.get('optional')])
+          PY
+      - name: Record host resolver graphs for diagnostics
+        run: |
+          set -euo pipefail
+          host=$(rustc -vV | sed -n 's/^host: //p' | tr -d '\r')
+          test -n "$host"
+          cp Cargo.lock gpu-candidate-before-check.lock
+          cargo metadata --manifest-path desktop/Cargo.toml --filter-platform "$host" --features gpu-native --locked --format-version 1 > gpu-host.json
+          cargo metadata --manifest-path desktop/Cargo.toml --filter-platform "$host" --locked --format-version 1 > cpu-host.json
+          cargo tree -p translator-desktop --target "$host" --edges normal,build --prefix none --format '{p}' --locked > cpu-tree.txt
+          cargo tree -p translator-desktop --target "$host" --features gpu-native --edges normal,build --prefix none --format '{p}' --locked > gpu-tree.txt
+          python - <<'PY'
+          import json,pathlib,re
+          for mode in ('cpu','gpu'):
+              m=json.loads(pathlib.Path(mode+'-host.json').read_text(encoding='utf-8'))
+              pkgs={p['id']:p for p in m['packages']}
+              nodes={n['id']:n for n in m['resolve']['nodes']}
+              starts=[p['id'] for p in pkgs.values() if p['name']=='translator-desktop']
+              assert len(starts)==1
+              stack=starts[:]
+              seen=set()
+              while stack:
+                  k=stack.pop()
+                  if k in seen: continue
+                  seen.add(k)
+                  stack.extend(d['pkg'] for d in nodes[k]['deps'] if any(t['kind'] in (None,'build') for t in d['dep_kinds']))
+              names={pkgs[k]['name'] for k in seen}
+              tree=set(re.findall(r'^([A-Za-z0-9_-]+) v[^\s]+',pathlib.Path(mode+'-tree.txt').read_text(encoding='utf-8'),re.M))
+              assert tree and 'translator-desktop' in tree,mode
+              print('ABT-HOST-METADATA-RENDERER',mode,sorted(names & {'iced_wgpu','iced_tiny_skia','wgpu','wgpu-hal','gpu-allocator'}))
+              print('ABT-HOST-TREE-RENDERER',mode,sorted(tree & {'iced_wgpu','iced_tiny_skia','wgpu','wgpu-hal','gpu-allocator'}))
+              assert not (names|tree) & {'paste','ravif','rav1e','metal'},mode
+              # Metadata is a resolution graph, not the compiler's executed unit graph.
+              # Keep both views as diagnostics; the strict check below uses actual artifacts.
+          PY
+      - name: Compile default CPU workspace and capture actual compiler artifacts
+        run: |
+          set -euo pipefail
+          cargo check --workspace --all-targets --locked --message-format=json > cpu-build.jsonl
+      - name: Compile opt-in GPU desktop and capture actual compiler artifacts
+        run: |
+          set -euo pipefail
+          cargo check -p translator-desktop --features gpu-native --all-targets --locked --message-format=json > gpu-build.jsonl
+      - name: Enforce actual CPU and GPU compiler-unit separation
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,os,pathlib
+          def units(file):
+              records=[json.loads(line) for line in pathlib.Path(file).read_text(encoding='utf-8').splitlines() if line.strip()]
+              assert any(r.get('reason')=='build-finished' and r.get('success') is True for r in records),file
+              result={}
+              for r in records:
+                  if r.get('reason')!='compiler-artifact': continue
+                  name=r['target']['name'].replace('-','_')
+                  result.setdefault(name,set()).update(r.get('features',[]))
+              assert result and 'translator_desktop' in result,file
+              return result
+          cpu=units('cpu-build.jsonl')
+          gpu=units('gpu-build.jsonl')
+          banned={'paste','ravif','rav1e','metal'}
+          gpu_units={'iced_wgpu','wgpu','wgpu_hal','cryoglyph'}
+          for mode,graph in [('cpu',cpu),('gpu',gpu)]:
+              assert 'iced_tiny_skia' in graph,(mode,'software renderer lost')
+              assert not banned & graph.keys(),(mode,banned & graph.keys())
+              print('ABT-COMPILER-RENDERER-UNITS',mode,sorted(set(graph) & (gpu_units|{'iced_tiny_skia','gpu_allocator'})))
+          assert not (gpu_units|{'gpu_allocator'}) & cpu.keys(),('default CPU compiled GPU units',sorted((gpu_units|{'gpu_allocator'}) & cpu.keys()))
+          assert 'gpu-native' not in cpu['translator_desktop']
+          assert gpu_units<=gpu.keys(),('missing GPU units',gpu_units-gpu.keys())
+          assert 'gpu-native' in gpu['translator_desktop']
+          assert {'wgsl','vulkan','gles'}<=gpu['wgpu'],gpu['wgpu']
+          assert not {'metal','default','webgpu'} & gpu['wgpu'],gpu['wgpu']
+          assert 'metal' not in gpu['wgpu_hal'],gpu['wgpu_hal']
+          if os.environ.get('RUNNER_OS')=='Windows':
+              assert 'dx12' in gpu['wgpu_hal'] and 'gpu_allocator' in gpu, gpu['wgpu_hal']
+              assert 'd3d12' in gpu['gpu_allocator'],gpu['gpu_allocator']
+          print('ABT-COMPILER-CPU-GPU-SEPARATION-PASS')
+          PY
+      - name: Run default CPU workspace tests and confirm unchanged candidate lock
+        run: |
+          set -euo pipefail
+          cargo test --workspace --locked
+          cmp gpu-candidate-before-check.lock Cargo.lock
+      - name: Reject reintroduced pruned dependencies before exporting any candidate
+        run: |
+          python - <<'PY'
+          import json,pathlib,tomllib
+          p=tomllib.loads(pathlib.Path('Cargo.lock').read_text())['package']
+          present=[(x['name'],x['version']) for x in p if x['name'] in ('paste','ravif','rav1e','metal')]
+          for name,version in [('zbus','5.19.0'),('keyring-core','1.0.1'),('dbus-secret-service-keyring-store','1.0.1'),('lru','0.18.5'),('serde','1.0.228'),('serde_core','1.0.228'),('serde_derive','1.0.228'),('libsqlite3-sys','0.40.0'),('lopdf','0.45.0'),('pdfium-render','0.8.36')]:
+              assert [x['version'] for x in p if x['name']==name]==[version],name
+          assert not any(x['name']=='secret-service' for x in p)
+          assert not present, ('previously pruned dependencies returned',present)
+          print('ABT-DX12-PRUNING-PASS')
+          PY
+      - name: Record candidate lock hash on both native operating systems
+        run: |
+          python - <<'PY'
+          import pathlib,hashlib,tomllib
+          raw=pathlib.Path('Cargo.lock').read_bytes()
+          print('ABT-NATIVE-GPU-LOCK',len(tomllib.loads(raw.decode('utf-8'))['package']),len(raw),hashlib.sha256(raw).hexdigest())
+          PY
+      - name: Export exact lock and manifest candidates for review
+        if: runner.os == 'Windows'
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import base64, hashlib, pathlib, subprocess
+          baseline=pathlib.Path('before-gpu.lock').read_bytes()
+          print('ABT-BASELINE-LOCK-SHA256',hashlib.sha256(baseline).hexdigest())
+          import tomllib
+          old=tomllib.loads(baseline.decode('utf-8'))['package']
+          new=tomllib.loads(pathlib.Path('Cargo.lock').read_text(encoding='utf-8'))['package']
+          def keys(ps): return {(p['name'],p['version'],p.get('source'),p.get('checksum')) for p in ps}
+          for row in sorted(keys(old)-keys(new),key=str): print('ABT-DX12-REMOVED',row)
+          for row in sorted(keys(new)-keys(old),key=str): print('ABT-DX12-ADDED',row)
+          vendor=pathlib.Path('vendor/gpu-allocator-probe')
+          selected=[]
+          for path in sorted(vendor.rglob('*')):
+              if not path.is_file(): continue
+              rel=path.relative_to(vendor).as_posix()
+              print('ABT-ALLOCATOR-INVENTORY',rel,hashlib.sha256(path.read_bytes()).hexdigest())
+              if rel.startswith('src/') or rel.lower().startswith(('license','copying','notice')) or rel in ('Cargo.toml','Cargo.toml.orig','.cargo_vcs_info.json','README.md','build.rs'):
+                  selected.append(path.as_posix())
+          assert sum(pathlib.Path(p).stat().st_size for p in selected)<=2*1024*1024
+          for f in ('Cargo.lock','Cargo.toml','desktop/Cargo.toml',*selected):
+              data=pathlib.Path(f).read_bytes()
+              sha=subprocess.check_output(['git','hash-object',f],text=True).strip()
+              print(f'ABT-BEGIN:{f}:{sha}:{len(data)}')
+              print(hashlib.sha256(data).hexdigest()+'  '+f)
+              encoded=base64.b64encode(data).decode('ascii')
+              for i in range(0,len(encoded),120): print('ABT-DATA:'+encoded[i:i+120])
+              print('ABT-END')
+          PY
+          echo 'ABT-NATIVE-GPU-PROBE-PASS: runner-only; no production vendor or lock imported'
+      - name: Audit the complete candidate lock without exceptions
+        run: |
+          set -euo pipefail
+          cargo install --locked cargo-audit
+          cargo audit --deny warnings

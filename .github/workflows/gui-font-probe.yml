@@ -1,8 +1,8 @@
-name: GUI font dependency alternatives (read-only)
+name: GUI font combined candidate (read-only)
 on:
   push:
     branches: ['002-dependency-remediation']
-    paths: ['.github/workflows/gui-font-probe.yml', 'scripts/*gui-font-probe.py', 'scripts/gui-fontdb-differential.py', 'scripts/prepare-fontdb-ttc-probe.py', 'scripts/fixtures/gui_fontdb_probe.rs']
+    paths: ['.github/workflows/gui-font-probe.yml', 'scripts/*gui-font-probe.py', 'scripts/gui-fontdb-differential.py', 'scripts/prepare-fontdb-ttc-probe.py', 'scripts/export-gui-combined-probe.py', 'scripts/fixtures/gui_fontdb_probe.rs']
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,12 +11,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        candidate: [fontdb, wayland]
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
-      ABT_GUI_FONT_MODE: ${{ matrix.candidate }}
+      ABT_GUI_FONT_MODE: combined
     defaults:
       run:
         shell: bash
@@ -27,66 +26,87 @@ jobs:
       - run: rustup update stable && rustup default stable
       - name: Linux desktop and candidate FreeType/fontconfig prerequisites
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev libxkbcommon-dev libwayland-dev libx11-dev libfontconfig1-dev libfreetype6-dev libgtk-3-dev fonts-dejavu-core fonts-dejavu-extra
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libdbus-1-dev libxkbcommon-dev libwayland-dev libx11-dev libfontconfig1-dev libfreetype6-dev libgtk-3-dev fonts-dejavu-core fonts-dejavu-extra
+          pkg-config --modversion freetype2 fontconfig
+          dpkg-query -W libfreetype6 libfontconfig1
       - name: Fingerprint original fontdb metadata and matching
-        if: matrix.candidate == 'fontdb'
         run: |
           set -euo pipefail
           cargo fetch --locked
           python scripts/gui-fontdb-differential.py baseline
-      - name: Prepare exact checksum-verified GUI candidate
+      - name: Resolve exact hardened fontdb and Crossfont together
         run: |
           set -euo pipefail
-          cargo fetch --locked
-          python scripts/prepare-gui-font-probe.py "$ABT_GUI_FONT_MODE"
-          case "$ABT_GUI_FONT_MODE" in
-            fontdb) cargo update -p cosmic-text; python scripts/prepare-fontdb-ttc-probe.py ;;
-            wayland) cargo update -p iced_winit ;;
-            *) exit 1 ;;
-          esac
+          python scripts/prepare-gui-font-probe.py fontdb
+          cargo update -p cosmic-text
+          ABT_GUI_FONT_MODE=fontdb python scripts/prepare-fontdb-ttc-probe.py
           cargo metadata --locked --format-version 1 > "$RUNNER_TEMP/abt-gui-font-meta.json"
-          python scripts/verify-gui-font-probe.py "$ABT_GUI_FONT_MODE"
-          cargo tree --workspace -i ttf-parser --target all --locked
+          python scripts/verify-gui-font-probe.py fontdb
+          python scripts/prepare-gui-font-probe.py wayland --extend-fontdb
+          cargo update -p iced_winit
+          cargo metadata --locked --format-version 1 > "$RUNNER_TEMP/abt-gui-font-meta.json"
+          python scripts/verify-gui-font-probe.py combined
           cp Cargo.lock "$RUNNER_TEMP/abt-gui-font-candidate.lock"
-      - name: Compile default CPU and optional GPU, then run workspace tests
+      - name: Compile CPU and GPU and verify actual compiler artifacts
         run: |
           set -euo pipefail
-          cargo check --workspace --all-targets --locked
-          cargo check -p translator-desktop --features gpu-native --all-targets --locked
+          cargo check --workspace --all-targets --locked --message-format=json > "$RUNNER_TEMP/abt-gui-cpu.jsonl"
+          cargo check -p translator-desktop --features gpu-native --all-targets --locked --message-format=json > "$RUNNER_TEMP/abt-gui-gpu.jsonl"
+          python - <<'PY'
+          import json, os, pathlib
+          temp = pathlib.Path(os.environ["RUNNER_TEMP"])
+          def units(mode):
+              records = [json.loads(line) for line in (temp / f"abt-gui-{mode}.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+              assert any(r.get("reason") == "build-finished" and r.get("success") is True for r in records)
+              result = {}
+              for r in records:
+                  if r.get("reason") == "compiler-artifact":
+                      name = r["target"]["name"].replace("-", "_")
+                      result.setdefault(name, set()).update(r.get("features", []))
+              return result
+          cpu, gpu = units("cpu"), units("gpu")
+          gpu_units = {"iced_wgpu","wgpu","wgpu_hal","cryoglyph"}
+          banned = {"ttf_parser","owned_ttf_parser","ab_glyph","ab_glyph_rasterizer","metal","paste","ravif","rav1e"}
+          for graph in (cpu, gpu):
+              assert {"translator_desktop","iced_tiny_skia","fontdb","cosmic_text","iced_winit"} <= graph.keys()
+              assert not banned & graph.keys(), banned & graph.keys()
+              if os.environ["RUNNER_OS"] == "Linux":
+                  assert {"crossfont","sctk_adwaita"} <= graph.keys(), sorted(graph.keys())
+                  assert "crossfont" in graph["sctk_adwaita"]
+          assert not (gpu_units | {"gpu_allocator"}) & cpu.keys()
+          assert "gpu-native" not in cpu["translator_desktop"]
+          assert gpu_units <= gpu.keys() and "gpu-native" in gpu["translator_desktop"]
+          assert {"wgsl","vulkan","gles"} <= gpu["wgpu"]
+          assert not {"metal","default","webgpu"} & gpu["wgpu"]
+          assert "metal" not in gpu["wgpu_hal"]
+          if os.environ["RUNNER_OS"] == "Windows":
+              assert "dx12" in gpu["wgpu_hal"] and "d3d12" in gpu["gpu_allocator"]
+          print("ABT-GUI-COMBINED-COMPILER-PASS")
+          PY
           cargo test --workspace --locked
           cmp Cargo.lock "$RUNNER_TEMP/abt-gui-font-candidate.lock"
-          python scripts/verify-gui-font-probe.py "$ABT_GUI_FONT_MODE"
-      - name: Verify same-font metadata, matching and TTC bounds
-        if: matrix.candidate == 'fontdb'
+          python scripts/verify-gui-font-probe.py combined
+      - name: Verify font matching and TTC resource bounds on combined graph
         run: |
           set -euo pipefail
           python scripts/gui-fontdb-differential.py candidate
           cmp Cargo.lock "$RUNNER_TEMP/abt-gui-font-candidate.lock"
-      - name: Record provenance and native font dependency inventory
+      - name: Record reviewed license supplements and export actual candidate
         run: |
-          python - <<'PY'
-          import hashlib,json,os,pathlib
-          m=json.loads((pathlib.Path(os.environ['RUNNER_TEMP'])/'abt-gui-font-meta.json').read_text(encoding='utf-8'))
-          for p in m['packages']:
-              if p['name'] in ('fontdb','cosmic-text','iced_winit','sctk-adwaita','crossfont','freetype-rs','freetype-sys','fontconfig','yeslogic-fontconfig-sys'):
-                  print('ABT-GUI-FONT-PACKAGE',p['name'],p['version'],p['license'],p['source'],p.get('rust_version'))
-          if os.environ['ABT_GUI_FONT_MODE']=='fontdb':
-              fontdb=next(p for p in m['packages'] if p['name']=='fontdb')
-              root=pathlib.Path(fontdb['manifest_path']).parent
-              paths=sorted((root/'src'/'ttf_parser').rglob('*.rs'))
-              assert paths, 'missing upstream vendored parser source'
-              for p in paths:
-                  b=p.read_bytes()
-                  print('ABT-FONTDB-INLINED-SOURCE',p.relative_to(root).as_posix(),len(b),hashlib.sha256(b).hexdigest())
-              for p in sorted(root.iterdir()):
-                  if p.is_file() and p.name.lower().startswith(('license','notice','copying')):
-                      print('ABT-FONTDB-LICENSE',p.name,hashlib.sha256(p.read_bytes()).hexdigest())
-          for p in [pathlib.Path('Cargo.lock'),pathlib.Path('Cargo.toml')]:
-              data=p.read_bytes()
-              print('ABT-GUI-FONT-FILE',p.as_posix(),len(data),hashlib.sha256(data).hexdigest())
-          PY
-      - name: Strict audit of entire candidate
+          set -euo pipefail
+          python scripts/export-gui-combined-probe.py
+          cmp Cargo.lock "$RUNNER_TEMP/abt-gui-font-candidate.lock"
+      - name: Strict audit of entire combined candidate
         run: |
           set -euo pipefail
           cargo install --locked cargo-audit
           cargo audit --deny warnings
+      - name: Install cargo-deny for independent policy evaluation
+        if: ${{ !cancelled() }}
+        id: deny_install
+        run: cargo install --locked cargo-deny
+      - name: Unmodified Cargo Deny policy
+        if: ${{ !cancelled() && steps.deny_install.outcome == 'success' }}
+        run: cargo deny --locked check

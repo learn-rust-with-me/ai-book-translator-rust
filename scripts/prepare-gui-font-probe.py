@@ -16,10 +16,18 @@ assert root == pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve()
 temp = pathlib.Path(os.environ["RUNNER_TEMP"])
 mode = sys.argv[1]
 assert mode in ("fontdb", "wayland")
+assert len(sys.argv) in (2, 3)
+extend_fontdb = len(sys.argv) == 3
+assert not extend_fontdb or (mode == "wayland" and sys.argv[2] == "--extend-fontdb")
 baseline = root / "Cargo.lock"
 before = tomllib.loads(baseline.read_text(encoding="utf-8"))
-assert not (temp / "abt-gui-font-before.lock").exists()
-(temp / "abt-gui-font-before.lock").write_bytes(baseline.read_bytes())
+snapshot = temp / "abt-gui-font-before.lock"
+if extend_fontdb:
+    assert snapshot.is_file()
+    assert hashlib.sha256(baseline.read_bytes()).hexdigest() == "06de6600a7d303b9e9074b5dc9752f8edd7eb7611274344d0cafbfda39ea0cbb", "independent hardened fontdb lock differs"
+else:
+    assert not snapshot.exists()
+    snapshot.write_bytes(baseline.read_bytes())
 pins = {
     "fontdb": ("cosmic-text", "0.15.0", "173852283a9a57a3cbe365d86e74dc428a09c50421477d5ad6fe9d9509e37737"),
     "wayland": ("iced_winit", "0.14.1", "7589888c8e951899cc688247a69933bb7a0511f0b4b2e122ac3fcd5dacb37f72"),
@@ -115,11 +123,19 @@ manifest.write_text(new, encoding="utf-8", newline="\n")
 workspace = root / "Cargo.toml"
 old_root = workspace.read_text(encoding="utf-8")
 expected_root = tomllib.loads(old_root)
-assert expected_root["workspace"]["exclude"] == ["vendor/cryoglyph", "vendor/gpu-allocator", "vendor/mundy"]
-assert set(expected_root["patch"]["crates-io"]) == {"cryoglyph", "gpu-allocator", "mundy"}
+excludes = ["vendor/cryoglyph", "vendor/gpu-allocator", "vendor/mundy"]
+patches = {"cryoglyph", "gpu-allocator", "mundy"}
+if extend_fontdb:
+    excludes += ["vendor/cosmic-text-font-probe", "vendor/fontdb-ttc-probe"]
+    patches |= {"cosmic-text", "fontdb"}
+    assert expected_root["patch"]["crates-io"]["cosmic-text"] == {"path": excludes[-2]}
+    assert expected_root["patch"]["crates-io"]["fontdb"] == {"path": excludes[-1]}
+assert expected_root["workspace"]["exclude"] == excludes
+assert set(expected_root["patch"]["crates-io"]) == patches
+old_exclude = "exclude = " + json.dumps(excludes)
+assert old_root.count(old_exclude) == 1
 new_root = old_root.replace(
-    'exclude = ["vendor/cryoglyph", "vendor/gpu-allocator", "vendor/mundy"]',
-    f'exclude = ["vendor/cryoglyph", "vendor/gpu-allocator", "vendor/mundy", "{prefix}"]',
+    old_exclude, "exclude = " + json.dumps(excludes + [prefix]),
 ) + f'\n{name} = {{ path = "{prefix}" }}\n'
 expected_root["workspace"]["exclude"].append(prefix)
 expected_root["patch"]["crates-io"][name] = {"path": prefix}

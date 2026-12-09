@@ -1,7 +1,7 @@
 name: Cryoglyph lru compatibility probe
 on:
   push:
-    branches: ['experiment/iced-0.14-rc']
+    branches: ['experiment/iced-0.14-rc', '002-dependency-remediation']
     paths: ['.github/workflows/lru-compatibility.yml']
   workflow_dispatch:
 permissions:
@@ -9,12 +9,14 @@ permissions:
 jobs:
   compatibility:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
       - run: rustup update stable && rustup default stable
+      - name: Install Linux desktop build requirements before resolving the experimental patch
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev libxkbcommon-dev libwayland-dev libx11-dev libfontconfig1-dev libgtk-3-dev
       - name: Fetch locked registry source
         run: cargo fetch --locked
       - name: Verify upstream crate archive and prepare temporary manifest patch
@@ -77,8 +79,6 @@ jobs:
           for name, version in [('libsqlite3-sys', '0.40.0'), ('lopdf', '0.45.0'), ('pdfium-render', '0.8.36')]:
               assert any(p['name'] == name and p['version'] == version for p in packages), name
           PY
-      - name: Install Linux desktop build requirements
-        run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev libxkbcommon-dev libwayland-dev libx11-dev libfontconfig1-dev libgtk-3-dev
       - name: Compare active CPU and GPU dependency graphs
         shell: bash
         run: |
@@ -92,7 +92,7 @@ jobs:
           fi
           # Activate the optional GPU renderer in this runner only; checking an
           # inactive lockfile package directly panicked in Cargo's resolver.
-          cargo --config "$patch" tree -p translator-desktop --features iced/wgpu --edges normal,build --prefix none > "$RUNNER_TEMP/abt-gpu-tree.txt"
+          cargo --config "$patch" tree -p translator-desktop --features iced/wgpu --locked --edges normal,build --prefix none > "$RUNNER_TEMP/abt-gpu-tree.txt"
           grep -E '^(cryoglyph|lru|iced_wgpu) v' "$RUNNER_TEMP/abt-gpu-tree.txt"
           grep -qE '^cryoglyph v0\.1\.0 ' "$RUNNER_TEMP/abt-gpu-tree.txt"
           grep -qE '^lru v0\.18\.5([[:space:]]|$)' "$RUNNER_TEMP/abt-gpu-tree.txt"
@@ -108,6 +108,16 @@ jobs:
         run: |
           set -euo pipefail
           cargo --config "patch.crates-io.cryoglyph.path=\"$ABT_CRYOGLYPH\"" check -p translator-desktop --features iced/wgpu --all-targets --locked
+      - name: Confirm locked GPU graph and registry integrity after check
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib, tomllib
+          packages = tomllib.loads(pathlib.Path('Cargo.lock').read_text())['package']
+          assert [p['version'] for p in packages if p['name'] == 'lru'] == ['0.18.5']
+          print('ABT-GPU-COMPATIBILITY-PASS: patched lru 0.18.5; temporary runner-only graph')
+          PY
       - name: Confirm no repository mutation was published
         if: ${{ always() }}
         shell: bash

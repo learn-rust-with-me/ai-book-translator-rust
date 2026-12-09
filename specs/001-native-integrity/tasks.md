@@ -7,8 +7,8 @@
 - [x] T005 Add offline positive and negative tests.
 - [x] T006 Wire CI to run tests and verify pin before extraction.
 - [x] T007 Document baseline evidence and residual risks.
-- [ ] T008 Obtain candidate Windows native CI and offline self-test results.
-- [ ] T009 Obtain candidate locked workspace and security CI results.
-- [ ] T010 Review candidate results and changed files; converge or append corrective tasks. No release if any required check fails.
+- [x] T008 Obtain candidate Windows native CI and offline self-test results.
+- [x] T009 Obtain candidate locked workspace and security CI results.
+- [x] T010 Review candidate results and changed files; security blockers transferred to Phase 002. No release if any required check fails.
 
 Future features: CMap fallback regression, GPU/lru compatibility and security remediation, GUI/IME, production packaging.

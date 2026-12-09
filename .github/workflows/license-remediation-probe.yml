@@ -1,13 +1,14 @@
-name: License remediation proposal (read-only)
+name: Scoped license policy regression (read-only)
 on:
   push:
-    branches: ['002-dependency-remediation']
-    paths: ['.github/workflows/license-remediation-probe.yml', 'scripts/verify-license-remediation.py', 'third-party-notices/**', 'security/LICENSE-REVIEW.md', 'deny.toml', 'Cargo.lock', 'Cargo.toml', 'desktop/Cargo.toml', 'crates/**/Cargo.toml']
+    paths: ['.github/workflows/license-remediation-probe.yml', 'scripts/verify-license-remediation.py', 'scripts/verify-committed-gui-vendor.py', 'third-party-notices/**', 'security/LICENSE-REVIEW.md', 'deny.toml', 'Cargo.lock', 'Cargo.toml', 'desktop/Cargo.toml', 'crates/**/Cargo.toml']
+  pull_request:
+    paths: ['.github/workflows/license-remediation-probe.yml', 'scripts/verify-license-remediation.py', 'scripts/verify-committed-gui-vendor.py', 'third-party-notices/**', 'security/LICENSE-REVIEW.md', 'deny.toml', 'Cargo.lock', 'Cargo.toml', 'desktop/Cargo.toml', 'crates/**/Cargo.toml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  license-proposal:
+  license-regression:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -20,9 +21,9 @@ jobs:
         run: |
           cargo fetch --locked
           cargo metadata --locked --format-version 1 > "$RUNNER_TEMP/abt-license-meta.json"
-          python3 scripts/verify-committed-gui-vendor.py "$RUNNER_TEMP/abt-license-meta.json"
-      - name: Verify notice and narrow proposed policy with negative controls
-        run: python3 scripts/verify-license-remediation.py
-      - name: Ensure active release policy, lock, manifests and source are unchanged
+          python3 -I scripts/verify-committed-gui-vendor.py "$RUNNER_TEMP/abt-license-meta.json"
+      - name: Verify actual scoped policy, notice and negative controls
+        run: python3 -I scripts/verify-license-remediation.py
+      - name: Ensure committed policy, lock, manifests and source are unchanged
         if: always()
         run: git diff --exit-code

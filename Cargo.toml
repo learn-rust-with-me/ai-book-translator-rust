@@ -1,4 +1,5 @@
 [package]
+publish = false
 name = "ai-book-translator"
 version = "0.9.5"
 edition = "2021"

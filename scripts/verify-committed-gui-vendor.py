@@ -44,7 +44,14 @@ def verify(directory, prefix):
     return manifest
 
 workspace = tomllib.loads((root / "Cargo.toml").read_text(encoding="utf-8"))
-assert digest(root / "Cargo.toml") == data["root_manifest_sha256"]
+# Keep the original accepted dependency manifest identity. The only authorized
+# post-acceptance byte delta is first-party publication metadata (T092).
+root_manifest = (root / "Cargo.toml").read_bytes()
+publication_marker = b"[package]\npublish = false\n"
+assert root_manifest.count(publication_marker) == 1
+assert workspace["package"]["publish"] is False
+original_manifest = root_manifest.replace(publication_marker, b"[package]\n", 1)
+assert hashlib.sha256(original_manifest).hexdigest() == data["root_manifest_sha256"]
 lock = root / "Cargo.lock"
 assert lock.stat().st_size == data["lock_bytes"] == 147257 and digest(lock) == data["lock_sha256"]
 packages = tomllib.loads(lock.read_text(encoding="utf-8"))["package"]

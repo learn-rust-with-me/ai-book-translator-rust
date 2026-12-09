@@ -1,4 +1,5 @@
-"""Read-only Linux CI experiment; never used as an active release policy."""
+"""Validate the committed scoped license policy and its negative controls (CI only)."""
+import argparse
 import copy
 import hashlib
 import json
@@ -10,40 +11,117 @@ import tarfile
 import tempfile
 import tomllib
 
+assert __debug__, "do not run verification with optimization"
 assert os.environ.get("GITHUB_ACTIONS") == "true"
 assert os.environ.get("RUNNER_OS") == "Linux"
 root = pathlib.Path.cwd()
 assert root == pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+parser = argparse.ArgumentParser()
+parser.add_argument("--guard", action="store_true", help="verify scope, metadata and notice without running policy controls")
+args = parser.parse_args()
+
+def git_blob(raw):
+    return hashlib.sha1(f"blob {len(raw)}\0".encode("ascii") + raw).hexdigest()
+
 lock = root / "Cargo.lock"
 lock_bytes = lock.read_bytes()
 assert hashlib.sha256(lock_bytes).hexdigest() == "b6f270566568e866aa86747dc1be260cdcec2755a5497e7748fee29dedeb548b"
+assert len(tomllib.loads(lock_bytes.decode("utf-8"))["package"]) == 579
 policy = root / "deny.toml"
 policy_bytes = policy.read_bytes()
-base_policy = tomllib.loads(policy_bytes.decode("utf-8"))
-assert base_policy["advisories"]["ignore"] == []
-assert "private" not in base_policy["licenses"] and "exceptions" not in base_policy["licenses"]
-assert "CDLA-Permissive-2.0" not in base_policy["licenses"]["allow"]
+private = b"\n[licenses.private]\nignore = true\n"
+exception = b'\n[[licenses.exceptions]]\ncrate = "webpki-roots@1.0.12"\nallow = ["CDLA-Permissive-2.0"]\n'
 
-def run(args, timeout=300):
-    return subprocess.run(args, check=True, capture_output=True, text=True, timeout=timeout)
+# Prove that only the reviewed narrow suffix was added. No advisory ignore,
+# global license allowlist, ignored sources, or source/bans changes are allowed.
+def verify_policy(raw):
+    suffix = private + exception
+    assert raw.endswith(suffix)
+    original = raw[:-len(suffix)]
+    assert git_blob(original) == "8d48b5b32276af42dd3b4a378cacc33eb462fe50"
+    base = tomllib.loads(original.decode("utf-8"))
+    expected = copy.deepcopy(base)
+    assert base["advisories"]["ignore"] == []
+    assert "private" not in base["licenses"] and "exceptions" not in base["licenses"]
+    assert "CDLA-Permissive-2.0" not in base["licenses"]["allow"]
+    expected["licenses"]["private"] = {"ignore": True}
+    expected["licenses"]["exceptions"] = [
+        {"crate": "webpki-roots@1.0.12", "allow": ["CDLA-Permissive-2.0"]}
+    ]
+    assert tomllib.loads(raw.decode("utf-8")) == expected
+    return original
 
-def metadata():
-    return json.loads(run(["cargo", "metadata", "--locked", "--format-version", "1"]).stdout)
+base_policy_bytes = verify_policy(policy_bytes)
+for bad in (
+    policy_bytes.replace(b"webpki-roots@1.0.12", b"webpki-roots"),
+    policy_bytes.replace(b"webpki-roots@1.0.12", b"webpki-roots@1.0.11"),
+    policy_bytes.replace(b"ignore = []", b'ignore = ["RUSTSEC-2026-0192"]'),
+    policy_bytes.replace(b'allow = ["MIT",', b'allow = ["CDLA-Permissive-2.0", "MIT",'),
+    policy_bytes.replace(b"[licenses.private]\nignore = true\n", b'[licenses.private]\nignore = true\nignore-sources = ["https://github.com/rust-lang/crates.io-index"]\n'),
+):
+    assert bad != policy_bytes
+    try:
+        verify_policy(bad)
+    except AssertionError:
+        pass
+    else:
+        raise AssertionError("broadened or changed license policy accepted")
+# cargo-deny also accepts auxiliary exception files; do not silently allow them.
+for rel in ("deny.exceptions.toml", ".deny.exceptions.toml", ".cargo/deny.exceptions.toml"):
+    p = root / rel
+    assert not p.exists() and not p.is_symlink(), rel
 
-before = metadata()
-workspace = {p["name"]: p for p in before["packages"] if p["id"] in before["workspace_members"]}
-manifests = {"ai-book-translator": "Cargo.toml",
-             "translator-desktop": "desktop/Cargo.toml",
-             "iced-design-framework": "crates/iced-design-framework/Cargo.toml",
-             "security-core": "crates/security-core/Cargo.toml",
-             "task-scheduler": "crates/task-scheduler/Cargo.toml"}
-assert set(workspace) == set(manifests)
-for name, rel in manifests.items():
-    p = workspace[name]
+# Constrain private.ignore to exactly these five existing unpublished workspace
+# members. All other packages, including path-vendored dependencies, remain in
+# the ordinary third-party checks. Preserve all pre-approval manifest bytes
+# apart from the one reviewed publish=false insertion.
+manifests = {
+    "ai-book-translator": ("Cargo.toml", "c187f37bb68344f51beeaa71113df162fe2fa757"),
+    "translator-desktop": ("desktop/Cargo.toml", "79521824edce352e0bec39281a79023a0f25dbab"),
+    "iced-design-framework": ("crates/iced-design-framework/Cargo.toml", "06b7a1b7a498b0bf6fdfa887d52e947ed6dfa04e"),
+    "security-core": ("crates/security-core/Cargo.toml", "b130fbbf38c79f8c4d80a0e7d75c4359adfd552e"),
+    "task-scheduler": ("crates/task-scheduler/Cargo.toml", "de219e50bbbd1d4ba5ccd3bccdac60cadb7ca04b"),
+}
+marker = b"[package]\npublish = false\n"
+def verify_manifest(raw, name, original_blob):
+    assert raw.count(marker) == 1
+    original = raw.replace(marker, b"[package]\n", 1)
+    assert git_blob(original) == original_blob, name
+    previous = tomllib.loads(original.decode("utf-8"))
+    assert "publish" not in previous["package"]
+    previous["package"]["publish"] = False
+    actual = tomllib.loads(raw.decode("utf-8"))
+    assert actual == previous
+    p = actual["package"]
+    assert p["name"] == name and p["version"] == "0.9.5"
+    assert p["publish"] is False and "license" not in p and "license-file" not in p
+
+originals = {}
+for name, (rel, blob) in manifests.items():
+    path = root / rel
+    assert not path.is_symlink()
+    raw = path.read_bytes()
+    verify_manifest(raw, name, blob)
+    originals[path] = raw
+    try:
+        verify_manifest(raw.replace(marker, b"[package]\npublish = true\n"), name, blob)
+    except AssertionError:
+        pass
+    else:
+        raise AssertionError("publishable workspace member accepted")
+
+metadata = json.loads(subprocess.run(
+    ["cargo", "metadata", "--locked", "--all-features", "--format-version", "1"],
+    check=True, capture_output=True, text=True, timeout=300).stdout)
+members = set(metadata["workspace_members"])
+workspace = {p["name"]: p for p in metadata["packages"] if p["id"] in members}
+assert len(members) == len(workspace) == 5 and set(workspace) == set(manifests)
+assert metadata["resolve"] is not None
+for name, p in workspace.items():
     assert p["source"] is None and p["version"] == "0.9.5"
-    assert pathlib.Path(p["manifest_path"]).resolve() == root / rel
-    assert p["license"] is None and p["license_file"] is None and p["publish"] is None
-
+    assert pathlib.Path(p["manifest_path"]).resolve() == root / manifests[name][0]
+    assert p["license"] is None and p["license_file"] is None and p["publish"] == []
+print("ABT-LICENSE-SCOPE-PASS", sorted(workspace), "CDLA only webpki-roots@1.0.12")
 # Verify actual registry data archive and its license against the retained bytes,
 # not an inferred license copied from a generic website.
 digest = "7265c9301c16a8711c992c2d8da90ee77ef54b1ed51482d6dfeb00dc756b1297"
@@ -51,7 +129,7 @@ entries = [p for p in tomllib.loads(lock_bytes.decode("utf-8"))["package"] if p[
 assert len(entries) == 1
 assert entries[0]["version"] == "1.0.12" and entries[0]["checksum"] == digest
 assert entries[0]["source"] == "registry+https://github.com/rust-lang/crates.io-index"
-pkg = [p for p in before["packages"] if p["name"] == "webpki-roots"]
+pkg = [p for p in metadata["packages"] if p["name"] == "webpki-roots"]
 assert len(pkg) == 1 and pkg[0]["license"] == "CDLA-Permissive-2.0"
 cargo_home = pathlib.Path(os.environ.get("CARGO_HOME", pathlib.Path.home() / ".cargo"))
 archives = list((cargo_home / "registry/cache").glob("*/webpki-roots-1.0.12.crate"))
@@ -68,72 +146,46 @@ assert not notice.is_symlink() and notice.read_bytes() == raw
 assert hashlib.sha1(f"blob {len(raw)}\0".encode("ascii") + raw).hexdigest() == "8e84169cf7b2fa0fa8b098acb63a758fa2dc460a"
 print("ABT-CDLA-NOTICE-PASS", len(raw), hashlib.sha256(raw).hexdigest())
 
-def errors(text):
-    # color is disabled to make the exact diagnostic identities unambiguous.
-    return re.findall(r"^error\[([^\]]+)\]: ([^\r\n]+)", text, flags=re.M)
-
-def deny(config, label, expected_unlicensed, rejected, full=False):
-    args = ["cargo", "deny", "--locked", "-c", str(config), "check"]
-    if not full:
-        args.append("licenses")
-    result = subprocess.run(args, capture_output=True, text=True, timeout=300,
+def deny(config, label, expected_unlicensed, rejected):
+    # In cargo-deny 0.22.3 -c is --color, NOT --config.
+    command = ["cargo", "deny", "--locked", "--color", "never",
+               "--config", str(config), "check", "licenses"]
+    result = subprocess.run(command, capture_output=True, text=True, timeout=300,
                             env={**os.environ, "CARGO_TERM_COLOR": "never", "NO_COLOR": "1"})
     output = result.stdout + result.stderr
-    found = errors(output)
-    expected = sorted(("unlicensed", name + " = 0.9.5 is unlicensed") for name in expected_unlicensed)
+    found = re.findall(r"^error\[([^\]]+)\]: ([^\r\n]+)", output, flags=re.M)
+    expected = [("unlicensed", name + " = 0.9.5 is unlicensed") for name in expected_unlicensed]
     if rejected:
         expected.append(("rejected", "failed to satisfy license requirements"))
-    assert sorted(found) == sorted(expected), (label, found, output[-5000:])
-    assert (result.returncode == 0) == (not expected), (label, result.returncode, output[-5000:])
+    assert sorted(found) == sorted(expected), (label, found, output[-8000:])
+    assert (result.returncode == 0) == (not expected), (label, result.returncode, output[-8000:])
     if rejected:
         assert "webpki-roots" in output and "CDLA-Permissive-2.0" in output
+    if not expected:
+        assert "licenses ok" in output, output[-8000:]
     print("ABT-LICENSE-PROBE", label, "exit", result.returncode, "errors", found)
-    if full:
-        assert "advisories ok" in output and "bans ok" in output and "licenses ok" in output and "sources ok" in output, output[-5000:]
 
-# Test the actual original policy before any disposable changes.
-deny(policy, "original", {"ai-book-translator", "security-core", "task-scheduler"}, True)
-original = {root / p: (root / p).read_bytes() for p in manifests.values()}
-try:
-    for path, data in original.items():
-        txt = data.decode("utf-8")
-        assert txt.count("[package]\n") == 1
-        changed = txt.replace("[package]\n", "[package]\npublish = false\n", 1)
-        parsed = tomllib.loads(changed)
-        expected = tomllib.loads(txt)
-        assert "publish" not in expected["package"]
-        expected["package"]["publish"] = False
-        assert parsed == expected
-        path.write_bytes(changed.encode("utf-8"))
-    after = metadata()
-    expected = copy.deepcopy(before)
-    for p in expected["packages"]:
-        if p["id"] in expected["workspace_members"]:
-            p["publish"] = []
-    assert {p["id"]:p for p in after["packages"]} == {p["id"]:p for p in expected["packages"]}
-    assert after["workspace_members"] == before["workspace_members"]
-    assert after["resolve"] == before["resolve"]
-    assert lock.read_bytes() == lock_bytes
-    with tempfile.TemporaryDirectory(prefix="abt-license-probe-") as tmp:
-        def candidate(name, version=None):
-            cfg = policy_bytes.decode("utf-8") + "\n[licenses.private]\nignore = true\n"
-            expected_policy = copy.deepcopy(base_policy)
-            expected_policy["licenses"]["private"] = {"ignore": True}
-            if version:
-                crate = "webpki-roots@=" + version
-                cfg += f'\n[[licenses.exceptions]]\ncrate = "{crate}"\nallow = ["CDLA-Permissive-2.0"]\n'
-                expected_policy["licenses"]["exceptions"] = [{"crate": crate, "allow": ["CDLA-Permissive-2.0"]}]
-            assert tomllib.loads(cfg) == expected_policy
+if not args.guard:
+    # Use disposable config files only. The five manifests, source, active
+    # policy and actual lock are never edited by this test.
+    with tempfile.TemporaryDirectory(prefix="abt-license-controls-") as tmp:
+        def config(name, content):
             path = pathlib.Path(tmp) / (name + ".toml")
-            path.write_text(cfg, encoding="utf-8")
+            path.write_bytes(content)
             return path
-        deny(candidate("unpublished"), "unpublished-only", set(), True)
-        deny(candidate("wrong-version", "1.0.11"), "wrong-version", set(), True)
-        deny(candidate("exact-version", "1.0.12"), "exact-version", set(), False, full=True)
-    assert lock.read_bytes() == lock_bytes and policy.read_bytes() == policy_bytes
-finally:
-    for path, data in original.items():
-        path.write_bytes(data)
-assert all(p.read_bytes() == data for p,data in original.items())
+        deny(config("original", base_policy_bytes), "original",
+             {"ai-book-translator", "security-core", "task-scheduler"}, True)
+        deny(config("unpublished", base_policy_bytes + private), "unpublished-only", set(), True)
+        deny(config("wrong-version", base_policy_bytes + private + exception.replace(
+            b"webpki-roots@1.0.12", b"webpki-roots@1.0.11")), "wrong-version", set(), True)
+        deny(policy, "exact-version", set(), False)
+    # Check all workspace roots, including the opt-in GPU graph. A real
+    # additional license rejection here is a new blocker, not an exemption.
+    subprocess.run(["cargo", "deny", "--locked", "--workspace", "--all-features",
+                    "--color", "never", "--config", str(policy), "check", "licenses"],
+                   check=True, timeout=300)
+    print("ABT-LICENSE-WORKSPACE-ALL-FEATURES-PASS")
+
+assert all(p.read_bytes() == raw for p, raw in originals.items())
 assert lock.read_bytes() == lock_bytes and policy.read_bytes() == policy_bytes
-print("ABT-LICENSE-PROBE-RESTORED")
+print("ABT-LICENSE-POLICY-UNCHANGED-PASS")

@@ -23,3 +23,10 @@
 
 - [x] T018 Add committed vendor integrity/tamper check and explicit GPU compilation on both OS.
 - [ ] T019 Confirm new committed vendor subset integrity, locked CPU/GPU CI, native regression, strict audit and deny. Compare with 8-warning full-archive runner result.
+
+## Convergence: Windows DX12 and remaining D-Bus warnings
+- [x] T020 Read committed-head lru integrity, Linux GPU, native and audit evidence; confirm 8 warnings remain, no lru/paste/yanked Serde finding.
+- [x] T021 Diagnose Windows DX12 E0308/E0277: gpu-allocator 0.27.0 uses windows 0.57 vs wgpu-hal 27.0.4 windows 0.58. Add read-only exact archive manifest pin probe with active edge equality and DX12 enabled. Record resolver lock coverage discrepancy.
+- [x] T022 Add D-Bus dependency inventory and Linux-only explicit Secret Service candidate. No production credential changes.
+- [ ] T023 Verify Windows DX12 probe and real lock; review full allocator vendor/source/license delta before any integration; no blanket Windows update or disabling DX12.
+- [ ] T024 Verify keyring candidate, remaining zbus 4/5 chains, upstream zbus 6 compatibility and actual Secret Service credential compatibility with isolated synthetic entries. No mock or disk fallback. Review all OS credential backends before integration.

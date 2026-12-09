@@ -53,3 +53,7 @@ Try upstream pdfium-render 0.9.7's optional dates feature, using the existing na
 
 ## PDFium 0.9.7 compatibility retry
 Initial resolver successfully removes chrono but the new signed page-count API requires checked conversion. Preserve bounds, negative-value rejection and source page-count consistency; export the changed extraction module as well. Require exact candidate lock byte equality through native validation, no production imports until accepted. GPU integration has passed committed CI; portal/theme remains runtime-validation pending.
+
+
+## PDFium runtime lifecycle retry
+0.9 requires one process-global binding initialization. Keep original trusted path selection; canonicalize an existing file, serialize first successful initialization, store one process-lifetime Pdfium handle, reject invalid and different library paths rather than implicitly changing config or allowing a system search. No unsafe code or new dependency. Require repeated and concurrent binding regression plus the unchanged multi-book PDF/OCR and CLI native tests on both OS, exact lock stability and audit before import.

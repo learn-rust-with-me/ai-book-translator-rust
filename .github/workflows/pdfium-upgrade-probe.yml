@@ -88,6 +88,7 @@ jobs:
           set -euo pipefail
           cargo test -p ai-book-translator --locked --test advanced_pdf -- --ignored --nocapture
           cargo test -p ai-book-translator --locked --lib scanned_pdf_integration -- --ignored --nocapture
+          cargo test -p ai-book-translator --locked --lib pdfium_binding_lifecycle -- --ignored --nocapture
       - name: Exercise CLI import, PDF preview and checkpoint backup restore
         shell: bash
         run: |
@@ -228,6 +229,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Native round trip failed' }
           cargo test -p ai-book-translator --locked --lib scanned_pdf_integration -- --ignored --nocapture
           if ($LASTEXITCODE -ne 0) { throw 'Native scanned PDF test failed' }
+          cargo test -p ai-book-translator --locked --lib pdfium_binding_lifecycle -- --ignored --nocapture
+          if ($LASTEXITCODE -ne 0) { throw 'Native PDFium binding lifecycle test failed' }
       - name: Verify native CLI preview and backup restore
         run: |
           $ErrorActionPreference = 'Stop'

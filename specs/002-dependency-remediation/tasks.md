@@ -55,7 +55,7 @@
 
 - [x] T042 Import verified GPU lock and opt-in feature, reviewed allocator source/license subset and provenance; use stable vendor path, omit upstream standalone examples/dev dependencies. Extend committed integrity and CPU/GPU compiler-unit gates. Archive historical probe on pinned baseline.
 - [x] T043 Inspect portal/theme candidate: RFD upgrade and zbus 6 resolution passed, Windows tests/audit confirmed 2 warnings; Linux E0164 on Value::Value pattern. Apply narrow Variant pattern migration in disposable runner, rebase probe onto imported GPU configuration and test both profiles; export exact artifacts for review.
-- [ ] T044 Verify committed GPU profile and allocator subset (both OS, native PDF/OCR, strict audit/deny, no lock rewrite); runtime GPU rendering and macOS Metal outside scope.
+- [x] T044 Verify committed GPU profile and allocator subset (both OS, native PDF/OCR, strict audit confirms 5 existing warnings; deny still blocks release); runtime GPU rendering and macOS Metal outside scope.
 - [ ] T045 Verify portal/theme corrected Linux source, full lock delta and both OS CPU/GPU, runtime portal/theme compatibility; import only after review.
 
 - [x] T046 Inspect GPU integration HEAD and identify upstream pdfium-render 0.9.7 optional dates feature as chrono remediation candidate. Confirm existing app uses PDFium text/bitmap operations, not annotation date setters.
@@ -65,3 +65,7 @@
 - [x] T049 Record committed d54cd6f GPU/native/Secret Service CI success and strict audit (5 findings). Portal/theme corrected candidate passes both OS CPU/GPU and tests, identical 577-package lock and 2 findings; no runtime picker/theme acceptance yet.
 - [x] T050 First PDFium candidate resolves 0.9.7, removes chrono/iana-time-zone and preserves ABI/image/thread_safe. Linux compile fails two signed page-count conversions. Fix with TryFrom plus Context (no unchecked casts), export changed extraction module too and compare exact lock bytes before/after native tests.
 - [ ] T051 Verify corrected PDFium candidate native tests, cross-OS hashes and audit; review source and lock delta. Complete portal/theme runtime compatibility review separately before import.
+
+- [x] T052 Inspect PDFium retry 48249635621: Linux resolver/check/strict Clippy passed with chrono absent, native round-trip failed on second Book::init with PdfiumLibraryBindingsAlreadyInitialized.
+- [x] T053 Add candidate process-wide PDFium runtime with checked/canonical path resolution, serialized fallible initialization, no system fallback or library switching, and regression for concurrent initialization, repeated reads, missing path and different-path rejection. Keep full native round-trip and OCR tests.
+- [ ] T054 Verify both OS lifecycle, all native PDF/OCR/preview/backup checks, exact lock/hash and strict audit; review candidate before import.

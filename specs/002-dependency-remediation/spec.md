@@ -17,3 +17,7 @@ FR-005: Use read-only hosted runners and synthetic tests. Never publish a releas
 SC-001: Serde family no longer resolves yanked 1.0.229, actual generated lock committed and verified; Windows/Linux standard gates pass, audit confirms removal of all three yanked findings.
 SC-002: GPU compatibility probe passes locked active graph and compilation; permanent lru remediation separately requires reviewed source, reproducible lock and strict audit.
 SC-003: Remaining findings and license decisions recorded, no policy downgrade.
+
+## GUI font resource acceptance (T080)
+FR-006: Before any fontdb candidate promotion, bound TTC face count before both binary-source allocation and file-source iteration. Reject zero, over-limit, unsupported/truncated headers and out-of-range face offsets without inserting partial faces. Preserve standalone font behavior, original license and copied-parser attribution, and exact resolver/graph checks.
+SC-004: Both Windows/Linux must demonstrate matching baseline metadata and valid TTC v1/v2 behavior, candidate-only bounded memory/file fixture (256 accepted, 257 rejected), malformed collection rejection, unchanged protected dependency pins, actual CPU/GPU compile/tests, and strict audit. This experimental limit is per collection, not a whole-process quota or a security certification. Crossfont and GUI/IME acceptance, final license decisions and combined graph remain independent gates.

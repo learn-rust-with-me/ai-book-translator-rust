@@ -2,7 +2,7 @@ name: GUI font dependency alternatives (read-only)
 on:
   push:
     branches: ['002-dependency-remediation']
-    paths: ['.github/workflows/gui-font-probe.yml', 'scripts/*gui-font-probe.py', 'scripts/gui-fontdb-differential.py', 'scripts/fixtures/gui_fontdb_probe.rs']
+    paths: ['.github/workflows/gui-font-probe.yml', 'scripts/*gui-font-probe.py', 'scripts/gui-fontdb-differential.py', 'scripts/prepare-fontdb-ttc-probe.py', 'scripts/fixtures/gui_fontdb_probe.rs']
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,13 +34,13 @@ jobs:
           set -euo pipefail
           cargo fetch --locked
           python scripts/gui-fontdb-differential.py baseline
-      - name: Prepare exact checksum-verified manifest-only GUI candidate
+      - name: Prepare exact checksum-verified GUI candidate
         run: |
           set -euo pipefail
           cargo fetch --locked
           python scripts/prepare-gui-font-probe.py "$ABT_GUI_FONT_MODE"
           case "$ABT_GUI_FONT_MODE" in
-            fontdb) cargo update -p cosmic-text ;;
+            fontdb) cargo update -p cosmic-text; python scripts/prepare-fontdb-ttc-probe.py ;;
             wayland) cargo update -p iced_winit ;;
             *) exit 1 ;;
           esac
@@ -56,7 +56,7 @@ jobs:
           cargo test --workspace --locked
           cmp Cargo.lock "$RUNNER_TEMP/abt-gui-font-candidate.lock"
           python scripts/verify-gui-font-probe.py "$ABT_GUI_FONT_MODE"
-      - name: Verify same-font metadata and matching after fontdb upgrade
+      - name: Verify same-font metadata, matching and TTC bounds
         if: matrix.candidate == 'fontdb'
         run: |
           set -euo pipefail

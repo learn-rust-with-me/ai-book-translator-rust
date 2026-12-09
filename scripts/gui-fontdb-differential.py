@@ -26,7 +26,7 @@ dest.parent.mkdir(exist_ok=True)
 try:
     # The exact already-resolved fontdb version, no new feature or package.
     manifest.write_bytes(old_manifest + (
-        f'\n[dev-dependencies]\nfontdb = {{ version = "={version}", default-features = false }}\n'
+        f'\n[dev-dependencies]\nfontdb = {{ version = "={version}", default-features = false, features = ["fs"] }}\n'
     ).encode("utf-8"))
     dest.write_bytes((root / "scripts/fixtures/gui_fontdb_probe.rs").read_bytes())
     subprocess.run(
@@ -39,9 +39,11 @@ try:
     desktop[0]["dependencies"] = sorted(desktop[0]["dependencies"] + ["fontdb"])
     assert tomllib.loads(lock.read_text(encoding="utf-8")) == expected
     fixture_lock = lock.read_bytes()
+    fixture_env = dict(os.environ)
+    fixture_env["ABT_FONTDB_TTC_BOUNDS"] = "1" if mode == "candidate" else "0"
     result = subprocess.run(
         ["cargo", "run", "-p", "translator-desktop", "--example", "abt_gui_fontdb", "--locked"],
-        check=True, stdout=subprocess.PIPE, encoding="utf-8", timeout=1800,
+        check=True, stdout=subprocess.PIPE, encoding="utf-8", timeout=1800, env=fixture_env,
     )
     print(result.stdout, end="")
     assert lock.read_bytes() == fixture_lock
@@ -53,6 +55,7 @@ try:
         marker.write_text(fingerprints[0], encoding="ascii")
     else:
         assert marker.read_text(encoding="ascii") == fingerprints[0], "font metadata or matching drift"
+        assert "ABT-FONTDB-TTC-BOUNDS-PASS" in result.stdout
         print("ABT-GUI-FONTDB-DIFFERENTIAL-PASS", fingerprints[0])
 finally:
     manifest.write_bytes(old_manifest)

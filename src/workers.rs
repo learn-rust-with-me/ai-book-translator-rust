@@ -10,6 +10,28 @@ use std::{
     time::{Duration, Instant},
 };
 
+const MAX_WORKER_OUTPUT: u64 = 1024 * 1024;
+
+fn invalid_output(stdout: &Path, stderr: &Path) -> bool {
+    [stdout, stderr].iter().any(|p| {
+        !std::fs::metadata(p).is_ok_and(|m| m.is_file() && m.len() <= MAX_WORKER_OUTPUT)
+    })
+}
+
+fn read_worker_result(success: bool, stdout: &Path, stderr: &Path) -> Result<Value> {
+    // Recheck after exit: a fast child can finish between supervisor polls.
+    if invalid_output(stdout, stderr) {
+        bail!("PDF worker output missing or exceeds limit; no successful result published");
+    }
+    // Native parser diagnostics are untrusted and may contain book data or paths.
+    // Do not replay stderr or JSON parser diagnostics into UI, CLI or logs.
+    if !success {
+        bail!("PDF worker failed; check PDF, font, OCR and native library configuration");
+    }
+    serde_json::from_slice(&security_core::bounded_read(stdout, MAX_WORKER_OUTPUT)?)
+        .map_err(|_| anyhow::anyhow!("Invalid PDF worker result"))
+}
+
 fn call(work: &Path, args: &[OsString], timeout: Duration) -> Result<Value> {
     crate::deployment::require_memory()?;
     let dir = tempfile::tempdir()?;
@@ -55,28 +77,14 @@ fn call(work: &Path, args: &[OsString], timeout: Duration) -> Result<Value> {
                 return Err(e.into());
             }
         }
-        let oversized = [&stdout, &stderr]
-            .iter()
-            .any(|p| std::fs::metadata(p).is_ok_and(|m| m.len() > 1024 * 1024));
-        if start.elapsed() > timeout || oversized {
+        if start.elapsed() > timeout || invalid_output(&stdout, &stderr) {
             let _ = child.kill();
             let _ = child.wait();
             bail!("PDF worker exceeded time or output limit; no successful result published");
         }
         std::thread::sleep(Duration::from_millis(100));
     };
-    if !status.success() {
-        let data = security_core::bounded_read(&stderr, 1024 * 1024).unwrap_or_default();
-        let text = String::from_utf8_lossy(&data);
-        let detail: String = text
-            .chars()
-            .filter(|c| !c.is_control() || matches!(c, '\n' | '\t'))
-            .take(4096)
-            .collect();
-        bail!("PDF worker failed ({status}): {detail}");
-    }
-    serde_json::from_slice(&security_core::bounded_read(&stdout, 1024 * 1024)?)
-        .context("Invalid PDF worker result")
+    read_worker_result(status.success(), &stdout, &stderr)
 }
 fn args(values: &[&OsStr]) -> Vec<OsString> {
     values.iter().map(|s| s.to_os_string()).collect()
@@ -226,4 +234,58 @@ pub fn render_preview(root: &Path, page: u32, translated: bool, output: &Path) -
     tmp.persist_noclobber(output).map_err(|e| e.error)?;
     tx.commit()?;
     Ok(serde_json::json!({"page":page,"pages":pages,"translated":translated}))
+}
+
+#[cfg(test)]
+mod output_tests {
+    use super::*;
+
+    #[test]
+    fn failed_worker_never_replays_untrusted_diagnostics() {
+        let temp = tempfile::tempdir().unwrap();
+        let out = temp.path().join("out");
+        let err = temp.path().join("err");
+        std::fs::write(&out, b"{\"private\":\"SYNTHETIC-DOCUMENT-MARKER\"}").unwrap();
+        std::fs::write(&err, b"SYNTHETIC-DOCUMENT-MARKER\n").unwrap();
+        let message = read_worker_result(false, &out, &err)
+            .unwrap_err()
+            .to_string();
+        assert!(message.contains("PDF worker failed"));
+        assert!(!message.contains("SYNTHETIC-DOCUMENT-MARKER"));
+    }
+
+    #[test]
+    fn post_exit_output_limits_and_json_errors_fail_closed() {
+        let temp = tempfile::tempdir().unwrap();
+        let out = temp.path().join("out");
+        let err = temp.path().join("err");
+        std::fs::write(&out, b"{\"ok\":true}").unwrap();
+        std::fs::write(&err, b"").unwrap();
+        assert_eq!(
+            read_worker_result(true, &out, &err).unwrap(),
+            serde_json::json!({"ok": true})
+        );
+        std::fs::write(&out, b"SYNTHETIC-DOCUMENT-MARKER").unwrap();
+        assert_eq!(
+            read_worker_result(true, &out, &err)
+                .unwrap_err()
+                .to_string(),
+            "Invalid PDF worker result"
+        );
+        std::fs::write(&out, b"{}").unwrap();
+        std::fs::File::create(&err)
+            .unwrap()
+            .set_len(MAX_WORKER_OUTPUT + 1)
+            .unwrap();
+        assert!(read_worker_result(true, &out, &err).is_err());
+        assert!(read_worker_result(false, &out, &err).is_err());
+        std::fs::write(&err, b"").unwrap();
+        std::fs::File::create(&out)
+            .unwrap()
+            .set_len(MAX_WORKER_OUTPUT + 1)
+            .unwrap();
+        assert!(read_worker_result(true, &out, &err).is_err());
+        std::fs::remove_file(&out).unwrap();
+        assert!(read_worker_result(true, &out, &err).is_err());
+    }
 }

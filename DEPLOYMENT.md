@@ -1,6 +1,6 @@
 # AI Book Translator v0.9.5 — Deployment & Performance
 
-**Development candidate, not production-ready.** Mã nguồn Rust/Iced được mở rộng từ v0.9.0. Môi trường đóng gói không có Rust toolchain và DNS đến static.rust-lang.org bị lỗi; chưa có `Cargo.lock`, executable, installer đã biên dịch, chữ ký số hoặc kết quả kiểm thử native. Không phát hành công khai trước khi qua các quality gate. Xem `security/DEPLOYMENT-REPORT.md`.
+**Development candidate, not production-ready.** Mã nguồn Rust/Iced được mở rộng từ v0.9.0. Cargo.lock đã commit; CI trên PR #5 ở revision c5caef7 đã xác nhận build/test/audit và native PDF/OCR trên Windows/Linux. Chưa nghiệm thu đóng gói và installer mới, chữ ký số hoặc UAT desktop thực tế. Không phát hành công khai trước khi qua các quality gate. Xem `security/DEPLOYMENT-REPORT.md`.
 
 ## 1. Nâng cấp an toàn
 
@@ -36,7 +36,7 @@ $env:BOOK_OCR_LANG = 'eng'
 cargo run -p ai-book-translator --locked -- doctor
 ```
 
-PDFium vẫn phải tương thích `pdfium-render = 0.8.36` / API build 7350. Tải từ nguồn tin cậy, xác minh đúng CPU architecture và checksum. Tesseract cài riêng. Các biến môi trường trên chỉ áp dụng trong terminal đó và tiến trình con. Với shortcut Windows, cấu hình biến môi trường người dùng một cách có chủ ý hoặc khởi chạy executable từ terminal đã cấu hình. Không tải tự động binary từ Internet.
+PDFium phải tương thích `pdfium-render = 0.9.7` / API build 7350 (lockfile đã commit). Tải từ nguồn tin cậy, xác minh đúng CPU architecture và checksum. Tesseract cài riêng. Các biến môi trường trên chỉ áp dụng trong terminal đó và tiến trình con. Với shortcut Windows, cấu hình biến môi trường người dùng một cách có chủ ý hoặc khởi chạy executable từ terminal đã cấu hình. Không tải tự động binary từ Internet.
 
 ## 3. Windows: portable và installer
 
@@ -144,3 +144,6 @@ Sau khi xác nhận build/test Windows/Linux, cần chạy cargo clippy, cargo a
 
 ## Dependency license notice (T090)
 Windows portable/installer and Linux development packaging now include `third-party-notices/` with the exact CDLA-Permissive-2.0 agreement for locked `webpki-roots 1.0.12`. This is one reviewed dependency notice, not a complete release notice inventory or license for the application. See [license review](security/LICENSE-REVIEW.md). Do not distribute publicly until owner licensing, complete notices and required release gates are resolved.
+
+### T094 development packaging
+Packagers verify the exact CA agreement before building and after staging, carry original path-vendor notices, and retain SECURITY.md in the Windows installer. The new CI builds actual Linux headless/desktop tar.gz and Windows portable ZIP/installer, checks exact file inventory, SHA-256, safe negative controls and CLI help, and attempts a silent private runner installation using only preinstalled Inno Setup. Native binaries are deliberately not bundled. No release upload/signing or full registry/native notice certification. Actual results pending. See `specs/002-dependency-remediation/runtime-uat.md`.

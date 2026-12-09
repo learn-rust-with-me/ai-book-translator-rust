@@ -123,3 +123,7 @@
 - [x] T092B Verify actual scoped policy regression and committed Security Gates (default plus full workspace/all-features), all 11 push workflows and unchanged lock on d00b9b2. All passed; strict audit zero warnings, deny all four categories OK; no further exception or regression fix required. Actual package/notice bundle execution remains separate.
 - [x] T093 Prepare consolidated integration branch and draft PR from the verified Phase 002 source, retaining all stacked PRs and exact lock; audit branch ancestry and exclude superseded divergent renderer experiment. Documentation-only delta records evidence and remaining gates.
 - [ ] T094 Verify the actual consolidated PR merge revision, independent changed-file/human review and real target desktop GUI/IME/GPU/picker/theme acceptance. Complete packaging/native notice and deployment review as applicable. Recheck master/head, all required gates and owner authorization before T057 merge. No automatic release.
+
+- [x] T094A Verify original PR #5 merge revision c5caef7 and all 11 PR workflows; inspect trust-boundary source and package scripts, identify worker output privacy/limit and package notice/documentation gaps.
+- [x] T094B Implement narrow worker redaction/post-exit bounds with tests, exact notice/package changes, actual Windows/Linux packaging acceptance CI and operator UAT checklist. No dependency or policy change.
+- [ ] T094C Verify fresh exact merge CI, actual package test results and remaining human review/UAT. Fix failures without weakening gates. Only then consider T057.

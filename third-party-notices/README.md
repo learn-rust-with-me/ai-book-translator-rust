@@ -11,3 +11,6 @@ This directory accompanies AI Book Translator development artifacts; it is not a
 - Canonical agreement: https://cdla.dev/permissive-2.0/.
 
 Section 2.1 requires the agreement text to accompany shared Data, including modified Data. The bundle retains this text conservatively with the compiled application that uses the root data. This does not change TLS validation, trust roots, dependencies, or the license of any first-party or other third-party code. No complete release compliance, public distribution permission, or owner approval of a policy exception is asserted. Review all dependency and native library notices before external distribution.
+
+## Path-vendored notices in development packages
+The packagers additionally copy the original license files for the six committed path-vendored packages into `third-party-notices/vendor/`, preserving their paths and bytes, including both original inlined ttf-parser agreements. These are development bundles; this is still not a complete registry/native dependency notice inventory or a grant of first-party distribution rights. The CDLA agreement must match the reviewed 2371-byte SHA-256 before packaging. No native binaries are automatically fetched or bundled by CI.

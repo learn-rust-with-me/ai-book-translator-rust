@@ -48,3 +48,6 @@ Strict Cargo Audit 0 findings; both Cargo Deny policy scopes PASS; Gitleaks PASS
 - [ ] With required review and conditional owner authorization, merge only the verified consolidated PR revision into master, recheck master SHA/CI, reconcile prior stacked PRs only after accepted merge, and start next Spec Kit phase from that SHA.
 
 No force push, branch deletion, automatic merge or release/tag. Keep the draft until the checklist is satisfied. This integration preparation changes documentation only, not production code, manifests, lock, licensing or workflow policy.
+
+## T094 revision evidence and remaining work
+PR #5 original head 659f363 / base 3b4b54e / proposed merge c5caef77f01eb635c72d7d23f6b04a4bf2d45652: eleven pull_request workflows SUCCESS; checkout logs directly verify the proposed merge SHA in standard/security jobs, exact tree matches integration head. New T094 fixes and packaging workflow require fresh exact-merge CI; prior evidence must not be attributed to new head. See runtime-uat.md for operator-only GUI/IME/GPU checks and verification.md for the risk review. Keep Draft and no merge.

@@ -7,6 +7,14 @@ function Run-Native([string]$Exe,[string[]]$Arguments) {
     & $Exe @Arguments
     if ($LASTEXITCODE -ne 0) { throw "$Exe failed ($LASTEXITCODE)" }
 }
+$noticeRel='third-party-notices/webpki-roots-1.0.12/CDLA-Permissive-2.0.txt'
+$noticeSha='e271993808fec50ab29350b39539cdec611a9103f827e0aa26d61da70e2d33f8'
+function Assert-CaNotice([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw 'Missing CA data notice' }
+    if ((Get-Item -LiteralPath $Path).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Unsafe CA data notice' }
+    if ((Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash -ine $noticeSha) { throw 'CA data notice checksum mismatch' }
+}
+Assert-CaNotice (Join-Path $root $noticeRel)
 if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) { throw 'Install Rust via rustup and MSVC C++ Build Tools first.' }
 if (-not (Test-Path -LiteralPath 'Cargo.lock')) {
     if (-not $BootstrapLock) { throw 'Cargo.lock missing. Run once with -BootstrapLock, review and keep Cargo.lock.' }
@@ -27,7 +35,30 @@ foreach ($name in @('ai-book-translator.exe','translator-desktop.exe')) {
 foreach ($name in @('README.md','DEPLOYMENT.md','SECURITY.md')) { Copy-Item -LiteralPath (Join-Path $root $name) -Destination $stage }
 # Carry the exact CA data license into the portable ZIP and installer staging.
 Copy-Item -LiteralPath (Join-Path $root 'third-party-notices') -Destination $stage -Recurse
-if (-not (Test-Path -LiteralPath (Join-Path $stage 'third-party-notices/webpki-roots-1.0.12/CDLA-Permissive-2.0.txt') -PathType Leaf)) { throw 'Missing required CA data notice' }
+Assert-CaNotice (Join-Path $stage $noticeRel)
+# Carry original notices for all six committed path-vendored packages.
+$vendorNotices=@(
+    'cosmic-text-font-probe/LICENSE-APACHE',
+    'cosmic-text-font-probe/LICENSE-MIT',
+    'cryoglyph/LICENSE-APACHE',
+    'cryoglyph/LICENSE-MIT',
+    'cryoglyph/LICENSE-ZLIB',
+    'fontdb-ttc-probe/LICENSE',
+    'fontdb-ttc-probe/TTF-PARSER-LICENSE-MIT',
+    'fontdb-ttc-probe/TTF-PARSER-LICENSE-APACHE',
+    'gpu-allocator/LICENSE-APACHE',
+    'gpu-allocator/LICENSE-MIT',
+    'iced_winit-font-probe/LICENSE',
+    'mundy/license.txt'
+)
+foreach ($rel in $vendorNotices) {
+    $source=Join-Path $root "vendor/$rel"
+    $dest=Join-Path $stage "third-party-notices/vendor/$rel"
+    if (-not (Test-Path -LiteralPath $source -PathType Leaf) -or ((Get-Item -LiteralPath $source).Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Missing or unsafe vendor notice' }
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dest) | Out-Null
+    Copy-Item -LiteralPath $source -Destination $dest
+    if ((Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $dest -Algorithm SHA256).Hash) { throw 'Vendor notice copy mismatch' }
+}
 if ($PdfiumSha256) {
     $dll=Join-Path $root 'native/pdfium.dll'
     if ($PdfiumSha256 -notmatch '^[A-Fa-f0-9]{64}$' -or -not (Test-Path -LiteralPath $dll)) { throw 'Provide native/pdfium.dll and trusted publisher SHA-256.' }

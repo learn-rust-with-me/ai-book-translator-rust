@@ -1,0 +1,97 @@
+name: Committed Cryoglyph integrity and GPU checks
+on:
+  push:
+    paths: ['.github/workflows/vendor-integrity.yml', 'vendor/cryoglyph/**', 'Cargo.toml', 'Cargo.lock', 'desktop/Cargo.toml']
+  pull_request:
+    paths: ['.github/workflows/vendor-integrity.yml', 'vendor/cryoglyph/**', 'Cargo.toml', 'Cargo.lock', 'desktop/Cargo.toml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integrity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify vendored source, license bytes and lock identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, pathlib, shutil, tempfile, tomllib
+          root = pathlib.Path('vendor/cryoglyph')
+          data = json.loads((root / 'ABT-PROVENANCE.json').read_text())
+          assert data['schema'] == 1 and data['crate'] == 'cryoglyph' and data['version'] == '0.1.0'
+          assert data['registry_archive_sha256'] == '08bc795bdbccdbd461736fb163930a009da6597b226d6f6fce33e7a8eb6ec519'
+          assert data['upstream_commit'] == 'bb8f59f9f075267f44448e271c867b1278bfd849'
+          expected_names = {
+              '.cargo_vcs_info.json', 'Cargo.toml', 'Cargo.toml.orig',
+              'LICENSE-APACHE', 'LICENSE-MIT', 'LICENSE-ZLIB', 'README.md',
+              'src/cache.rs', 'src/error.rs', 'src/lib.rs', 'src/shader.wgsl',
+              'src/text_atlas.rs', 'src/text_render.rs', 'src/viewport.rs'
+          }
+          assert set(data['files']) == expected_names
+          def verify(directory):
+              paths = list(directory.rglob('*'))
+              if any(p.is_symlink() for p in paths):
+                  raise ValueError('unexpected symlink')
+              actual = {p.relative_to(directory).as_posix() for p in paths if p.is_file()}
+              if actual != expected_names | {'ABT-PROVENANCE.json'}:
+                  raise ValueError('vendor file inventory mismatch')
+              for name, digest in data['files'].items():
+                  if hashlib.sha256((directory / name).read_bytes()).hexdigest() != digest:
+                      raise ValueError('vendor digest mismatch: ' + name)
+          verify(root)
+          with tempfile.TemporaryDirectory() as tmp:
+              fixture = pathlib.Path(tmp) / 'copy'
+              shutil.copytree(root, fixture)
+              (fixture / 'src/lib.rs').write_bytes(b'tampered')
+              try:
+                  verify(fixture)
+              except ValueError:
+                  pass
+              else:
+                  raise AssertionError('tampered file was accepted')
+          manifest = tomllib.loads((root / 'Cargo.toml').read_text())
+          assert manifest['package']['license'] == 'MIT OR Apache-2.0 OR Zlib'
+          assert manifest['dependencies']['lru']['version'] == '=0.18.5'
+          assert manifest['dependencies']['lru']['default-features'] is False
+          assert not any(k in manifest for k in ('example', 'bench', 'dev-dependencies'))
+          workspace = tomllib.loads(pathlib.Path('Cargo.toml').read_text())
+          assert workspace['patch']['crates-io']['cryoglyph']['path'] == 'vendor/cryoglyph'
+          assert 'vendor/cryoglyph' in workspace['workspace']['exclude']
+          packages = tomllib.loads(pathlib.Path('Cargo.lock').read_text())['package']
+          assert [p['version'] for p in packages if p['name'] == 'lru'] == ['0.18.5']
+          cryo = [p for p in packages if p['name'] == 'cryoglyph']
+          assert len(cryo) == 1 and cryo[0]['version'] == '0.1.0' and 'source' not in cryo[0]
+          for name in ('paste', 'ravif', 'rav1e'):
+              assert not any(p['name'] == name for p in packages), name
+          for name in ('serde', 'serde_core', 'serde_derive'):
+              assert [p['version'] for p in packages if p['name'] == name] == ['1.0.228']
+          print('ABT-COMMITTED-VENDOR-INTEGRITY-PASS: all 14 reviewed files, tamper rejection, lru pin and dependency invariants')
+          PY
+  gpu-check:
+    needs: integrity
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install Linux desktop build requirements
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev libxkbcommon-dev libwayland-dev libx11-dev libfontconfig1-dev libgtk-3-dev
+      - run: rustup update stable
+      - run: rustup default stable
+      - name: Verify active GPU dependency graph
+        run: cargo tree -p translator-desktop --features iced/wgpu --locked -i lru
+      - name: Compile explicitly enabled GPU path with the committed vendor subset
+        run: cargo check -p translator-desktop --features iced/wgpu --all-targets --locked
+      - name: Ensure Cargo.lock was not rewritten
+        run: git diff --exit-code -- Cargo.lock

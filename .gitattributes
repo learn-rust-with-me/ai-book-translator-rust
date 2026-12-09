@@ -1,0 +1,6 @@
+# Preserve exact accepted vendor and lock bytes on Windows/Linux checkout.
+/Cargo.lock -text
+/Cargo.toml -text
+/vendor/cosmic-text-font-probe/** -text
+/vendor/fontdb-ttc-probe/** -text
+/vendor/iced_winit-font-probe/** -text

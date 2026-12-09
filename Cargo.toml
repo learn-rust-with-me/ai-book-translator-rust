@@ -5,7 +5,7 @@ edition = "2021"
 [workspace]
 members = ["desktop", "crates/iced-design-framework", "crates/security-core", "crates/task-scheduler"]
 resolver = "2"
-exclude = ["vendor/cryoglyph", "vendor/gpu-allocator", "vendor/mundy"]
+exclude = ["vendor/cryoglyph", "vendor/gpu-allocator", "vendor/mundy", "vendor/cosmic-text-font-probe", "vendor/fontdb-ttc-probe", "vendor/iced_winit-font-probe"]
 [dependencies]
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
@@ -36,3 +36,9 @@ cryoglyph = { path = "vendor/cryoglyph" }
 gpu-allocator = { path = "vendor/gpu-allocator" }
 
 mundy = { path = "vendor/mundy" }
+
+cosmic-text = { path = "vendor/cosmic-text-font-probe" }
+
+fontdb = { path = "vendor/fontdb-ttc-probe" }
+
+iced_winit = { path = "vendor/iced_winit-font-probe" }

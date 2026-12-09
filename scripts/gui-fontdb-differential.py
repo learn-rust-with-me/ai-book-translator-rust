@@ -12,8 +12,8 @@ root = pathlib.Path.cwd()
 assert root == pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve()
 temp = pathlib.Path(os.environ["RUNNER_TEMP"])
 mode = sys.argv[1]
-assert mode in ("baseline", "candidate")
-version = {"baseline": "0.23.0", "candidate": "0.24.0"}[mode]
+assert mode in ("baseline", "candidate", "committed")
+version = {"baseline": "0.23.0", "candidate": "0.24.0", "committed": "0.24.0"}[mode]
 manifest = root / "desktop/Cargo.toml"
 lock = root / "Cargo.lock"
 old_manifest, old_lock = manifest.read_bytes(), lock.read_bytes()
@@ -40,7 +40,7 @@ try:
     assert tomllib.loads(lock.read_text(encoding="utf-8")) == expected
     fixture_lock = lock.read_bytes()
     fixture_env = dict(os.environ)
-    fixture_env["ABT_FONTDB_TTC_BOUNDS"] = "1" if mode == "candidate" else "0"
+    fixture_env["ABT_FONTDB_TTC_BOUNDS"] = "0" if mode == "baseline" else "1"
     result = subprocess.run(
         ["cargo", "run", "-p", "translator-desktop", "--example", "abt_gui_fontdb", "--locked"],
         check=True, stdout=subprocess.PIPE, encoding="utf-8", timeout=1800, env=fixture_env,
@@ -53,10 +53,13 @@ try:
     if mode == "baseline":
         assert not marker.exists()
         marker.write_text(fingerprints[0], encoding="ascii")
-    else:
+    elif mode == "candidate":
         assert marker.read_text(encoding="ascii") == fingerprints[0], "font metadata or matching drift"
         assert "ABT-FONTDB-TTC-BOUNDS-PASS" in result.stdout
         print("ABT-GUI-FONTDB-DIFFERENTIAL-PASS", fingerprints[0])
+    else:
+        assert "ABT-FONTDB-TTC-BOUNDS-PASS" in result.stdout
+        print("ABT-COMMITTED-FONTDB-FIXTURE-PASS", fingerprints[0])
 finally:
     manifest.write_bytes(old_manifest)
     lock.write_bytes(old_lock)

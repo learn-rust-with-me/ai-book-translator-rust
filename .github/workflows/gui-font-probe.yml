@@ -1,8 +1,5 @@
 name: GUI font combined candidate (read-only)
 on:
-  push:
-    branches: ['002-dependency-remediation']
-    paths: ['.github/workflows/gui-font-probe.yml', 'scripts/*gui-font-probe.py', 'scripts/gui-fontdb-differential.py', 'scripts/prepare-fontdb-ttc-probe.py', 'scripts/export-gui-combined-probe.py', 'scripts/fixtures/gui_fontdb_probe.rs']
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,6 +20,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+          ref: 11ff2599230a078d2e40eb2099d82655460c4cd9 # historical combined candidate
       - run: rustup update stable && rustup default stable
       - name: Linux desktop and candidate FreeType/fontconfig prerequisites
         if: runner.os == 'Linux'

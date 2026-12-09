@@ -1,8 +1,9 @@
 name: Native Crossfont title rasterization (read-only)
 on:
   push:
-    branches: ['002-dependency-remediation']
-    paths: ['.github/workflows/native-crossfont-title-probe.yml', 'scripts/native-crossfont-title.py', 'scripts/fixtures/crossfont_title_probe.rs']
+    paths: ['.github/workflows/native-crossfont-title-probe.yml', 'scripts/native-*.py', 'scripts/fixtures/crossfont_title_probe.rs', 'scripts/verify-committed-gui-vendor.py', 'vendor/**', 'desktop/**', 'Cargo.toml', 'Cargo.lock', '.gitattributes']
+  pull_request:
+    paths: ['.github/workflows/native-crossfont-title-probe.yml', 'scripts/native-*.py', 'scripts/fixtures/crossfont_title_probe.rs', 'scripts/verify-committed-gui-vendor.py', 'vendor/**', 'desktop/**', 'Cargo.toml', 'Cargo.lock', '.gitattributes']
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,23 +26,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y pkg-config libdbus-1-dev libxkbcommon-dev libwayland-dev libx11-dev libfontconfig1-dev libfreetype6-dev libgtk-3-dev fonts-dejavu-core fonts-dejavu-extra fontconfig
           pkg-config --modversion freetype2 fontconfig
-      - name: Reproduce combined candidate using existing exact graph guards
+      - name: Verify exact committed GUI candidate
         run: |
           set -euo pipefail
           cargo fetch --locked
-          python scripts/prepare-gui-font-probe.py fontdb
-          cargo update -p cosmic-text
-          ABT_GUI_FONT_MODE=fontdb python scripts/prepare-fontdb-ttc-probe.py
-          cargo metadata --locked --format-version 1 > "$RUNNER_TEMP/abt-gui-font-meta.json"
-          python scripts/verify-gui-font-probe.py fontdb
-          python scripts/prepare-gui-font-probe.py wayland --extend-fontdb
-          cargo update -p iced_winit
-          cargo metadata --locked --format-version 1 > "$RUNNER_TEMP/abt-gui-font-meta.json"
-          python scripts/verify-gui-font-probe.py combined
+          cargo metadata --locked --format-version 1 > "$RUNNER_TEMP/abt-committed-gui-meta.json"
+          python scripts/verify-committed-gui-vendor.py "$RUNNER_TEMP/abt-committed-gui-meta.json"
           cp Cargo.lock "$RUNNER_TEMP/abt-gui-font-candidate.lock"
       - name: Exercise native FreeType font glyphs and exact upstream CSD pixmap renderer
         run: |
           set -euo pipefail
           python scripts/native-crossfont-title.py
           cmp Cargo.lock "$RUNNER_TEMP/abt-gui-font-candidate.lock"
-          python scripts/verify-gui-font-probe.py combined
+          python scripts/verify-committed-gui-vendor.py "$RUNNER_TEMP/abt-committed-gui-meta.json"

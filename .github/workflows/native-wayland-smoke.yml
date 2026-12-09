@@ -1,8 +1,9 @@
 name: Actual desktop Wayland compositor smoke (read-only)
 on:
   push:
-    branches: ['002-dependency-remediation']
-    paths: ['.github/workflows/native-wayland-smoke.yml', 'scripts/native-wayland-smoke.py']
+    paths: ['.github/workflows/native-wayland-smoke.yml', 'scripts/native-*.py', 'scripts/fixtures/crossfont_title_probe.rs', 'scripts/verify-committed-gui-vendor.py', 'vendor/**', 'desktop/**', 'Cargo.toml', 'Cargo.lock', '.gitattributes']
+  pull_request:
+    paths: ['.github/workflows/native-wayland-smoke.yml', 'scripts/native-*.py', 'scripts/fixtures/crossfont_title_probe.rs', 'scripts/verify-committed-gui-vendor.py', 'vendor/**', 'desktop/**', 'Cargo.toml', 'Cargo.lock', '.gitattributes']
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,20 +25,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y pkg-config libdbus-1-dev libxkbcommon-dev libwayland-dev libx11-dev libfontconfig1-dev libfreetype6-dev libgtk-3-dev fonts-dejavu-core fonts-dejavu-extra fontconfig weston wayland-utils dbus
-      - name: Reproduce combined candidate, require exact verified Linux lock
+      - name: Verify exact committed GUI candidate
         run: |
           set -euo pipefail
           cargo fetch --locked
-          python scripts/prepare-gui-font-probe.py fontdb
-          cargo update -p cosmic-text
-          ABT_GUI_FONT_MODE=fontdb python scripts/prepare-fontdb-ttc-probe.py
-          cargo metadata --locked --format-version 1 > "$RUNNER_TEMP/abt-gui-font-meta.json"
-          python scripts/verify-gui-font-probe.py fontdb
-          python scripts/prepare-gui-font-probe.py wayland --extend-fontdb
-          cargo update -p iced_winit
-          cargo metadata --locked --format-version 1 > "$RUNNER_TEMP/abt-gui-font-meta.json"
-          python scripts/verify-gui-font-probe.py combined
-          echo 'b6f270566568e866aa86747dc1be260cdcec2755a5497e7748fee29dedeb548b  Cargo.lock' | sha256sum -c -
+          cargo metadata --locked --format-version 1 > "$RUNNER_TEMP/abt-committed-gui-meta.json"
+          python scripts/verify-committed-gui-vendor.py "$RUNNER_TEMP/abt-committed-gui-meta.json"
           cp Cargo.lock "$RUNNER_TEMP/abt-gui-font-candidate.lock"
       - name: Build actual default CPU desktop
         run: |
@@ -49,4 +42,4 @@ jobs:
           set -euo pipefail
           dbus-run-session -- python scripts/native-wayland-smoke.py
           cmp Cargo.lock "$RUNNER_TEMP/abt-gui-font-candidate.lock"
-          python scripts/verify-gui-font-probe.py combined
+          python scripts/verify-committed-gui-vendor.py "$RUNNER_TEMP/abt-committed-gui-meta.json"

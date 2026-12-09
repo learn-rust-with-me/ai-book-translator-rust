@@ -69,3 +69,7 @@
 - [x] T052 Inspect PDFium retry 48249635621: Linux resolver/check/strict Clippy passed with chrono absent, native round-trip failed on second Book::init with PdfiumLibraryBindingsAlreadyInitialized.
 - [x] T053 Add candidate process-wide PDFium runtime with checked/canonical path resolution, serialized fallible initialization, no system fallback or library switching, and regression for concurrent initialization, repeated reads, missing path and different-path rejection. Keep full native round-trip and OCR tests.
 - [ ] T054 Verify both OS lifecycle, all native PDF/OCR/preview/backup checks, exact lock/hash and strict audit; review candidate before import.
+
+- [x] T055 Record owner conditional permission to merge tested increments into master; preserve constitution and security gates, no automatic release. Current stacked PRs remain open/draft because outstanding acceptance and dependency/license blockers remain.
+- [x] T056 Fix lifecycle regression Clippy err_expect finding with explicit Result match (does not require Pdfium: Debug or suppress lint); rerun candidate.
+- [ ] T057 Review and validate consolidated accepted head against current master; all applicable tests, dependency/security/license checks and required review must pass. Merge only verified eligible revision; verify master and branch next phase from accepted SHA. No release implied.

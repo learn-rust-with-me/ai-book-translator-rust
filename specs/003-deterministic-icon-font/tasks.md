@@ -46,3 +46,5 @@
 - [x] T007C.1b Create isolated two-parent proposed-merge commit `904fe94cbcd6cdc07852601a943e3ad8c55b496e` with frozen master and T007 source, identical source tree; all 13 applicable workflows triggered. No master/PR #5 change.
 - [ ] T007C.2a Accept all exact-head candidate workflow/job results, logs and negative controls; remediate failures in isolated validation and refreeze if needed. T007C remains pending.
 - [ ] T008 Execute real operator matrix and distribution/security/human review per `specs/003-deterministic-icon-font/t008-operator-uat.md` after T007C acceptance; no merge or release authorization.
+
+- [x] T007C.2a-progress Record attempt-1 partial exact-head CI observation: 12/13 workflow PASS, 1 RUNNING, 0 FAIL; 19/20 job PASS, 1 RUNNING. Reverify ordered parents/source tree, 106/106 materialized Git blobs and sizes; inspect 19 completed job logs. Windows/Linux packaging and security passed. Only Windows renderer job 149021579602 pending. Evidence `security/evidence/t007c-904fe94-ci-progress.json`. T007C.2a, T007C and T008 remain unchecked; no policy or runtime changes.

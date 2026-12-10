@@ -1,0 +1,441 @@
+{
+  "schema": 1,
+  "task": "T007C.2a-progress",
+  "date": "2026-12-10",
+  "checkpoint": "T007C_WAITING_PROPOSED_MERGE_EXACT_HEAD_CI",
+  "status": "IN_PROGRESS",
+  "candidate_sha": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+  "candidate_branch": "validation/t007c-proposed-merge",
+  "candidate_tree": "b2157293aae2eee023c58316d17a7e4082747bd6",
+  "ordered_parents": [
+    "3b4b54ef90cd16ca46dd31fe813fd8fe8564f9ff",
+    "00b38f16d64737476b5c3d2764373d96bcc61448"
+  ],
+  "integration_head_at_observation": "1697ec6cdfb3418dfedd15f4bd0289a023e78863",
+  "pr5": {
+    "head": "784c0f2a89648747fb2613ddecf6f28fa3193eeb",
+    "state": "open",
+    "draft": true
+  },
+  "counts": {
+    "workflows": 13,
+    "workflow_pass": 12,
+    "workflow_pending": 1,
+    "workflow_nonpass": 0,
+    "jobs": 20,
+    "job_pass": 19,
+    "job_pending": 1,
+    "job_nonpass": 0
+  },
+  "scope": "Raw exact-head push-run listing verified 13 runs at attempt 1. Latest job/step summaries reviewed for all 20 jobs; decoded logs inspected for the 19 completed successful jobs. Raw package and renderer job records rechecked for exact SHA and attempt 1. Remaining Windows renderer is in progress; not a PASS or full acceptance.",
+  "workflows": [
+    {
+      "id": 48508842899,
+      "name": "Security gates",
+      "head_sha": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 149021579269,
+          "name": "dependency-policy",
+          "status": "completed",
+          "conclusion": "success",
+          "decoded_log_reviewed": true
+        },
+        {
+          "id": 149021579853,
+          "name": "secret-scan",
+          "status": "completed",
+          "conclusion": "success",
+          "decoded_log_reviewed": true
+        }
+      ]
+    },
+    {
+      "id": 48508842998,
+      "name": "Rust build and tests",
+      "head_sha": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 149021579750,
+          "name": "build (ubuntu-latest)",
+          "status": "completed",
+          "conclusion": "success",
+          "decoded_log_reviewed": true
+        },
+        {
+          "id": 149021580530,
+          "name": "build (windows-latest)",
+          "status": "completed",
+          "conclusion": "success",
+          "decoded_log_reviewed": true
+        }
+      ]
+    },
+    {
+      "id": 48508842778,
+      "name": "Committed icon renderer",
+      "head_sha": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+      "run_attempt": 1,
+      "status": "in_progress",
+      "conclusion": null,
+      "jobs": [
+        {
+          "id": 149021579069,
+          "name": "renderer (ubuntu-latest)",
+          "status": "completed",
+          "conclusion": "success",
+          "decoded_log_reviewed": true
+        },
+        {
+          "id": 149021579602,
+          "name": "renderer (windows-latest)",
+          "status": "in_progress",
+          "conclusion": null,
+          "decoded_log_reviewed": false
+        }
+      ]
+    },
+    {
+      "id": 48508842737,
+      "name": "Development packaging",
+      "head_sha": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 149021579264,
+          "name": "linux-packages",
+          "status": "completed",
+          "conclusion": "success",
+          "decoded_log_reviewed": true
+        },
+        {
+          "id": 149021579682,
+          "name": "windows-packages",
+          "status": "completed",
+          "conclusion": "success",
+          "decoded_log_reviewed": true
+        }
+      ]
+    },
+    {
+      "id": 48508842853,
+      "name": "GUI font regression",
+      "head_sha": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 149021580886,
+          "name": "font-regression (ubuntu-latest)",
+          "status": "completed",
+          "conclusion": "success",
+          "decoded_log_reviewed": true
+        },
+        {
+          "id": 149021581262,
+          "name": "font-regression (windows-latest)",
+          "status": "completed",
+          "conclusion": "success",
+          "decoded_log_reviewed": true
+        }
+      ]
+    },
+    {
+      "id": 48508842821,
+      "name": "Vendor integrity and GPU",
+      "head_sha": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 149021579397,
+          "name": "integrity",
+          "status": "completed",
+          "conclusion": "success",
+          "decoded_log_reviewed": true
+        },
+        {
+          "id": 149021640731,
+          "name": "gpu-check (ubuntu-latest)",
+          "status": "completed",
+          "conclusion": "success",
+          "decoded_log_reviewed": true
+        },
+        {
+          "id": 149021640864,
+          "name": "gpu-check (windows-latest)",
+          "status": "completed",
+          "conclusion": "success",
+          "decoded_log_reviewed": true
+        }
+      ]
+    },
+    {
+      "id": 48508842859,
+      "name": "Native Crossfont",
+      "head_sha": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 149021579390,
+          "name": "native-title",
+          "status": "completed",
+          "conclusion": "success",
+          "decoded_log_reviewed": true
+        }
+      ]
+    },
+    {
+      "id": 48508842818,
+      "name": "Wayland smoke",
+      "head_sha": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 149021579291,
+          "name": "wayland-cpu",
+          "status": "completed",
+          "conclusion": "success",
+          "decoded_log_reviewed": true
+        }
+      ]
+    },
+    {
+      "id": 48508842889,
+      "name": "Windows native PDF/OCR",
+      "head_sha": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 149021580155,
+          "name": "native-windows",
+          "status": "completed",
+          "conclusion": "success",
+          "decoded_log_reviewed": true
+        }
+      ]
+    },
+    {
+      "id": 48508842848,
+      "name": "Linux native PDF/OCR",
+      "head_sha": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 149021578985,
+          "name": "native-linux",
+          "status": "completed",
+          "conclusion": "success",
+          "decoded_log_reviewed": true
+        }
+      ]
+    },
+    {
+      "id": 48508842923,
+      "name": "XDG portal and theme",
+      "head_sha": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 149021579474,
+          "name": "protocol",
+          "status": "completed",
+          "conclusion": "success",
+          "decoded_log_reviewed": true
+        }
+      ]
+    },
+    {
+      "id": 48508842924,
+      "name": "Scoped license policy",
+      "head_sha": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 149021579190,
+          "name": "license-regression",
+          "status": "completed",
+          "conclusion": "success",
+          "decoded_log_reviewed": true
+        }
+      ]
+    },
+    {
+      "id": 48508842879,
+      "name": "Linux Secret Service",
+      "head_sha": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+      "run_attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 149021579520,
+          "name": "linux-keyring",
+          "status": "completed",
+          "conclusion": "success",
+          "decoded_log_reviewed": true
+        }
+      ]
+    }
+  ],
+  "materialization": {
+    "index": "security/evidence/t007a-verified-materialization-index.json",
+    "expected": 106,
+    "matched_git_blob_and_size": 106,
+    "mismatches": [],
+    "recursive_tree_truncated": false
+  },
+  "metadata": {
+    "all_targets": [
+      579,
+      "938c7c5fcb3a10855dc730a4e80b39d3e4926984a28e9159a3a9962a69923c94"
+    ],
+    "windows_msvc": [
+      357,
+      "f6dbad9eb7dd80ec51cd2e7a72fd5b5c2c342806854ee88e73536f6d4e95059d"
+    ],
+    "linux_gnu": [
+      413,
+      "aa5d424f46ab065ba5c07f0c571b21a732c775bd2c16cd6ee6932db64e7ea3d8"
+    ],
+    "default": [
+      551,
+      "54ca8e9ef496271525483e83eb097fd78450bfb224a47964fc625a4b71ba4c5c"
+    ],
+    "both_scope_markers_job_ids": [
+      149021580886,
+      149021581262,
+      149021640731,
+      149021640864,
+      149021579291,
+      149021579390,
+      149021579190
+    ]
+  },
+  "vendor": {
+    "icon_files": 92,
+    "gui_files": 52,
+    "lock_sha256": "982f589e909363f90e2fb65506f854254fbf95fb5c9c7fc5cd2b13b00556d8d3",
+    "font_sha256": "ac2231ef8e7cf59cf511418935bbeb232f073eaff583479aa2d493723c5735e4",
+    "notices": 6,
+    "integrity_job": 149021579397
+  },
+  "security": {
+    "cargo_audit_deny_warnings": "success (579 dependencies, 1640 loaded advisories)",
+    "cargo_deny_default_and_all_features": "success",
+    "gitleaks": "no leaks found",
+    "license_controls": "unpublished-only and wrong-version rejected exit 4; exact-version accepted exit 0; policy unchanged",
+    "deny_toml_blob": "83392a98b08dd7dfde895bea330c40988fdbb012"
+  },
+  "tests": {
+    "workspace_linux": {
+      "passed": 83,
+      "failed": 0,
+      "ignored": 5
+    },
+    "workspace_windows": {
+      "passed": 82,
+      "failed": 0,
+      "ignored": 5
+    },
+    "ignored_tests_not_counted_as_executed": true
+  },
+  "renderer": {
+    "linux": {
+      "job": 149021579069,
+      "legacy_and_per_unit_linking": "pass",
+      "rasterizations": 70,
+      "configurations": [
+        "cpu",
+        "gpu"
+      ],
+      "new_and_fira_present_original_absent": true,
+      "binary_sha256": [
+        "1b63a029f2f4711771a71861accdcb83431e824a6d1c11aebdb0c26e2d875233",
+        "8d9df2f8f78d3935bc8bbce7fe76da37e910e79638badf67658a389cca9ef40c"
+      ]
+    },
+    "windows": {
+      "job": 149021579602,
+      "status": "in_progress",
+      "rasterizations_accepted": 0
+    },
+    "cpu_gpu_compiler_units": "pass both OS",
+    "crossfont_vietnamese_checks": 208,
+    "ttc_bounds": "pass both OS"
+  },
+  "packages": {
+    "linux": {
+      "job": 149021579264,
+      "headless_sha256": "1ac1692d8568696dc489f09cc1de76d7e1bb97211835fb2883473aed0208d26a",
+      "desktop_sha256": "913cec437ca1d89e051f0fd2cc9ab55ba482ac05f2742c65476838fac34c3dd4",
+      "inventory_counts": [
+        30,
+        31
+      ]
+    },
+    "windows": {
+      "job": 149021579682,
+      "portable_sha256": "c245b674436f14ab5a0b3e5e06eba68ca37452f2446a0996c4ae2af21f0c6cdf",
+      "installer_payload_marker_sha256": "c0e70625a98e7a069f03dbdba3dc89cfab3d1b140ce262685400f619eb8df1d4",
+      "inventory_counts": [
+        30,
+        30
+      ]
+    },
+    "both_os_markers": [
+      "ABT-PACKAGE-NEGATIVE-CONTROLS-PASS",
+      "ABT-PACKAGE-CLI-HELP-PASS",
+      "ABT-PACKAGE-LOCK-UNCHANGED-PASS",
+      "ABT-FIRA-NOTICE-AND-EMBEDDED-IDENTITY-PASS",
+      "ABT-T007-EMBEDDED-ICONS-AND-SIX-NOTICES-PASS"
+    ],
+    "independent_artifact_execution": false
+  },
+  "native": {
+    "wayland": "actual private compositor frame and five decoration surfaces",
+    "pdfium": "lifecycle, 142 glyphs, CLI preview and backup/restore both OS",
+    "portal": "single/multi/folder/save/cancel UTF-8, dark/light theme protocol",
+    "secret_service": "old/new write/read, overwrite, delete, absent and fail-closed"
+  },
+  "pending": [
+    {
+      "run": 48508842778,
+      "job": 149021579602,
+      "reason": "Windows renderer still in progress; inspect final conclusion and actual CPU/GPU/link/35+35 rasterization/binary markers"
+    }
+  ],
+  "limits": [
+    "CI snapshot only; do not claim final T007C acceptance.",
+    "No independent real desktop/physical GPU UAT, independent package execution, full distribution notice approval or independent human release review.",
+    "Exact Tiny-Skia archive revision unresolved; previous owner staging acceptance unchanged.",
+    "Pinned actions/checkout emits Node.js 20 deprecation warning; no pin change made.",
+    "The evidence commit is documentation-only; candidate SHA is unchanged and CI does not certify a new integration HEAD."
+  ],
+  "t007c_accepted": false,
+  "t008_gates_preserved": true,
+  "master_merge_authorized": false,
+  "release_authorized": false
+}

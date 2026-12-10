@@ -1,0 +1,43 @@
+name: T008 Evidence Collector
+on:
+  push:
+    branches: [integration/t007-permanent-icon-vendor]
+    paths:
+      - 'tools/t008-evidence/**'
+      - '.github/workflows/t008-evidence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  collector:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Checkout frozen candidate
+        uses: actions/checkout@v4
+        with:
+          ref: 904fe94cbcd6cdc07852601a943e3ad8c55b496e
+          path: frozen-candidate
+          persist-credentials: false
+      - name: Regression tests
+        working-directory: tools/t008-evidence
+        run: cargo test --offline
+      - name: Actual candidate and negative control
+        shell: pwsh
+        run: |
+          $manifest = "tools/t008-evidence/Cargo.toml"
+          $evidence = cargo run --offline --quiet --manifest-path $manifest -- frozen-candidate
+          if ($LASTEXITCODE -ne 0) { throw "candidate rejected" }
+          $record = $evidence | ConvertFrom-Json
+          if ($record.status -ne "PREFLIGHT_VERIFIED_ONLY" -or $record.operator_matrix.Count -ne 14 -or @($record.operator_matrix | Where-Object status -ne "NOT_RUN").Count -ne 0 -or $record.merge_authorized -or $record.release_authorized) { throw "invalid evidence" }
+          cargo run --offline --quiet --manifest-path $manifest -- .
+          if ($LASTEXITCODE -eq 0) { throw "wrong candidate accepted" }
+          Write-Output "ABT-T008-COLLECTOR-REGRESSION-PASS"
+          exit 0

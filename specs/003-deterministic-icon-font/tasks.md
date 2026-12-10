@@ -6,7 +6,7 @@
 - [x] T004 Implement actual package notice/installer proof, CPU/GPU executable identity and renderer shaping/raster fixture, private Wayland smoke, exact-byte exports.
 - [x] T005 Execute and inspect both OS candidate matrix jobs; fix compile/format/runtime failures without weakening checks. Technical acceptance at 8920ec5.
 - [ ] T006 Compare exported bytes and reviewed graph, source/notice inventory and original-font absence; independent provenance and attribution review.
-- [ ] T007 If accepted, stage minimal permanent vendor/lock and reviewed guard migration in a new integration candidate, revalidate all required workflows.
+- [x] T007 Permanent vendor/lock staging and reviewed guard migration, accepted technically on the frozen proposed-merge candidate. Owner staging scope only; T008 and separate merge/release approval remain required.
 - [ ] T008 Actual Windows/Linux operator UAT, full applicable native/registry notice review and independent human review; T057 only after all gates.
 
 - [x] T005A Diagnose both failed jobs and independently reassemble/hash Linux font export, 5/5 generator tests PASS; fix checkout byte pin and raw license retrieval blocker with explicit provisional notice evidence.
@@ -32,7 +32,7 @@
 - [x] T007A.1 Record explicit approval, preserve historical evidence, create separate integration branch, implement exact materialization exporter and permanent vendor verification/projection guard.
 - [x] T007A.2 Validate both source export jobs: corrected 48488603832 PASS, all 106 files and exact deterministic source ZIP independently rehashed and identical. Exact Git blobs verified; no synthetic lock.
 - [x] T007B Atomic import of verified Cargo lock/manifest, vendor source/font/notices, package wiring and narrow migration of existing hard-coded lock/manifest and embedded font guards. Run exact-head full CI on committed sources and independent candidate renderer probes.
-- [ ] T007C Full integration acceptance, reviewed proposed-merge CI; no merge/master/release. T008 real operator visual/IME/accessibility/hardware GPU UAT and distribution/independent human release review remain required.
+- [x] T007C Technical integration acceptance, reviewed proposed-merge CI; no merge/master/release. T008 real operator visual/IME/accessibility/hardware GPU UAT and distribution/independent human release review remain required.
 - [x] T007A.2a Diagnose 48488233996: both jobs PASS but source handoff has three CRLF-only differences; reject exact handoff. Canonical Git blob input fix; rerun both OS. Evidence security/evidence/t007a-materialization-48488233996.json.
 - [x] T007B.1 Implement atomic import of 92 reviewed vendor files, real Cargo lock/root manifest, six notices, actual package and installer wiring, migrated exact baseline/provenance/metadata/embedded-font guards and committed renderer workflow. See `security/evidence/t007b-materialization-and-import.json`.
 - [x] T007B.2 Nghiệm thu full committed exact-head CI on Windows/Linux; diagnose and remediate any actual regression, including renderer/metadata/security/package/native gates. No acceptance based solely on materialization success.
@@ -41,10 +41,14 @@
 - [x] T007B.2c Accept fresh exact-head all 13 workflows and all jobs including ABT-T007-METADATA-SCOPE-SEPARATION-PASS and actual default-scope rejection, legacy GUI/TTC/Crossfont/Wayland/scoped license negative controls. Only then prepare T007C; T008 gates unchanged.
 - [x] T007B.2c acceptance evidence: all 13 exact-head workflows and 20 jobs at 0d05066 pass. Seven formerly failing jobs prove actual default/all-features negative control and 551/579 scope separation. Full renderer, TTC, Crossfont, Wayland, license controls, native and package CI pass. See `security/evidence/t007b2c-0d05066-ci.json`.
 - [x] T007C.1 Freeze current integration and master SHA; perform complete tree/commit review (master compare response capped at 300 entries), review PR #5 ancestry without modifying it, select isolated proposed-merge validation target. Run required exact-head/proposed-merge CI without changing master or releasing.
-- [ ] T007C.2 Record proposed-merge CI and any differences or blockers; require T008 real operator UAT and complete distribution/independent release review before any separately authorized release decision.
+- [x] T007C.2 Record proposed-merge CI and any differences or blockers; require T008 real operator UAT and complete distribution/independent release review before any separately authorized release decision.
 - [x] T007C.1a Exhaustive recursive tree/commit-chain scope review, exact 106-file imported inventory, unchanged policy, no unexpected T007 paths; evidence `security/evidence/t007c-full-tree-and-history-review.json`.
 - [x] T007C.1b Create isolated two-parent proposed-merge commit `904fe94cbcd6cdc07852601a943e3ad8c55b496e` with frozen master and T007 source, identical source tree; all 13 applicable workflows triggered. No master/PR #5 change.
-- [ ] T007C.2a Accept all exact-head candidate workflow/job results, logs and negative controls; remediate failures in isolated validation and refreeze if needed. T007C remains pending.
+- [x] T007C.2a Accept all exact-head candidate workflow/job results, logs and negative controls; no remediation required on final candidate. Technical acceptance only.
 - [ ] T008 Execute real operator matrix and distribution/security/human review per `specs/003-deterministic-icon-font/t008-operator-uat.md` after T007C acceptance; no merge or release authorization.
 
 - [x] T007C.2a-progress Record attempt-1 partial exact-head CI observation: 12/13 workflow PASS, 1 RUNNING, 0 FAIL; 19/20 job PASS, 1 RUNNING. Reverify ordered parents/source tree, 106/106 materialized Git blobs and sizes; inspect 19 completed job logs. Windows/Linux packaging and security passed. Only Windows renderer job 149021579602 pending. Evidence `security/evidence/t007c-904fe94-ci-progress.json`. T007C.2a, T007C and T008 remain unchecked; no policy or runtime changes.
+
+- [x] T007C.2-final Accept exact proposed-merge candidate `904fe94cbcd6cdc07852601a943e3ad8c55b496e`: 13/13 workflows and 20/20 jobs (all attempt 1), 106/106 materialized blobs/sizes, seven scope-negative-control jobs, 140 icon rasterizations, 208 Crossfont checks and both platform packaging/security gates. Final evidence `security/evidence/t007c-904fe94-ci-final.json`. T008 remains entirely unexecuted; no merge/release.
+- [ ] T008A Run actual Windows and Linux desktop operator UAT-01 through UAT-07 (14 cells), independently build/verify packages, record sanitized evidence and remediate on an isolated ref if needed; preserve candidate identity and refreeze/retest after source changes.
+- [ ] T008B Complete applicable native CVE/isolation, registry/native distribution notices, IdP/provider interoperability and independent human code/security/release review; preserve all Phase 002 gates. No automatic merge or release.

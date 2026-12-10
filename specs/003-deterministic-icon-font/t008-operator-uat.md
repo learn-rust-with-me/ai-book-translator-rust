@@ -1,6 +1,6 @@
 # T008 — Operator UAT and distribution readiness (prepared, not executed)
 
-Status: BLOCKED pending T007C exact proposed-merge CI acceptance. The original Phase 002 [runtime UAT](../002-dependency-remediation/runtime-uat.md) remains required; this handoff updates only the candidate identity and adds icon-specific evidence. Do not use the earlier PR #5 checkout as evidence for T007.
+Status: READY FOR OPERATOR / NOT RUN. T007C exact proposed-merge technical acceptance completed (13/13 workflows, 20/20 jobs, attempt 1); see [final evidence](../../security/evidence/t007c-904fe94-ci-final.json). All 14 operator cells remain NOT RUN; merge/release remain blocked. The original Phase 002 [runtime UAT](../002-dependency-remediation/runtime-uat.md) remains required; this handoff updates only the candidate identity and adds icon-specific evidence. Do not use the earlier PR #5 checkout as evidence for T007.
 
 ## Frozen validation target
 
@@ -10,7 +10,7 @@ Status: BLOCKED pending T007C exact proposed-merge CI acceptance. The original P
 - Base master: `3b4b54ef90cd16ca46dd31fe813fd8fe8564f9ff`
 - If any candidate source changes, refreeze and obtain new exact-head CI; do not reuse old operator results automatically.
 
-## Clean local checkout (only after T007C acceptance)
+## Clean local checkout (T007C technical prerequisite satisfied)
 
 Windows PowerShell:
 ```powershell
@@ -52,7 +52,7 @@ Require exact SHA and clean tracked source; install native prerequisites describ
 | UAT-06 PDF/OCR | NOT RUN | NOT RUN | Trusted local dependencies and synthetic PDF; source unchanged, every page accounted for, code/images preserved; no provider call |
 | UAT-07 deployment | NOT RUN | NOT RUN | Independently build or obtain verified development packages, verify SHA-256 and all required notices, isolated install/extract/uninstall, preserve test data |
 
-No CI artifact was uploaded by prior packaging workflows. Obtain independent packages through the documented local build procedure or a separately reviewed source-only CI artifact workflow; do not publish a release. Check six icon notices, Fira OFL, CDLA data notice, package inventory and actual installer payload; full native/registry notice review remains separate.
+The final proposed-merge packaging run 48508842737 passed both platform jobs but published zero artifacts (verified API listing). No CI artifact was uploaded by prior packaging workflows. Obtain independent packages through the documented local build procedure or a separately reviewed source-only CI artifact workflow; do not publish a release. Check six icon notices, Fira OFL, CDLA data notice, package inventory and actual installer payload; full native/registry notice review remains separate.
 
 ## Remaining release-blocking reviews
 

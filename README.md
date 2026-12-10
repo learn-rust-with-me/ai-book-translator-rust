@@ -4,8 +4,8 @@
 ## CURRENT DEVELOPMENT PLAN — bàn giao sang hội thoại mới
 
 **Cập nhật:** 2026-12-10 (Asia/Bangkok). **Version:** v0.9.5 development candidate.  
-**Checkpoint hiện hành:** `T007C_WAITING_PROPOSED_MERGE_EXACT_HEAD_CI`.  
-**Ưu tiên duy nhất tiếp theo:** **T007C.2 — Final Proposed-Merge CI Acceptance**.
+**Checkpoint hiện hành:** `T008_WAITING_OPERATOR_UAT_AND_DISTRIBUTION_REVIEW`.  
+**Ưu tiên duy nhất tiếp theo:** **T008 — Operator UAT & Distribution Readiness (14/14 ô NOT RUN; không release)**.
 
 Mục này là nguồn trạng thái hiện hành; các checkpoint, cảnh báo chưa biên dịch và hướng dẫn bootstrap ở phần lịch sử phía dưới không phải trạng thái mới nhất. Không mặc định đọc README của master: master chưa được phép merge. Đọc trực tiếp README trên [nhánh tích hợp](https://github.com/learn-rust-with-me/ai-book-translator-rust/blob/integration/t007-permanent-icon-vendor/README.md).
 
@@ -20,7 +20,7 @@ Mục này là nguồn trạng thái hiện hành; các checkpoint, cảnh báo 
 | T007B exact technical PASS | `0d050665cf3e7da0fa24d29d60d3946114b359cb` |
 | T007 source đã đóng băng để mô phỏng merge | `00b38f16d64737476b5c3d2764373d96bcc61448` |
 | Nhánh proposed-merge validation | `validation/t007c-proposed-merge` |
-| Exact candidate đang nghiệm thu | [`904fe94cbcd6cdc07852601a943e3ad8c55b496e`](https://github.com/learn-rust-with-me/ai-book-translator-rust/commit/904fe94cbcd6cdc07852601a943e3ad8c55b496e) |
+| Exact candidate đã nghiệm thu kỹ thuật | [`904fe94cbcd6cdc07852601a943e3ad8c55b496e`](https://github.com/learn-rust-with-me/ai-book-translator-rust/commit/904fe94cbcd6cdc07852601a943e3ad8c55b496e) |
 | Candidate Git tree | `b2157293aae2eee023c58316d17a7e4082747bd6` |
 
 Candidate có hai parent theo thứ tự master và T007 source đóng băng; tree trùng source. Đây là merge mô phỏng riêng, không phải merge master hay merge ref của PR thực tế. Các commit cập nhật README/bằng chứng trên nhánh tích hợp không tự động thay đổi candidate hoặc thừa hưởng kết quả exact-head CI của nó.
@@ -34,19 +34,19 @@ Candidate có hai parent theo thứ tự master và T007 source đóng băng; tr
 | T007A | DONE | 106 file xuất từ Windows/Linux trùng byte, 92 vendor files; actual Cargo lock, không dùng lock giả |
 | T007B | DONE | Exact head 0d05066: 13/13 workflow, 20/20 job PASS, sửa metadata default/all-features |
 | T007C.1 | DONE | Exhaustive Git tree/history review: 460 thay đổi, 78 commits, 106 imported blobs exact; tạo isolated proposed merge |
-| T007C.2 | IN PROGRESS | 12/13 workflow PASS, 1 RUNNING, 0 FAIL; 19/20 job PASS, 1 RUNNING. 106/106 materialized Git blobs và size khớp index; đã rà soát 19 log. Chỉ còn Windows Renderer job 149021579602. [Bằng chứng](security/evidence/t007c-904fe94-ci-progress.json). |
-| T008 | BLOCKED / NOT RUN | UAT Windows và Linux desktop thực tế, independent package test, native security, full distribution notices và independent human review |
+| T007C.2 | DONE — technical | 13/13 workflow, 20/20 job PASS tại 904fe94 (attempt 1); 106/106 materialized Git blobs, 140 icon rasterizations, 208 Crossfont checks, security và packaging PASS. [Final evidence](security/evidence/t007c-904fe94-ci-final.json). |
+| T008 | READY FOR OPERATOR / NOT RUN | UAT Windows và Linux desktop thực tế, independent package test, native security, full distribution notices và independent human review |
 | Mainline integration / release | NOT AUTHORIZED | Chỉ thực hiện khi có phê duyệt riêng sau tất cả gate; không tự merge master hoặc release |
 
 ### 3. T007C.2 — CI theo dõi exact candidate
 
-Snapshot kiểm tra 2026-12-10 (attempt 1, exact head): 12/13 workflow PASS, 1 RUNNING, 0 FAIL; 19/20 job PASS, 1 RUNNING. Chỉ còn Windows Renderer job 149021579602; không đánh dấu T007C DONE. [Bằng chứng](security/evidence/t007c-904fe94-ci-progress.json). Phải làm mới qua GitHub Actions khi tiếp tục:
+Final technical acceptance 2026-12-10 (attempt 1, exact head): 13/13 workflow, 20/20 job PASS, 0 FAIL, 0 RUNNING. Windows Renderer 149021579602 đã hoàn tất và log xác nhận đủ 35 CPU + 35 GPU rasterizations. [Final evidence](security/evidence/t007c-904fe94-ci-final.json). Kết quả chỉ áp dụng cho candidate đã đóng băng:
 
 | Workflow | Run ID | Trạng thái snapshot |
 |---|---|---|
 | Security Gates | [48508842899](https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48508842899) | PASS |
 | Rust Build & Tests | [48508842998](https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48508842998) | PASS |
-| Committed Icon Renderer | [48508842778](https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48508842778) | RUNNING |
+| Committed Icon Renderer | [48508842778](https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48508842778) | PASS |
 | Development Packaging | [48508842737](https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48508842737) | PASS |
 | GUI Font Regression | [48508842853](https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48508842853) | PASS |
 | Vendor Integrity & GPU | [48508842821](https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48508842821) | PASS |
@@ -58,9 +58,9 @@ Snapshot kiểm tra 2026-12-10 (attempt 1, exact head): 12/13 workflow PASS, 1 R
 | Scoped License Policy | [48508842924](https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48508842924) | PASS |
 | Linux Secret Service | [48508842879](https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48508842879) | PASS |
 
-Tác vụ ChatGPT theo dõi mỗi giờ đã được thiết lập cho 13 run này; chỉ báo cáo khi tất cả kết thúc, không tự sửa/push/merge/release. Không phụ thuộc vào việc tác vụ còn hoạt động: hội thoại mới phải tự kiểm tra GitHub.
+13 run đã hoàn tất; không cần chờ CI cũ. Hội thoại mới phải kiểm tra lại refs/attempt và evidence, không mặc định áp dụng PASS cho HEAD mới. Trạng thái tác vụ theo dõi tự động không quyết định acceptance.
 
-### 4. Quy trình tiếp tục T007C.2 (thực thi theo thứ tự)
+### 4. Quy trình nghiệm thu T007C.2 (đã hoàn tất; áp dụng lại nếu ref/source thay đổi)
 
 1. Đọc mục này, [Spec Kit tasks](specs/003-deterministic-icon-font/tasks.md), [T007 integration plan](specs/003-deterministic-icon-font/t007-integration.md) và [full tree/history evidence](security/evidence/t007c-full-tree-and-history-review.json).
 2. Kết nối GitHub; refetch master, PR #5, integration head và validation head. Xác nhận SHA, hai parent, tree và 13 workflow run ở trên. Nếu refs/source đổi, không tái sử dụng kết quả cũ: rà soát delta và freeze lại trước khi nghiệm thu.
@@ -68,7 +68,9 @@ Tác vụ ChatGPT theo dõi mỗi giờ đã được thiết lập cho 13 run n
 4. Acceptance: xác minh 106 materialized files, 92 icon + 52 GUI vendor files, exact graph 579/357/413; default/all-features 551/579, cả hai marker `ABT-T007-DEFAULT-METADATA-REJECTED-AS-ALL-FEATURES` và `ABT-T007-METADATA-SCOPE-SEPARATION-PASS`; 140 icon rasterizations, 208 Crossfont checks, TTC, CPU/GPU compile separation, Fira present/old Iced Icons absent; native Wayland, strict Audit/Deny/Gitleaks, scoped license controls, sáu notices và actual package/installer payload, PDF/OCR, portal và Secret Service. Đối chiếu đầy đủ log và evidence; không tính skipped/ignored là test đã chạy.
 5. Khi toàn bộ CI kỹ thuật PASS, lưu evidence exact-head (run/job IDs, kết quả, markers, giới hạn) trong `security/evidence/`, cập nhật tasks, plan và mục README này. Hoàn tất T007C kỹ thuật, chuyển sang T008 operator handoff. Không coi synthetic merge là actual PR merge approval/branch protection approval.
 
-### 5. T008 — các gate không được bỏ qua
+### 5. T008 — công việc ưu tiên tiếp theo và các gate không được bỏ qua
+
+T007C technical prerequisite đã PASS. T008 sẵn sàng bàn giao cho operator, chưa có kết quả UAT. Bắt đầu bằng checkout đúng candidate `904fe94`, môi trường Windows/Linux desktop sạch và synthetic data. Ghi nhận từng ô UAT với OS, GPU/driver, SHA, kết quả và bằng chứng đã lọc thông tin nhạy cảm. Thực hiện kiểm thử package độc lập bằng local build có hash xác minh; run packaging 48508842737 có 0 artifact. Rà soát security/native/distribution và human review song song khi có dữ liệu thực. Không đánh dấu bất kỳ ô nào PASS chỉ từ CI.
 
 - [T008 Operator UAT](specs/003-deterministic-icon-font/t008-operator-uat.md) và [Phase 002 runtime UAT](specs/002-dependency-remediation/runtime-uat.md): UAT-01 startup/navigation CPU, UAT-02 native Vietnamese IME, UAT-03 native picker, UAT-04 theme/accessibility/icons/scaling, UAT-05 physical GPU, UAT-06 PDF/OCR, UAT-07 deployment/install/uninstall trên Windows và Linux desktop. Tất cả 14 ô OS/test vẫn NOT RUN; cần bằng chứng thực tế, không suy ra từ CI.
 - Kiểm thử độc lập package bằng artifact có hash xác minh hoặc local build; packaging CI trước đây không upload artifact. Dùng synthetic data, không dùng sách thật, key hoặc tunnel public.
@@ -85,7 +87,8 @@ Tác vụ ChatGPT theo dõi mỗi giờ đã được thiết lập cho 13 run n
 | Permanent vendor import | [t007b-materialization-and-import.json](security/evidence/t007b-materialization-and-import.json) |
 | Committed CI PASS | [t007b2c-0d05066-ci.json](security/evidence/t007b2c-0d05066-ci.json) |
 | Full proposed-merge review | [t007c-full-tree-and-history-review.json](security/evidence/t007c-full-tree-and-history-review.json) |
-| Proposed-merge CI progress | [t007c-904fe94-ci-progress.json](security/evidence/t007c-904fe94-ci-progress.json) |
+| Proposed-merge CI progress (historical) | [t007c-904fe94-ci-progress.json](security/evidence/t007c-904fe94-ci-progress.json) |
+| Proposed-merge final acceptance | [t007c-904fe94-ci-final.json](security/evidence/t007c-904fe94-ci-final.json) |
 | Spec, plan, tasks | [Spec 003](specs/003-deterministic-icon-font/spec.md), [plan](specs/003-deterministic-icon-font/plan.md), [tasks](specs/003-deterministic-icon-font/tasks.md) |
 
 Cargo.lock: 146828 bytes; SHA-256 `982f589e909363f90e2fb65506f854254fbf95fb5c9c7fc5cd2b13b00556d8d3`; đúng ba registry-to-path transitions: iced_graphics 0.14.0, iced_tiny_skia 0.14.1, iced_wgpu 0.14.0. Font ABT UI Icons: 16920 bytes; SHA-256 `ac2231ef8e7cf59cf511418935bbeb232f073eaff583479aa2d493723c5735e4`. Giữ nguyên deny.toml và exact metadata fingerprints trong evidence; không chạy generate-lockfile/bootstrap tùy tiện trên baseline đã nghiệm thu.

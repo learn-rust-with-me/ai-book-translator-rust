@@ -1,9 +1,9 @@
 name: Windows native PDF and OCR validation (synthetic)
 on:
   push:
-    paths: ['.github/workflows/native-windows.yml', 'src/extract.rs', 'src/ocr.rs', 'src/pdf.rs', 'src/workers.rs', 'tests/advanced_pdf.rs', 'tests/fixtures/**', 'scripts/*windows-pdfium-pin.ps1', 'desktop/Cargo.toml', 'Cargo.toml', 'Cargo.lock', 'vendor/**', 'tests/**', 'crates/**']
+    paths: ['.github/workflows/native-windows.yml', 'src/extract.rs', 'src/ocr.rs', 'src/pdf.rs', 'src/workers.rs', 'scripts/collect-native-notice-evidence.py', 'tests/advanced_pdf.rs', 'tests/fixtures/**', 'scripts/*windows-pdfium-pin.ps1', 'desktop/Cargo.toml', 'Cargo.toml', 'Cargo.lock', 'vendor/**', 'tests/**', 'crates/**']
   pull_request:
-    paths: ['.github/workflows/native-windows.yml', 'src/extract.rs', 'src/ocr.rs', 'src/pdf.rs', 'src/workers.rs', 'tests/advanced_pdf.rs', 'tests/fixtures/**', 'scripts/*windows-pdfium-pin.ps1', 'desktop/Cargo.toml', 'Cargo.toml', 'Cargo.lock', 'vendor/**', 'tests/**', 'crates/**']
+    paths: ['.github/workflows/native-windows.yml', 'src/extract.rs', 'src/ocr.rs', 'src/pdf.rs', 'src/workers.rs', 'scripts/collect-native-notice-evidence.py', 'tests/advanced_pdf.rs', 'tests/fixtures/**', 'scripts/*windows-pdfium-pin.ps1', 'desktop/Cargo.toml', 'Cargo.toml', 'Cargo.lock', 'vendor/**', 'tests/**', 'crates/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -84,6 +84,10 @@ jobs:
             "BOOK_TEST_FONT=$font"
             "BOOK_TEST_SCAN=$((Resolve-Path -LiteralPath 'tests/fixtures/mixed-document.pdf').Path)"
           ) | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Record native license inventory and exact fixture identities (not distribution approval)
+        run: |
+          python -I scripts/collect-native-notice-evidence.py
+          if ($LASTEXITCODE -ne 0) { throw 'Native notice evidence collection failed' }
       - name: Run native OCR and round trip integration tests
         run: |
           cargo test -p ai-book-translator --locked --test advanced_pdf -- --ignored --nocapture

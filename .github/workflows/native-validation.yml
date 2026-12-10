@@ -1,9 +1,9 @@
 name: Native PDF and OCR validation (synthetic)
 on:
   push:
-    paths: ['.github/workflows/native-validation.yml', 'src/extract.rs', 'src/ocr.rs', 'src/pdf.rs', 'src/workers.rs', 'tests/advanced_pdf.rs', 'tests/fixtures/**', 'desktop/Cargo.toml', 'Cargo.toml', 'Cargo.lock', 'vendor/**', 'tests/**', 'crates/**']
+    paths: ['.github/workflows/native-validation.yml', 'src/extract.rs', 'src/ocr.rs', 'src/pdf.rs', 'src/workers.rs', 'scripts/collect-native-notice-evidence.py', 'tests/advanced_pdf.rs', 'tests/fixtures/**', 'desktop/Cargo.toml', 'Cargo.toml', 'Cargo.lock', 'vendor/**', 'tests/**', 'crates/**']
   pull_request:
-    paths: ['.github/workflows/native-validation.yml', 'src/extract.rs', 'src/ocr.rs', 'src/pdf.rs', 'src/workers.rs', 'tests/advanced_pdf.rs', 'tests/fixtures/**', 'desktop/Cargo.toml', 'Cargo.toml', 'Cargo.lock', 'vendor/**', 'tests/**', 'crates/**']
+    paths: ['.github/workflows/native-validation.yml', 'src/extract.rs', 'src/ocr.rs', 'src/pdf.rs', 'src/workers.rs', 'scripts/collect-native-notice-evidence.py', 'tests/advanced_pdf.rs', 'tests/fixtures/**', 'desktop/Cargo.toml', 'Cargo.toml', 'Cargo.lock', 'vendor/**', 'tests/**', 'crates/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -83,6 +83,9 @@ jobs:
               env.write('BOOK_TEST_FONT=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf\n')
               env.write('BOOK_TEST_SCAN=' + str(pathlib.Path('tests/fixtures/mixed-document.pdf').resolve()) + '\n')
           PY
+      - name: Record native license inventory and exact fixture identities (not distribution approval)
+        run: |
+          python3 -I scripts/collect-native-notice-evidence.py
       - name: Verify actual native integration on committed synthetic fixture
         shell: bash
         run: |

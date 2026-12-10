@@ -127,3 +127,7 @@
 - [x] T094A Verify original PR #5 merge revision c5caef7 and all 11 PR workflows; inspect trust-boundary source and package scripts, identify worker output privacy/limit and package notice/documentation gaps.
 - [x] T094B Implement narrow worker redaction/post-exit bounds with tests, exact notice/package changes, actual Windows/Linux packaging acceptance CI and operator UAT checklist. No dependency or policy change.
 - [ ] T094C Verify fresh exact merge CI, actual package test results and remaining human review/UAT. Fix failures without weakening gates. Only then consider T057.
+
+- [x] T094C.1 Inspect all 12 workflows at bee5ca2; identify identical Rust formatting failure on Linux/Windows and both packagers. Apply exact rustfmt diff; retain all required checks.
+- [x] T094C.2 Review native/embedded source license obligations and prepare exact pinned fixture notice evidence collection in existing native workflows. Record limitations, no distribution approval.
+- [ ] T094C.3 Verify new exact-merge CI and actual packaging/notice inventory, review actual native/embedded/registry notices and remaining human review and real target UAT before T057.

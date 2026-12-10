@@ -38,3 +38,6 @@ Use the native build prerequisites in DEPLOYMENT.md/CI, including libfreetype6-d
 | UAT-07 | Deployment | Install/extract verified development artifact into separate directory; check exact notices and markers, local data separation and normal uninstall without deleting test data |
 
 Record PASS/FAIL/BLOCKED per OS. Actual physical GPU, native IME, real desktop picker and human visual checks cannot be inferred from CI. Real IdP/provider interoperability, native CVE/sandbox and complete notice review are separate gates. Do not upload private logs or start public tunnels in UAT. No merge while required entries or human review remain blocked.
+
+## Evidence to return (one row per OS/test)
+Record only exact commit SHA, OS version, desktop environment, GPU model/driver, test ID, PASS/FAIL/BLOCKED, and a short sanitized observation. For GPU identify actual hardware adapter and renderer; software fallback is not PASS. For IME use the synthetic Vietnamese text above. Do not submit real book data, credentials, home paths or system logs containing private data. Operator/human review remains pending until this evidence is available.

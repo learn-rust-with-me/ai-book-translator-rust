@@ -51,3 +51,6 @@ No force push, branch deletion, automatic merge or release/tag. Keep the draft u
 
 ## T094 revision evidence and remaining work
 PR #5 original head 659f363 / base 3b4b54e / proposed merge c5caef77f01eb635c72d7d23f6b04a4bf2d45652: eleven pull_request workflows SUCCESS; checkout logs directly verify the proposed merge SHA in standard/security jobs, exact tree matches integration head. New T094 fixes and packaging workflow require fresh exact-merge CI; prior evidence must not be attributed to new head. See runtime-uat.md for operator-only GUI/IME/GPU checks and verification.md for the risk review. Keep Draft and no merge.
+
+## T094C follow-up on bee5ca2
+Ten of twelve PR workflows passed; standard and package jobs failed only at the emitted worker rustfmt diff, before normal build/package execution. Both packaging altered-CDLA negative tests passed. Correct exact formatting, collect notice identity from pinned native fixtures in existing native workflows, and record native and embedded-resource license review. See [native license review](../../security/NATIVE-LICENSE-REVIEW.md). New merge CI, actual packaging, full human review and target UAT still required. The existing old revision acceptance is retained as historical evidence only.

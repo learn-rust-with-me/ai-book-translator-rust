@@ -1,0 +1,24 @@
+# T094C — Native and embedded resource license review
+
+Status: `NATIVE_NOTICE_REVIEW_PARTIAL — EXACT_ARTIFACT_EVIDENCE_PENDING` (2026-12-10). This review is distinct from Cargo Deny; passing Rust dependency policy does not establish compliance of native binaries, fonts or installers. No first-party license grant or public release approval.
+
+| Component | Observed in project | License review and required action |
+|---|---|---|
+| PDFium chromium/7350 x64 | CI only: Linux asset 281345410, SHA-256 5a53c802a970d7d1414c0d2fdd8a0900e239b3e7e4eff7a5ddcbd433322606f2; Windows asset 281345329, SHA-256 0289ee5f6beaa001c1fa0fc96dfdbc2f0238cd4b1cfc72a75ac473fa191dfbe6 | Exact upstream branch LICENSE (Git blob 161ca160d6fa51df6e3e594aeb2b1097b55e3866) contains BSD-style redistribution conditions and Apache 2.0 text. The build repository's MIT license alone is insufficient. Inspect actual archive notices and linked component inventory, review native CVEs, retain exact required notices if distributing. |
+| Tesseract / Leptonica / OCR data | Linux apt packages; Windows pinned 5.5.3 installer (SHA-256 bee9e3434bd94fd65387d9be28cd467a41f61b1275383b55b0f59a1331270ae4), English traineddata | Upstream Tesseract 5.5.3 Apache 2.0; its README identifies Leptonica as essentially BSD 2-clause. Installer dependencies, codec libraries and actual traineddata have their own terms; verify exact distribution, versions and notices rather than assuming one Apache license covers all. |
+| DejaVu Sans and Arial | System fonts in synthetic native tests only; no font files copied into development packages | DejaVu contains Bitstream Vera/Arev notices. Arial is a Windows system font with separate redistribution and document embedding rules. Do not ship or publish test font copies or synthetic output with embedded Arial until rights/embedding flags are verified. |
+| Iced 0.14 graphics fonts | Desktop enables fira-sans; upstream graphics/src/text.rs includes FiraSans-Regular.ttf and Iced-Icons.ttf as embedded bytes | Fira upstream identifies OFL; exact bundled font provenance, corresponding copyright/OFL text and Iced Icons attribution must be established. A Rust crate's license field is not a complete embedded-resource inventory. This remains a distribution blocker. |
+| Inno Setup / OS graphics and other linked libraries | Preinstalled runner compiler, system dependencies; no native DLL or OCR package intentionally bundled by development CI | Inspect compiler terms for installer output, actual dynamically linked and statically included dependencies, and applicable redistributable notices. Current archive inventory excludes unexpected binaries; not a complete SBOM. |
+
+Sources: [PDFium exact branch license](https://github.com/chromium/pdfium/blob/chromium/7350/LICENSE); [PDFium binaries build repo license](https://github.com/bblanchon/pdfium-binaries/blob/master/LICENSE); [Tesseract 5.5.3 license](https://github.com/tesseract-ocr/tesseract/blob/5.5.3/LICENSE) and [README](https://github.com/tesseract-ocr/tesseract/blob/5.5.3/README.md); [DejaVu license](https://github.com/dejavu-fonts/dejavu-fonts/blob/master/LICENSE); [Microsoft font FAQ](https://learn.microsoft.com/en-us/typography/fonts/font-faq); [Iced 0.14 graphics source](https://github.com/iced-rs/iced/blob/0.14.0/graphics/src/text.rs); [Fira upstream license](https://github.com/mozilla/Fira/blob/master/LICENSE).
+
+## Evidence collection
+
+The native CI jobs already download pinned synthetic compatibility artifacts and install OCR on disposable runners. The additional collector revalidates the PDFium archive identity and Windows OCR installer hash, inspects regular notice files without archive extraction or execution, hashes actual OCR notices and test traineddata, and records Ubuntu package versions and copyright files. Output records only paths relative to fixtures, byte lengths and SHA-256. Missing notices are reported as distribution blockers, not hidden or treated as license approval. No new downloads, provider calls, production installs, or redistribution.
+
+## Explicit remaining blockers
+
+- Examine exact collected PDFium and Tesseract notice contents and native dependency/SBOM and vulnerability evidence; source license review alone is insufficient.
+- Review embedded Fira Sans and Iced Icons exact notices and complete registry/native attribution for distributed binaries; twelve path-vendor notices plus CA data notice are not a complete bundle.
+- The optional local Windows packager `-PdfiumSha256` currently checks the DLL checksum but does not establish an approved native notice bundle; do not use it for public distribution. Automated development packaging does not pass this option and expects no native payload.
+- Complete human review and target desktop UAT on exact accepted revision. No public release, no merge before required integration conditions are satisfied.

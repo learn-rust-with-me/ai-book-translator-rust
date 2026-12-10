@@ -116,3 +116,6 @@ All eleven exact-head d00b9b2 push workflows PASS; actual strict audit zero warn
 
 ## T094 risk review and development packaging
 Original consolidated merge c5caef7 all 11 PR CI PASS. Narrow fixes for raw worker diagnostics and missing post-exit output guard, notice byte verification and installer security docs. CI runs actual packagers and verifies exact artifact inventories/hashes and installed payload with negative controls, no automatic native downloads/release. Add explicit target UAT checklist and keep integration Draft until fresh merge CI, full changed-file/human review and required real runtime/deployment checks pass.
+
+## T094C correction
+Resolve exactly the actual Rust format difference (no logic change), keep fmt/Clippy/tests/build gates. Collect native notice identities from existing checksum-pinned compatibility archives/installations; review native and embedded resource obligations separately from Cargo Deny. Actual package verification, exact native notice content and complete attribution, human review and target hardware/IME remain blocking evidence. Do not merge on prior revision results.

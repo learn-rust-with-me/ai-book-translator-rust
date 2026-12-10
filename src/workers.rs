@@ -13,9 +13,9 @@ use std::{
 const MAX_WORKER_OUTPUT: u64 = 1024 * 1024;
 
 fn invalid_output(stdout: &Path, stderr: &Path) -> bool {
-    [stdout, stderr].iter().any(|p| {
-        !std::fs::metadata(p).is_ok_and(|m| m.is_file() && m.len() <= MAX_WORKER_OUTPUT)
-    })
+    [stdout, stderr]
+        .iter()
+        .any(|p| !std::fs::metadata(p).is_ok_and(|m| m.is_file() && m.len() <= MAX_WORKER_OUTPUT))
 }
 
 fn read_worker_result(success: bool, stdout: &Path, stderr: &Path) -> Result<Value> {

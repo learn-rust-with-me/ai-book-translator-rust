@@ -2,6 +2,10 @@
 
 Status: READY FOR OPERATOR / NOT RUN. T007C exact proposed-merge technical acceptance completed (13/13 workflows, 20/20 jobs, attempt 1); see [final evidence](../../security/evidence/t007c-904fe94-ci-final.json). All 14 operator cells remain NOT RUN; merge/release remain blocked. The original Phase 002 [runtime UAT](../002-dependency-remediation/runtime-uat.md) remains required; this handoff updates only the candidate identity and adds icon-specific evidence. Do not use the earlier PR #5 checkout as evidence for T007.
 
+## Operator preparation (T008A.0)
+
+Follow [host preparation and independent package/native review](t008-operator-preparation.md) and [blank evidence matrix](../../security/evidence/t008-operator-preparation.json). Preparation is complete; no operator cells or distribution reviews have been executed.
+
 ## Frozen validation target
 
 - Branch: `validation/t007c-proposed-merge`

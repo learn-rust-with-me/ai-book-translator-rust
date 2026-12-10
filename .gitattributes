@@ -5,3 +5,6 @@
 /vendor/fontdb-ttc-probe/** -text
 /vendor/iced_winit-font-probe/** -text
 /third-party-notices/** -text
+
+# Exact policy bytes are required by the isolated icon candidate on both OS.
+/deny.toml -text

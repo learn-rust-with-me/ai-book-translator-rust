@@ -16,7 +16,6 @@ import subprocess
 import sys
 import tarfile
 import tomllib
-import urllib.request
 
 assert __debug__ and os.environ.get("GITHUB_ACTIONS") == "true"
 root = pathlib.Path.cwd().resolve()
@@ -25,6 +24,8 @@ tmp = pathlib.Path(os.environ["RUNNER_TEMP"]).resolve()
 exp = root / "experiments/t094c6-icons"
 os_name = os.environ["RUNNER_OS"]
 assert os_name in ("Windows", "Linux")
+assert sys.argv[1:] in ([], ["--prepare-only"])
+prepare_only = sys.argv[1:] == ["--prepare-only"]
 win = os_name == "Windows"
 exe = ".exe" if win else ""
 base_lock = "b6f270566568e866aa86747dc1be260cdcec2755a5497e7748fee29dedeb548b"
@@ -54,7 +55,7 @@ def export(label, raw):
 # Verify the exact previously accepted input and the full pinned artwork set.
 assert sha(read(root/"Cargo.lock"))==base_lock
 assert blob(read(root/"Cargo.toml"))=="18a5700bb92c2fcdcc6432db709a63f7c8573a14"
-assert blob(read(root/"deny.toml"))=="83392a98b08dd7dfde895bea330c40988fdbb012"
+assert blob(read(root/"deny.toml"))=="83392a98b08dd7dfde895bea330c40988fdbb012", "deny.toml exact bytes changed; check Git attributes"
 original_policy=read(root/"deny.toml")
 prov_raw=read(exp/"provenance.json")
 assert blob(prov_raw)=="24a153549a3ccb9d67c743f0bb00ca98029a8fc3"
@@ -70,7 +71,7 @@ for i in prov["icons"]:
 for i in prov["licenses"]:
     assert blob(read(exp/"licenses"/i["name"],16384))==i["blob"]
 assert {p.name for p in (exp/"sources").iterdir()}=={i["name"]+ext for i in prov["icons"] for ext in (".svg",".json")}
-print("ABT-ICON-PROVENANCE-PASS",len(prov["icons"]),len(prov["licenses"]))
+print("ABT-ICON-PROVENANCE-PASS",len(prov["icons"]),len(prov["licenses"]),flush=True)
 run(["cargo","fetch","--locked"])
 baseline_meta=tmp/"abt-i6-baseline-meta.json"
 baseline_meta.write_bytes(run(["cargo","metadata","--locked","--all-features","--format-version","1"],capture=True).stdout)
@@ -142,6 +143,9 @@ assert [mapped(x) for x in codes]==list(range(1,8))
 assert all(mapped(x)==0 for x in (0,65,0xe7ff,0xe806,0xf00b,0xf00d,0xffff))
 print("ABT-ICON-DETERMINISM-SFNT-PASS",len(font),sha(font),blob(font))
 export("ABT-UI-Icons.ttf",font)
+assert len(font)==16920 and sha(font)=="ac2231ef8e7cf59cf511418935bbeb232f073eaff583479aa2d493723c5735e4"
+assert blob(font)=="801516290d04eb9c88563abbcf5b1f140a529211"
+print("ABT-ICON-MATCH-VERIFIED-LINUX-REFERENCE",os_name,sha(font),flush=True)
 
 # Create disposable candidate. Extract only bounded regular production files
 # from the exact registry archives already fetched by Cargo; never write old
@@ -159,10 +163,21 @@ def c_read(p,maximum=16*1024*1024):
 def c_write(p,data):
     q=candidate/p;q.parent.mkdir(parents=True,exist_ok=True);q.write_bytes(data)
 home=pathlib.Path(os.environ.get("CARGO_HOME",pathlib.Path.home()/".cargo"))
-class NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self,*args,**kwargs):
-        raise RuntimeError("unexpected license redirect")
-opener=urllib.request.build_opener(NoRedirect())
+# The upstream revision-specific raw URL returned 404 in run 48459497121.
+# We already independently verified the exact 0.14.0 tag MIT notice and
+# the locked registry archives. Do not silently treat a missing revision
+# as license approval. For this disposable experiment only, carry the exact
+# retained MIT notice if the pinned archive declares MIT and the same repo.
+# Record revision, archive contents and original source identity for later
+# independent revision/notice review. Never promote a provisional vendor.
+iced_tag_revision="3997291f318a8bc06fa522f5579836fb3feb94df"
+iced_notice=read(exp/"licenses/ICED-MIT.txt")
+assert blob(iced_notice)=="f1148e26eac8202a1c2a170b41aa766d7dbb0c8d"
+tag_source_blobs={
+    "iced_graphics":"35ff24fb8543eaf183f38f6830f8bed358d70615",
+    "iced_tiny_skia":"249e8260336de6e788b1d3514596d89839a9cd13",
+    "iced_wgpu":"ec103cf358d58b9d316d6901c97def7382508169",
+}
 old_icon=None;fira=None
 inventory={}
 base=tomllib.loads(c_read("Cargo.toml").decode("utf-8"))
@@ -173,7 +188,7 @@ try:
         archive=list((home/"registry/cache").glob(f"*/{name}-{version}.crate"))
         assert len(archive)==1 and sha(read(archive[0]))==digest
         prefix=f"{name}-{version}/";dest=f"vendor/{name}-icon-probe"
-        files={};seen=set();total=0
+        files={};seen=set();total=0;archive_notices=[]
         with tarfile.open(archive[0],"r:gz") as t:
             for i,m in enumerate(t):
                 assert i<1024 and m.name.startswith(prefix),m.name
@@ -183,6 +198,10 @@ try:
                 if m.isdir(): continue
                 assert m.isfile() and rel not in seen and 0<=m.size<=4*1024*1024
                 seen.add(rel);total+=m.size;assert total<=16*1024*1024
+                is_notice=any(re.match(r"(?i)^(license|licence|copying|copyright|notice)(?:$|[._ -])",part) for part in p.parts)
+                if is_notice:
+                    archive_notices.append(rel)
+                    assert rel in ("LICENSE","LICENSE-MIT"), ("unreviewed additional archive notice",name,rel)
                 allowed=(rel in ("Cargo.toml","Cargo.toml.orig",".cargo_vcs_info.json","README.md","LICENSE","LICENSE-MIT")
                          or rel.startswith("src/") or rel in ("fonts/FiraSans-Regular.ttf","fonts/Iced-Icons.ttf"))
                 if not allowed: continue
@@ -201,17 +220,23 @@ try:
         assert not any(k in manifest for k in ("test","bench","example","dev-dependencies"))
         vcs=json.loads(files[".cargo_vcs_info.json"]);rev=vcs["git"]["sha1"]
         assert re.fullmatch(r"[0-9a-f]{40}",rev)
-        # Registry archives may omit workspace license; verify original exact
-        # upstream revision against the retained known MIT blob, not a guess.
-        url=f"https://raw.githubusercontent.com/iced-rs/iced/{rev}/LICENSE"
-        with opener.open(urllib.request.Request(url,headers={"User-Agent":"ABT-Icon-Probe/1.0"}),timeout=30) as response:
-            license_bytes=response.read(16385)
-        assert 0<len(license_bytes)<=16384 and blob(license_bytes)=="f1148e26eac8202a1c2a170b41aa766d7dbb0c8d"
-        assert license_bytes==read(exp/"licenses/ICED-MIT.txt")
-        for lic in ("LICENSE","LICENSE-MIT"):
-            if lic in files: assert files[lic]==license_bytes
-        files["LICENSE"]=license_bytes
+        assert manifest["package"]["repository"]=="https://github.com/iced-rs/iced"
+        for lic in archive_notices:
+            assert files[lic]==iced_notice, ("archive MIT notice differs",name,lic)
+        notice_status="archive-exact" if archive_notices else "tag-notice-provisional"
+        files["LICENSE"]=iced_notice
         before=files[change]
+        tag_match=blob(before)==tag_source_blobs[name]
+        print("ABT-ICON-ARCHIVE-PROVENANCE",json.dumps({
+            "name":name,"version":version,"archive_sha256":digest,"archive_revision":rev,
+            "path_in_vcs":vcs.get("path_in_vcs"),"archive_notice_paths":sorted(archive_notices),
+            "notice_status":notice_status,"retained_notice_revision":iced_tag_revision,
+            "original_source_blob":blob(before),"tag_source_blob":tag_source_blobs[name],
+            "tag_source_match":tag_match,"archive_file_inventory":sorted(seen)
+        },sort_keys=True),flush=True)
+        export(name+"-vcs.json",files[".cargo_vcs_info.json"])
+        export(name+"-original-manifest.toml",files["Cargo.toml"])
+        export(name+"-original-source.rs",before)
         if name=="iced_graphics":
             after=replace_once(before,b'../fonts/Iced-Icons.ttf',b'../fonts/ABT-UI-Icons.ttf')
             files["fonts/ABT-UI-Icons.ttf"]=font
@@ -222,6 +247,10 @@ try:
         for p,b in sorted(files.items()):
             c_write(f"{dest}/{p}",b)
         inventory[name]={"version":version,"archive_sha256":digest,"revision":rev,
+                         "license_notice_status":notice_status,"retained_notice_revision":iced_tag_revision,
+                         "archive_notice_paths":sorted(archive_notices),"tag_source_match":tag_match,
+                         "original_source_git_blob":blob(before),"tag_source_git_blob":tag_source_blobs[name],
+                         "archive_file_inventory":sorted(seen),
                          "patched_file":change,"original_sha256":sha(before),"patched_sha256":sha(after),
                          "files":{p:{"bytes":len(b),"sha256":sha(b)} for p,b in sorted(files.items())}}
     assert old_icon is not None and fira is not None
@@ -266,6 +295,10 @@ try:
     print("ABT-ICON-GRAPH-PASS",len(new),lock_sha,"only three registry-to-path identities")
     export("Cargo.lock",lock);export("Cargo.toml",candidate_manifest)
     assert c_read("deny.toml")==original_policy
+    print("ABT-ICON-ARCHIVE-REVISION-REVIEW-PENDING: provisional retained notice requires independent review before promotion",flush=True)
+    if prepare_only:
+        print("ABT-ICON-PREFLIGHT-PASS",os_name,sha(font),lock_sha,flush=True)
+        sys.exit(0)
     # Run exact original strict policy, never add an advisory/license exemption.
     results=[]
     for args in (["cargo","audit","--deny","warnings"],["cargo","deny","--locked","check"],
@@ -334,6 +367,8 @@ try:
         args=["cargo","build","-p","translator-desktop","--release","--locked",*target_args,
               *(["--features","gpu-native"] if gpu else []),"--message-format=json"]
         output=c_run(args,capture=True,timeout=2400)
+        if output.stderr:
+            print(output.stderr.decode("utf-8",errors="replace"),flush=True)
         records=[]
         for line in output.stdout.splitlines():
             try: records.append(json.loads(line))
@@ -373,7 +408,8 @@ try:
     assert c_read("Cargo.lock")==lock and c_read("deny.toml")==original_policy
     assert all(c_read(p)==read(root/p) for p in ("desktop/Cargo.toml","crates/iced-design-framework/Cargo.toml",
                                                 "crates/security-core/Cargo.toml","crates/task-scheduler/Cargo.toml"))
-    print("ABT-ICON-CANDIDATE-ACCEPTANCE-PASS",os_name,sha(font),lock_sha)
+    print("ABT-ICON-CANDIDATE-TECHNICAL-CHECKS-PASS",os_name,sha(font),lock_sha)
+    print("ABT-ICON-PROMOTION-BLOCKED-PENDING-ARCHIVE-REVISION-AND-HUMAN-REVIEW")
 finally:
     # Only the disposable candidate worktree is discarded. No user workspace
     # deletion, branch update, release or persisted candidate lock.

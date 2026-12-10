@@ -1,0 +1,50 @@
+{
+  "head": "05ae9001e827e2462d29fa77ca88ab22b29e83a2",
+  "run": 48488233996,
+  "jobs": [
+    {
+      "id": 148952375747,
+      "os": "Linux",
+      "conclusion": "success",
+      "bundle_bytes": 1235116,
+      "bundle_sha256": "0aa88af19490002d1ef6346a9db3b0a3b1eed67c823cd36dcf06145b143452b0",
+      "artifact": 16372154268
+    },
+    {
+      "id": 148952375298,
+      "os": "Windows",
+      "conclusion": "success",
+      "bundle_bytes": 1235346,
+      "bundle_sha256": "576b51ec556ed2ba9768f9dbe531f5de34e6e4dc25d3047f9a0489db35b378fb",
+      "artifact": 16374535130
+    }
+  ],
+  "vendor_files": 92,
+  "export_files": 106,
+  "matching_export_headers": 103,
+  "differences": [
+    {
+      "path": ".gitattributes",
+      "linux_bytes": 762,
+      "windows_bytes": 777,
+      "windows_crlf": 15,
+      "lf_normalized_equal": true
+    },
+    {
+      "path": "deploy/windows/installer.iss",
+      "linux_bytes": 3779,
+      "windows_bytes": 3817,
+      "windows_crlf": 38,
+      "lf_normalized_equal": true
+    },
+    {
+      "path": "scripts/verify-development-packages.py",
+      "linux_bytes": 8731,
+      "windows_bytes": 8908,
+      "windows_crlf": 177,
+      "lf_normalized_equal": true
+    }
+  ],
+  "accepted": false,
+  "reason": "Source handoff differs by Windows CRLF checkout transformation of three existing tracked scripts/configuration. Actual vendor, Cargo.lock and manifest export hashes match. Require fresh exact cross-OS materialization; transform canonical Git HEAD blobs and verify working tree differs only by line endings."
+}

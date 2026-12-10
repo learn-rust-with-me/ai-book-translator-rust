@@ -55,13 +55,21 @@ def materialize(root, candidate, tmp, inventory, inventory_bytes, lock, manifest
     # passed in the disposable candidate; leave other legacy guard migration
     # as a separately reviewed atomic import step.
     names = ["README.md","provenance.json"] + [i["name"] for i in prov["licenses"]]
-    iss = (root/"deploy/windows/installer.iss").read_bytes()
+    def tracked_bytes(path):
+        # Git checkout may introduce CRLF on Windows. Transform canonical
+        # tracked blob bytes, not OS-dependent working-tree text. Reject any
+        # checkout drift beyond the precise CRLF conversion observed in CI.
+        raw = subprocess.check_output(["git","show","HEAD:"+path],cwd=root)
+        working = (root/path).read_bytes()
+        assert working == raw or working.replace(b"\r\n",b"\n") == raw, path
+        return raw
+    iss = tracked_bytes("deploy/windows/installer.iss")
     assert iss.count(b"[Icons]")==1
     sep = chr(92)
     entries = "".join('Source: "'+sep.join(["..","..","dist","windows-staging","third-party-notices","abt-ui-icons",name])+
                       '"; DestDir: "'+sep.join(["{app}","third-party-notices","abt-ui-icons"])+'"; Flags: ignoreversion\n' for name in names).encode()
     files["deploy/windows/installer.iss"] = iss.replace(b"[Icons]",entries+b"[Icons]",1)
-    verifier = (root/"scripts/verify-development-packages.py").read_bytes()
+    verifier = tracked_bytes("scripts/verify-development-packages.py")
     old = g["BASE_LOCK"].encode()
     assert verifier.count(old)==1
     verifier = verifier.replace(old,g["LOCK"].encode())
@@ -69,7 +77,7 @@ def materialize(root, candidate, tmp, inventory, inventory_bytes, lock, manifest
     assert verifier.count(marker)==1
     extra = ("docs += "+repr(["third-party-notices/abt-ui-icons/"+n for n in names])+"\n").encode()
     files["scripts/verify-development-packages.py"] = verifier.replace(marker,extra+marker,1)
-    attrs = (root/".gitattributes").read_bytes()
+    attrs = tracked_bytes(".gitattributes")
     assert not any(f"/vendor/{name}-icon-probe/**".encode() in attrs for name in inventory)
     attrs += b"\n# T007 exact reviewed icon vendor bytes.\n"+b"".join(f"/vendor/{name}-icon-probe/** -text\n".encode() for name in sorted(inventory))
     attrs += b"/vendor/icon-probe-provenance.json -text\n"

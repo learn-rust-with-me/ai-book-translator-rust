@@ -33,3 +33,4 @@
 - [ ] T007A.2 Validate both source export jobs, compare all raw file manifests, independently rehash exact bundle and files. Do not invent vendor bytes or commit a synthetic lock.
 - [ ] T007B Atomic import of verified Cargo lock/manifest, vendor source/font/notices, package wiring and narrow migration of existing hard-coded lock/manifest and embedded font guards. Run exact-head full CI on committed sources and independent candidate renderer probes.
 - [ ] T007C Full integration acceptance, reviewed proposed-merge CI; no merge/master/release. T008 real operator visual/IME/accessibility/hardware GPU UAT and distribution/independent human release review remain required.
+- [x] T007A.2a Diagnose 48488233996: both jobs PASS but source handoff has three CRLF-only differences; reject exact handoff. Canonical Git blob input fix; rerun both OS. Evidence security/evidence/t007a-materialization-48488233996.json.

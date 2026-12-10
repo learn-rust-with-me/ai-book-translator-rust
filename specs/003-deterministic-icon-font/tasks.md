@@ -11,3 +11,6 @@
 
 - [x] T005A Diagnose both failed jobs and independently reassemble/hash Linux font export, 5/5 generator tests PASS; fix checkout byte pin and raw license retrieval blocker with explicit provisional notice evidence.
 - [ ] T005B Confirm both fresh preflights produce exact 16920-byte reference font and Cargo-resolved identical 579-package candidate locks; review actual archived revision/notice provenance, then full candidate technical jobs and original security gates.
+- [x] T005B.1 Both OS generated same font (5/5 each, exact six export chunks and SHA agree), SFNT/provenance pass. Both actual Cargo updates report three replacements, but strict graph comparison rejects. Full jobs skipped.
+- [x] T005B.2 Record both-OS archive provenance and source/notice review. Add exact Cargo lock export before guard and per-field diagnostic without relaxing comparison.
+- [ ] T005B.3 Inspect actual changed fields and verify candidate graph; resolve tiny-skia archive revision attribution before promotion. Run and accept complete technical matrix.

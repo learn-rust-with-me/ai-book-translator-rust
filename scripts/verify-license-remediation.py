@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import pathlib
+import runpy
 import re
 import subprocess
 import tarfile
@@ -25,7 +26,10 @@ def git_blob(raw):
 
 lock = root / "Cargo.lock"
 lock_bytes = lock.read_bytes()
-assert hashlib.sha256(lock_bytes).hexdigest() == "b6f270566568e866aa86747dc1be260cdcec2755a5497e7748fee29dedeb548b"
+icon_guard = runpy.run_path(str(root / "scripts/verify-committed-icon-vendor.py"))
+base_manifest_bytes, base_lock_bytes = icon_guard["verify"](root)
+assert hashlib.sha256(base_lock_bytes).hexdigest() == "b6f270566568e866aa86747dc1be260cdcec2755a5497e7748fee29dedeb548b"
+assert hashlib.sha256(lock_bytes).hexdigest() == icon_guard["LOCK"]
 assert len(tomllib.loads(lock_bytes.decode("utf-8"))["package"]) == 579
 policy = root / "deny.toml"
 policy_bytes = policy.read_bytes()
@@ -84,6 +88,8 @@ manifests = {
 }
 marker = b"[package]\npublish = false\n"
 def verify_manifest(raw, name, original_blob):
+    if name == "ai-book-translator":
+        raw, _ = icon_guard["projections"](raw, lock_bytes)
     assert raw.count(marker) == 1
     original = raw.replace(marker, b"[package]\n", 1)
     assert git_blob(original) == original_blob, name
@@ -113,6 +119,7 @@ for name, (rel, blob) in manifests.items():
 metadata = json.loads(subprocess.run(
     ["cargo", "metadata", "--locked", "--all-features", "--format-version", "1"],
     check=True, capture_output=True, text=True, timeout=300).stdout)
+icon_guard["verify_metadata"](root, metadata)
 members = set(metadata["workspace_members"])
 workspace = {p["name"]: p for p in metadata["packages"] if p["id"] in members}
 assert len(members) == len(workspace) == 5 and set(workspace) == set(manifests)

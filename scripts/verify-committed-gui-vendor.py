@@ -3,12 +3,15 @@ import copy
 import hashlib
 import json
 import pathlib
+import runpy
 import shutil
 import sys
 import tempfile
 import tomllib
 
 root = pathlib.Path(__file__).resolve().parents[1]
+icon_guard = runpy.run_path(str(root / "scripts/verify-committed-icon-vendor.py"))
+base_manifest_bytes, base_lock_bytes = icon_guard["verify"](root)
 data = json.loads((root / "vendor/gui-font-provenance.json").read_text(encoding="utf-8"))
 assert data["schema"] == 1 and data["acceptance_run"] == 48271524797
 assert data["lock_sha256"] == "b6f270566568e866aa86747dc1be260cdcec2755a5497e7748fee29dedeb548b"
@@ -50,10 +53,12 @@ root_manifest = (root / "Cargo.toml").read_bytes()
 publication_marker = b"[package]\npublish = false\n"
 assert root_manifest.count(publication_marker) == 1
 assert workspace["package"]["publish"] is False
-original_manifest = root_manifest.replace(publication_marker, b"[package]\n", 1)
+original_manifest = base_manifest_bytes.replace(publication_marker, b"[package]\n", 1)
 assert hashlib.sha256(original_manifest).hexdigest() == data["root_manifest_sha256"]
 lock = root / "Cargo.lock"
-assert lock.stat().st_size == data["lock_bytes"] == 147257 and digest(lock) == data["lock_sha256"]
+assert len(base_lock_bytes) == data["lock_bytes"] == 147257
+assert hashlib.sha256(base_lock_bytes).hexdigest() == data["lock_sha256"]
+assert lock.stat().st_size == 146828 and digest(lock) == icon_guard["LOCK"]
 packages = tomllib.loads(lock.read_text(encoding="utf-8"))["package"]
 assert len(packages) == 579
 banned = {"ttf-parser", "owned_ttf_parser", "ab_glyph", "ab_glyph_rasterizer", "paste", "ravif", "rav1e", "metal", "secret-service", "chrono", "ashpd", "zbus_names", "zvariant", "zvariant_derive"}
@@ -89,6 +94,7 @@ print("ABT-COMMITTED-GUI-VENDOR-PASS", len(data["files"]), digest(lock))
 
 if len(sys.argv) == 2:
     meta = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+    icon_guard["verify_metadata"](root, meta)
     assert meta["resolve"] is not None
     pkgs = {p["id"]: p for p in meta["packages"]}
     nodes = {n["id"]: n for n in meta["resolve"]["nodes"]}

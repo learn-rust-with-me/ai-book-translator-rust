@@ -1,0 +1,3 @@
+# ABT UI Icons — T007 integration candidate
+
+Derived from Lucide 0.468.0 and Feather artwork. Six verbatim notices retained, including exact 2017 Feather MIT and 2020 ISC notices. See provenance.json for pinned SVG/metadata and the exact shared Feather/Lucide tree. The deterministic converter is in experiments/t094c6-icons/generate-icons.rs. U+E801 is a neutral book symbol, not the Iced logo. Iced MIT code notice covers the three reviewed path vendors. Tiny-Skia source-content equivalence accepted for isolated T007 staging; exact archive publisher revision remains unverified. No release approval.

@@ -31,6 +31,14 @@ Source: "..\..\dist\windows-staging\third-party-notices\fira-sans-4.203\README.m
 Source: "..\..\dist\windows-staging\third-party-notices\fira-sans-4.203\OFL-1.1.txt"; DestDir: "{app}\third-party-notices\fira-sans-4.203"; Flags: ignoreversion
 Source: "..\..\dist\windows-staging\third-party-notices\webpki-roots-1.0.12\CDLA-Permissive-2.0.txt"; DestDir: "{app}\third-party-notices\webpki-roots-1.0.12"; Flags: ignoreversion
 Source: "..\..\dist\windows-staging\native\pdfium.dll"; DestDir: "{app}\native"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\..\dist\windows-staging\third-party-notices\abt-ui-icons\README.md"; DestDir: "{app}\third-party-notices\abt-ui-icons"; Flags: ignoreversion
+Source: "..\..\dist\windows-staging\third-party-notices\abt-ui-icons\provenance.json"; DestDir: "{app}\third-party-notices\abt-ui-icons"; Flags: ignoreversion
+Source: "..\..\dist\windows-staging\third-party-notices\abt-ui-icons\LUCIDE-ISC.txt"; DestDir: "{app}\third-party-notices\abt-ui-icons"; Flags: ignoreversion
+Source: "..\..\dist\windows-staging\third-party-notices\abt-ui-icons\FEATHER-MIT.txt"; DestDir: "{app}\third-party-notices\abt-ui-icons"; Flags: ignoreversion
+Source: "..\..\dist\windows-staging\third-party-notices\abt-ui-icons\ICED-MIT.txt"; DestDir: "{app}\third-party-notices\abt-ui-icons"; Flags: ignoreversion
+Source: "..\..\dist\windows-staging\third-party-notices\abt-ui-icons\FEATHER-FORK-MIT-2017.txt"; DestDir: "{app}\third-party-notices\abt-ui-icons"; Flags: ignoreversion
+Source: "..\..\dist\windows-staging\third-party-notices\abt-ui-icons\FEATHERITY-ISC-2020.txt"; DestDir: "{app}\third-party-notices\abt-ui-icons"; Flags: ignoreversion
+Source: "..\..\dist\windows-staging\third-party-notices\abt-ui-icons\LUCIDE-ISC-2020.txt"; DestDir: "{app}\third-party-notices\abt-ui-icons"; Flags: ignoreversion
 [Icons]
 Name: "{group}\AI Book Translator"; Filename: "{app}\translator-desktop.exe"; WorkingDir: "{app}"
 [Run]

@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "task": "T007A.2/T007B",
+  "branch": "integration/t007-permanent-icon-vendor",
+  "source_materialization_head": "1d0af48ed4f65dd43ce04832a65530f73532e671",
+  "approved_technical_head": "3fbd4b5a8d79845f9edcfd1a14d0dc76022c2eaf",
+  "workflow": 48488603832,
+  "jobs": [
+    {
+      "id": 148953612895,
+      "os": "Linux",
+      "conclusion": "success",
+      "artifact_id": 16373381766
+    },
+    {
+      "id": 148953612384,
+      "os": "Windows",
+      "conclusion": "success",
+      "artifact_id": 16374725454
+    }
+  ],
+  "export": {
+    "files": 106,
+    "vendor_files": 92,
+    "verified_index": "security/evidence/t007a-verified-materialization-index.json",
+    "index_sha256": "b3de92f19ed669d5ccd28d5b8feabbf0f6175282bafc5068c9e496012395532e",
+    "index_git_blob": "17800c7abb81de074d2d4671f668b1f195129632",
+    "source_bundle_bytes": 1235116,
+    "source_bundle_sha256": "20843f5194e3cbfa36581365b39dd0ae2d657fba032994f489674433e9a360b3",
+    "verification": "Independently decoded all numbered base64 chunks in both job logs, recomputed SHA-256 and Git blob SHA-1 for every exported file and index, checked identical chunks and approved inventory, reconstructed deterministic stored ZIP from exported files with independently computed CRC32 and matching size/SHA-256. Outer uploaded artifact ZIPs are not claimed byte-identical or independently downloaded."
+  },
+  "import": {
+    "staged_tree": "74669772e2a38947851c3655201e4bf49aeba432",
+    "all_106_blobs_verified_in_git_tree": true,
+    "added_files_before_documentation": 103,
+    "modified_files_before_documentation": 12,
+    "removed_files": 0,
+    "unexpected_files": 0,
+    "existing_application_source_unchanged": true,
+    "deny_policy_unchanged": true,
+    "lock_sha256": "982f589e909363f90e2fb65506f854254fbf95fb5c9c7fc5cd2b13b00556d8d3",
+    "lock_bytes": 146828,
+    "manifest_sha256": "4cfbd68d2f94fc2b4d90a36e172e5ddabd9aed0a1c55e6e683323e8574cf94b9",
+    "inventory_sha256": "4ad10ca095dfeaf9c9ea135c54f567d1f0b30b8b804c56141ac2f059a9abd777",
+    "migrations": [
+      "permanent exact source/notice guard",
+      "baseline reverse projection for GUI and license guards",
+      "committed metadata exact hashes",
+      "actual packaging and installer notice inventory",
+      "embedded font binary identity and old payload absence",
+      "Wayland lock identity",
+      "new committed CPU/GPU renderer fixture workflow"
+    ],
+    "status": "staged_verified_pending_exact_head_committed_ci"
+  },
+  "owner_acceptance": "security/evidence/t007-human-acceptance.json",
+  "master_merge_authorized": false,
+  "release_authorized": false,
+  "t008_gates_preserved": true,
+  "remaining": [
+    "Full committed exact-head CI and any required regression remediation",
+    "Proposed-merge CI in separately reviewed integration decision; no merge authorized",
+    "Actual target Windows/Linux visual/IME/accessibility/physical GPU UAT, applicable distribution notices and independent human release review"
+  ]
+}

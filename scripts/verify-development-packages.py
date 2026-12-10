@@ -20,7 +20,7 @@ args = parser.parse_args()
 dist = root / "dist"
 notice = "third-party-notices/webpki-roots-1.0.12/CDLA-Permissive-2.0.txt"
 notice_hash = "e271993808fec50ab29350b39539cdec611a9103f827e0aa26d61da70e2d33f8"
-lock_hash = "b6f270566568e866aa86747dc1be260cdcec2755a5497e7748fee29dedeb548b"
+lock_hash = "982f589e909363f90e2fb65506f854254fbf95fb5c9c7fc5cd2b13b00556d8d3"
 vendor_notices = [
     "cosmic-text-font-probe/LICENSE-APACHE",
     "cosmic-text-font-probe/LICENSE-MIT",
@@ -49,6 +49,7 @@ assert hashlib.sha1(f"blob {len(ofl)}\0".encode("ascii") + ofl).hexdigest() == "
 assert "Digitized data copyright 2012-2016, The Mozilla Foundation and Telefonica S.A." in (root / (fira + "README.md")).read_text(encoding="utf-8")
 docs = ["README.md", "DEPLOYMENT.md", "SECURITY.md", "third-party-notices/README.md", notice,
         fira + "README.md", fira + "OFL-1.1.txt"]
+docs += ['third-party-notices/abt-ui-icons/README.md', 'third-party-notices/abt-ui-icons/provenance.json', 'third-party-notices/abt-ui-icons/LUCIDE-ISC.txt', 'third-party-notices/abt-ui-icons/FEATHER-MIT.txt', 'third-party-notices/abt-ui-icons/ICED-MIT.txt', 'third-party-notices/abt-ui-icons/FEATHER-FORK-MIT-2017.txt', 'third-party-notices/abt-ui-icons/FEATHERITY-ISC-2020.txt', 'third-party-notices/abt-ui-icons/LUCIDE-ISC-2020.txt']
 expected = {p: filehash(root / p) for p in docs}
 expected.update({"third-party-notices/vendor/" + p: filehash(root / "vendor" / p) for p in vendor_notices})
 windows = args.kind == "windows"

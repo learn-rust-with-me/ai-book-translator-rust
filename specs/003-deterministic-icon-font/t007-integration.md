@@ -19,3 +19,7 @@ Branch: `integration/t007-permanent-icon-vendor`. Base `6a87603dec7d80eccd0d252a
 ## T007C/T008
 
 Require exact-head and proposed-merge CI evidence before any later integration decision. T008 unchanged: physical GPU, actual Windows/Linux operator visual/IME/accessibility UAT, applicable full native/registry distribution notices, independent human release review. No master merge or release authorized. No assertion of exact Tiny-Skia publisher Git revision.
+
+## Implemented T007B handoff
+
+The corrected exact materialization run 48488603832 at 1d0af48 produced byte-identical 106-file exports on Linux and Windows. All source files and deterministic ZIP independently reconstructed from logs and rehashed. The imported Git tree was checked against all 106 indexed blob IDs and sizes; no removal, unexpected changes, deny.toml change or application source change. See ../../security/evidence/t007b-materialization-and-import.json and ../../security/evidence/t007a-verified-materialization-index.json. The committed renderer workflow replaces the pre-import materialization workflow (historical commits and run evidence retained). Legacy guards now require exact new candidate bytes, then reverse-project the old lock/manifest to preserve prior identity checks; actual Cargo metadata is validated against the approved fingerprints. Full exact-head committed acceptance remains pending. T008 unchanged.

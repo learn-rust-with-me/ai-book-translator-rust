@@ -6,7 +6,7 @@ edition = "2021"
 [workspace]
 members = ["desktop", "crates/iced-design-framework", "crates/security-core", "crates/task-scheduler"]
 resolver = "2"
-exclude = ["vendor/cryoglyph", "vendor/gpu-allocator", "vendor/mundy", "vendor/cosmic-text-font-probe", "vendor/fontdb-ttc-probe", "vendor/iced_winit-font-probe"]
+exclude = ["vendor/cryoglyph", "vendor/gpu-allocator", "vendor/mundy", "vendor/cosmic-text-font-probe", "vendor/fontdb-ttc-probe", "vendor/iced_winit-font-probe", "vendor/iced_graphics-icon-probe", "vendor/iced_tiny_skia-icon-probe", "vendor/iced_wgpu-icon-probe"]
 [dependencies]
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
@@ -43,3 +43,7 @@ cosmic-text = { path = "vendor/cosmic-text-font-probe" }
 fontdb = { path = "vendor/fontdb-ttc-probe" }
 
 iced_winit = { path = "vendor/iced_winit-font-probe" }
+
+iced_graphics = { path = "vendor/iced_graphics-icon-probe" }
+iced_tiny_skia = { path = "vendor/iced_tiny_skia-icon-probe" }
+iced_wgpu = { path = "vendor/iced_wgpu-icon-probe" }

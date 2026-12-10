@@ -137,8 +137,67 @@ def verify(root):
     assert blob(read(notice/"provenance.json")) == "f6cd39d89b168b0308b43d0abeec2fbe9cf7af2d"
     for name, expected in NOTICES.items():
         assert blob(read(notice/name)) == expected
+    assert count == 92
+    assert sha(read(notice/"README.md")) == "3212fdecf7665aa27238c8c8f56d4af15fc5b18d0b929a58e5a9b22f2406292e"
     print("ABT-T007-COMMITTED-ICON-VENDOR-PASS",count,LOCK,FONT_SHA,len(NOTICES),flush=True)
     return original_manifest, original_lock
+
+
+METADATA_PINS = {
+    "all-targets": (579, "938c7c5fcb3a10855dc730a4e80b39d3e4926984a28e9159a3a9962a69923c94"),
+    "x86_64-pc-windows-msvc": (357, "f6dbad9eb7dd80ec51cd2e7a72fd5b5c2c342806854ee88e73536f6d4e95059d"),
+    "x86_64-unknown-linux-gnu": (413, "aa5d424f46ab065ba5c07f0c571b21a732c775bd2c16cd6ee6932db64e7ea3d8"),
+}
+def verify_metadata(root, meta, label="all-targets"):
+    root = pathlib.Path(root).resolve()
+    ids = {}
+    for p in meta["packages"]:
+        source = p["source"]
+        if p["name"] in PINS:
+            assert p["version"] == PINS[p["name"]][0] and source is None and p["license"] == "MIT"
+            assert pathlib.Path(p["manifest_path"]).resolve() == (root/f'vendor/{p["name"]}-icon-probe/Cargo.toml').resolve()
+            source = "reviewed-icon-identity-transition"
+        ids[p["id"]] = (p["name"],p["version"],source or "path")
+    assert len(ids) == len(meta["packages"]) and len(set(ids.values())) == len(ids)
+    assert meta["resolve"] is not None
+    nodes = []
+    for n in meta["resolve"]["nodes"]:
+        deps = [{"name":d["name"],"pkg":ids[d["pkg"]],
+                 "kinds":sorted(d["dep_kinds"],key=lambda v:json.dumps(v,sort_keys=True))}
+                for d in n["deps"]]
+        nodes.append({"id":ids[n["id"]],"features":sorted(n["features"]),
+                      "dependencies":sorted(ids[x] for x in n["dependencies"]),
+                      "deps":sorted(deps,key=lambda v:json.dumps(v,sort_keys=True))})
+    normalized = {"workspace":sorted(ids[x] for x in meta["workspace_members"]),
+                  "root":ids[meta["resolve"]["root"]] if meta["resolve"]["root"] else None,
+                  "nodes":sorted(nodes,key=lambda v:v["id"])}
+    count,digest = METADATA_PINS[label]
+    assert len(nodes) == count and sha(json.dumps(normalized,sort_keys=True,separators=(",",":")).encode()) == digest, label
+    print("ABT-T007-METADATA-EXACT-PASS",label,count,digest,flush=True)
+
+def contains_sfnt_payload(binary, size, digest):
+    # The independently verified original font is a 5700-byte TrueType
+    # payload starting with this header. Check every possible occurrence,
+    # not just a filename or a string in the executable.
+    start = 0
+    while True:
+        i = binary.find(b"\x00\x01\x00\x00",start)
+        if i < 0:
+            return False
+        if i + size <= len(binary) and sha(binary[i:i+size]) == digest:
+            return True
+        start = i + 1
+
+def verify_binary(root, path):
+    root = pathlib.Path(root)
+    data = read(pathlib.Path(path),256*1024*1024)
+    font = read(root/"vendor/iced_graphics-icon-probe/fonts/ABT-UI-Icons.ttf")
+    fira = read(root/"vendor/iced_graphics-icon-probe/fonts/FiraSans-Regular.ttf")
+    assert sha(font) == FONT_SHA and sha(fira) == FIRA_SHA
+    assert contains_sfnt_payload(b"before"+font+b"after",len(font),FONT_SHA)
+    assert not contains_sfnt_payload(font[:-1]+bytes([font[-1]^1]),len(font),FONT_SHA)
+    assert font in data and fira in data and not contains_sfnt_payload(data,5700,OLD_SHA)
+    print("ABT-T007-BINARY-PASS",pathlib.Path(path).name,len(data),sha(data),"new and Fira present; original absent",flush=True)
 
 if __name__ == "__main__":
     assert len(sys.argv) in (1,2)

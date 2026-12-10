@@ -15,7 +15,7 @@ root = pathlib.Path.cwd()
 assert root == pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve()
 lock = root / "Cargo.lock"
 import hashlib
-assert hashlib.sha256(lock.read_bytes()).hexdigest() == "b6f270566568e866aa86747dc1be260cdcec2755a5497e7748fee29dedeb548b"
+assert hashlib.sha256(lock.read_bytes()).hexdigest() == "982f589e909363f90e2fb65506f854254fbf95fb5c9c7fc5cd2b13b00556d8d3"
 # Accept the two object-id separators used by different libwayland versions.
 SEP = r"[#@]"
 TITLE = "AI Book Translator"
@@ -177,5 +177,5 @@ with tempfile.TemporaryDirectory(prefix="abt-wayland-") as tmp:
     finally:
         stop(app)
         stop(compositor)
-assert hashlib.sha256(lock.read_bytes()).hexdigest() == "b6f270566568e866aa86747dc1be260cdcec2755a5497e7748fee29dedeb548b"
+assert hashlib.sha256(lock.read_bytes()).hexdigest() == "982f589e909363f90e2fb65506f854254fbf95fb5c9c7fc5cd2b13b00556d8d3"
 print("ABT-WAYLAND-FIXTURE-CLEANUP-PASS")

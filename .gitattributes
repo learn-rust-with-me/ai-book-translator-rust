@@ -13,3 +13,9 @@
 /experiments/t094c6-icons/provenance.json -text
 /experiments/t094c6-icons/sources/** -text
 /experiments/t094c6-icons/licenses/** -text
+
+# T007 exact reviewed icon vendor bytes.
+/vendor/iced_graphics-icon-probe/** -text
+/vendor/iced_tiny_skia-icon-probe/** -text
+/vendor/iced_wgpu-icon-probe/** -text
+/vendor/icon-probe-provenance.json -text

@@ -1,0 +1,90 @@
+name: Narrow image codecs dependency probe
+on:
+  push:
+    branches: ['002-dependency-remediation']
+    paths: ['.github/workflows/image-codec-probe.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  codec-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup update stable && rustup default stable
+      - name: Resolve narrower image feature in a disposable runner only
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp Cargo.lock "$RUNNER_TEMP/abt-codecs-before.lock"
+          python3 - <<'PY'
+          import pathlib, tomllib
+          p = pathlib.Path('desktop/Cargo.toml')
+          old = p.read_text()
+          before = tomllib.loads(old)
+          features = before['dependencies']['iced']['features']
+          assert features.count('image') == 1 and 'image-without-codecs' not in features
+          assert old.count('"image"') == 1
+          new = old.replace('"image"', '"image-without-codecs"', 1)
+          features[features.index('image')] = 'image-without-codecs'
+          assert tomllib.loads(new) == before
+          root = tomllib.loads(pathlib.Path('Cargo.toml').read_text())
+          assert root['dependencies']['image']['default-features'] is False
+          assert 'png' in root['dependencies']['image']['features']
+          p.write_text(new)
+          PY
+          cargo metadata --format-version 1 > "$RUNNER_TEMP/abt-codecs-metadata.json"
+          python3 - <<'PY'
+          import json, os, pathlib, tomllib
+          root = pathlib.Path(os.environ['RUNNER_TEMP'])
+          before = tomllib.loads((root / 'abt-codecs-before.lock').read_text())['package']
+          after = tomllib.loads(pathlib.Path('Cargo.lock').read_text())['package']
+          def keys(packages):
+              return {(p['name'], p['version'], p.get('source'), p.get('checksum')) for p in packages}
+          removed = keys(before) - keys(after)
+          added = keys(after) - keys(before)
+          print('ABT-CODECS-COUNT', len(before), len(after))
+          for row in sorted(removed):
+              print('ABT-CODECS-REMOVED', row)
+          for row in sorted(added):
+              print('ABT-CODECS-ADDED', row)
+          assert not added, 'unexpected package additions; review before applying'
+          for name in ('rav1e', 'ravif', 'paste'):
+              assert any(p['name'] == name for p in before), name
+              assert all(p['name'] != name for p in after), name
+          for name, version in [('libsqlite3-sys','0.40.0'), ('lopdf','0.45.0'), ('pdfium-render','0.8.36'), ('lru','0.16.4')]:
+              assert [p['version'] for p in after if p['name'] == name] == [version], name
+          meta = json.loads((root / 'abt-codecs-metadata.json').read_text())
+          packages = {p['id']: p for p in meta['packages']}
+          nodes = [n for n in meta['resolve']['nodes'] if packages[n['id']]['name'] == 'image']
+          assert len(nodes) == 1 and 'png' in nodes[0]['features']
+          assert 'default' not in nodes[0]['features'] and 'avif' not in nodes[0]['features']
+          print('ABT-IMAGE-FEATURES', sorted(nodes[0]['features']))
+          PY
+      - name: Export exact Cargo-generated candidate lock and manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in Cargo.lock desktop/Cargo.toml; do
+            printf 'ABT-BEGIN:%s:%s:%s\n' "$file" "$(git hash-object "$file")" "$(wc -c < "$file" | tr -d ' ')"
+            sha256sum "$file"
+            base64 -w 120 "$file" | sed 's/^/ABT-DATA:/'
+            echo ABT-END
+          done
+      - name: Install Linux desktop build requirements
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev libxkbcommon-dev libwayland-dev libx11-dev libfontconfig1-dev libgtk-3-dev
+      - name: Verify candidate compiles and existing tests pass
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo check --workspace --all-targets --locked
+          cargo test --workspace --locked
+      - name: Record candidate metadata for review
+        shell: bash
+        run: |
+          git diff --stat
+          git diff -- desktop/Cargo.toml
+          echo 'ABT-CODEC-PROBE-PASS: runner-only candidate; native GUI PNG validation and reviewed lock still required'

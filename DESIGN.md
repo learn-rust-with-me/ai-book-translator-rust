@@ -1,3 +1,15 @@
+# Addendum v0.7.5 — Durable Job Manager
+
+New navigation destination **Hàng đợi (Alt+8)**. Display persisted job ID, book key, provider/model, textual state, actual checkpoint progress, chunk-attempt and HTTP-attempt budgets. Running is a stored state and not proof that a process is alive. Distinguish queued, paused, failed, cancelled, limited and completed. Use existing Professional tokens and shared action widgets; do not introduce a parallel theme engine. 20 jobs per page, active first, latest terminal history within the 1200-record list. Controls: start/recover, pause all, pause/resume/cancel per job, apply stored settings with fresh data consent. Explain that pause is cooperative and cancellation preserves translations. Retain existing library thumbnails and theme switching. Do not indicate USD spend, ETA, or completed PDF without actual evidence. Native keyboard, layout and accessibility checks remain pending.
+
+---
+
+# Addendum v0.7.0 — Security Center
+
+The current desktop uses the existing Translator Professional design tokens and all previous themes. Security Center (Alt+7) is a new navigation destination. Show actual connection mode and pending/verified status in text, a Test MCP button, OS keyring instructions, cloud-consent status and an explicitly unverified audit gate. Keep the existing 44px action sizes, text labels, contrast rules and scrollable navigation. The cloud consent checkbox is session-only and reset when the provider/model changes; remote Ollama permission is reset when its URL changes. Never present successful security certification merely because a control is configured. Keyboard and native accessibility still require runtime testing.
+
+---
+
 # Translator Professional — Design System
 
 **Product:** AI Book Translator · **Version:** 0.6.1 · **Platform:** native desktop, Rust Iced 0.13.1 · **Language:** Vietnamese-first, English technical identifiers.
@@ -145,3 +157,17 @@ Build `cargo check --workspace`, `cargo test --workspace`, `cargo build --worksp
 - New tokens in `designs/desktop-ui-tokens.json`: `library_cover_width` 132, `library_cover_height` 188, `library_cover_area` 208, `library_card_padding` 16, `library_card_width` 272, `library_grid_gap` 12. Theme controls remain shared.
 - Target: text labels independent of color, 44px action heights, clear errors, keyboard commands, no animated progress. No native accessibility conformance claim before runtime testing.
 - Empty/loading/error states separate; progress read from SQLite in background; cover rendering separate, bounded, no network; queue one book at a time.
+
+## v0.8.0 — Book library extraction indicators
+
+Use existing typography, spacing and semantic warning color. Each newly indexed book card exposes page count, OCR page count, preserved blocks and a textual review warning. A local button opens document.json; do not auto-open it or upload it. Old checkpoints show no new indicators. OCR configuration is displayed as environment configured/not configured, not as a verified connection or successful result.
+
+## v0.8.5 library QA metadata
+
+Read-only per-book and library-wide counters: QA-recorded chunks, flagged chunks, exact-memory hits, historical unreviewed chunks. Warning labels use existing design tokens and are text-labeled (not color-only). Missing QA data is not a successful review. Detailed reports and policy configuration are CLI-only in this release; GUI editing belongs to the next release. No new claim of WCAG conformance without native testing.
+
+## v0.9.0 Professional Workspace
+Navigation Alt+9; each book card opens its local workspace. A page preview uses a fixed 520 logical pixel viewport; a paired English source / Vietnamese editor uses 300px height; glossary editors use 180px. Values in designs/desktop-ui-tokens.json (`workspace_preview_height`, `workspace_editor_height`, `workspace_glossary_height`). Use shared panel, heading and action components, typography tokens and visible focus border. Explicit Save/Discard, text-labelled status and paged block/revision lists. Avoid claiming native accessibility conformance until tested.
+
+## v0.9.5 System Monitor and usage
+Dashboard adds a panel using existing `heading`, `body`, `muted`, `panel` and progress-height design token. Show measured CPU percentage and available/total RAM with numeric text, never color alone. Missing measurements display explicit unavailable state. Jobs show reported response coverage and token categories, not inferred billing. No changes to design-token palette/schema. Keyboard navigation and existing themes unchanged.

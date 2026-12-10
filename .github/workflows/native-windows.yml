@@ -1,0 +1,141 @@
+name: Windows native PDF and OCR validation (synthetic)
+on:
+  push:
+    paths: ['.github/workflows/native-windows.yml', 'src/extract.rs', 'src/ocr.rs', 'src/pdf.rs', 'src/workers.rs', 'scripts/collect-native-notice-evidence.py', 'tests/advanced_pdf.rs', 'tests/fixtures/**', 'scripts/*windows-pdfium-pin.ps1', 'desktop/Cargo.toml', 'Cargo.toml', 'Cargo.lock', 'vendor/**', 'tests/**', 'crates/**']
+  pull_request:
+    paths: ['.github/workflows/native-windows.yml', 'src/extract.rs', 'src/ocr.rs', 'src/pdf.rs', 'src/workers.rs', 'scripts/collect-native-notice-evidence.py', 'tests/advanced_pdf.rs', 'tests/fixtures/**', 'scripts/*windows-pdfium-pin.ps1', 'desktop/Cargo.toml', 'Cargo.toml', 'Cargo.lock', 'vendor/**', 'tests/**', 'crates/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          rustup update stable
+          if ($LASTEXITCODE -ne 0) { throw 'rustup update failed' }
+          rustup default stable
+          if ($LASTEXITCODE -ne 0) { throw 'rustup default failed' }
+      - name: Test pinned PDFium validation without network
+        run: ./scripts/test-windows-pdfium-pin.ps1
+      - name: Verify pinned PDFium asset and extract only the expected DLL
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'abt-win-native'
+          New-Item -ItemType Directory -Path $root | Out-Null
+          $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/bblanchon/pdfium-binaries/releases/tags/chromium%2F7350'
+          if ($release.tag_name -ne 'chromium/7350' -or $release.draft) { throw 'Unexpected release' }
+          $assets = @($release.assets | Where-Object { $_.name -ceq 'pdfium-win-x64.tgz' })
+          if ($assets.Count -ne 1) { throw 'Expected exactly one asset' }
+          $asset = $assets[0]
+          . ./scripts/windows-pdfium-pin.ps1
+          Assert-AbtWindowsPdfiumAsset $asset
+          $pin = Get-AbtWindowsPdfiumPin
+          $archive = Join-Path $root $pin.name
+          Invoke-WebRequest -Uri $pin.browser_download_url -OutFile $archive -TimeoutSec 120
+          Assert-AbtWindowsPdfiumArchive $archive
+          Write-Host "ABT-WINDOWS-PDFIUM-ASSET $($asset.id) $($asset.digest) $($asset.size)"
+          $env:ABT_NATIVE_ROOT = $root
+          @'
+          import os, pathlib, tarfile
+          root = pathlib.Path(os.environ['ABT_NATIVE_ROOT'])
+          with tarfile.open(root / 'pdfium-win-x64.tgz', 'r:gz') as tar:
+              members = [m for m in tar if m.name.removeprefix('./') == 'bin/pdfium.dll']
+              assert len(members) == 1
+              member = members[0]
+              assert member.isfile() and 0 < member.size <= 128 * 1024 * 1024
+              with tar.extractfile(member) as source:
+                  binary = source.read(member.size + 1)
+              assert len(binary) == member.size and binary.startswith(b'MZ')
+          (root / 'pdfium.dll').write_bytes(binary)
+          '@ | python -
+          if ($LASTEXITCODE -ne 0) { throw 'Safe PDFium extraction failed' }
+          "BOOK_PDFIUM_LIBRARY=$(Join-Path $root 'pdfium.dll')" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Verify pinned Tesseract installer and install in ephemeral runner
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # Exact release and independently published Chocolatey verification hash.
+          $url = 'https://github.com/tesseract-ocr/tesseract/releases/download/5.5.3/tesseract-ocr-w64-setup-5.5.3.20260724.exe'
+          $expected = 'BEE9E3434BD94FD65387D9BE28CD467A41F61B1275383B55B0F59A1331270AE4'
+          $installer = Join-Path $env:RUNNER_TEMP 'abt-tesseract-setup.exe'
+          Invoke-WebRequest -Uri $url -OutFile $installer -TimeoutSec 120
+          if ((Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash -ine $expected) { throw 'Tesseract installer checksum mismatch' }
+          $p = Start-Process -FilePath $installer -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Tesseract installer failed: $($p.ExitCode)" }
+          $dir = Join-Path $env:ProgramFiles 'Tesseract-OCR'
+          $exe = Join-Path $dir 'tesseract.exe'
+          $data = Join-Path $dir 'tessdata'
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf) -or -not (Test-Path -LiteralPath (Join-Path $data 'eng.traineddata') -PathType Leaf)) { throw 'Expected English OCR installation not found' }
+          & $exe --version
+          if ($LASTEXITCODE -ne 0) { throw 'Tesseract smoke test failed' }
+          $font = Join-Path $env:WINDIR 'Fonts\arial.ttf'
+          if (-not (Test-Path -LiteralPath $font -PathType Leaf)) { throw 'Expected system test font missing' }
+          @(
+            "BOOK_OCR_EXECUTABLE=$exe"
+            "BOOK_OCR_TESSDATA=$data"
+            'BOOK_OCR_LANG=eng'
+            "BOOK_TEST_FONT=$font"
+            "BOOK_TEST_SCAN=$((Resolve-Path -LiteralPath 'tests/fixtures/mixed-document.pdf').Path)"
+          ) | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Record native license inventory and exact fixture identities (not distribution approval)
+        run: |
+          python -I scripts/collect-native-notice-evidence.py
+          if ($LASTEXITCODE -ne 0) { throw 'Native notice evidence collection failed' }
+      - name: Run native OCR and round trip integration tests
+        run: |
+          cargo test -p ai-book-translator --locked --test advanced_pdf -- --ignored --nocapture
+          if ($LASTEXITCODE -ne 0) { throw 'Native round trip failed' }
+          cargo test -p ai-book-translator --locked --lib scanned_pdf_integration -- --ignored --nocapture
+          if ($LASTEXITCODE -ne 0) { throw 'Native scanned PDF test failed' }
+          cargo test -p ai-book-translator --locked --lib pdfium_binding_lifecycle -- --ignored --nocapture
+          if ($LASTEXITCODE -ne 0) { throw 'Native PDFium binding lifecycle test failed' }
+          cargo test -p ai-book-translator --locked --lib font_parser_compatibility -- --ignored --nocapture
+          if ($LASTEXITCODE -ne 0) { throw 'Native font parser compatibility test failed' }
+      - name: Verify native CLI preview and backup restore
+        run: |
+          $ErrorActionPreference = 'Stop'
+          cargo build -p ai-book-translator --locked
+          if ($LASTEXITCODE -ne 0) { throw 'Backend build failed' }
+          $bin = (Resolve-Path -LiteralPath 'target/debug/ai-book-translator.exe').Path
+          $root = Join-Path $env:RUNNER_TEMP ('abt-win-check-' + [guid]::NewGuid().ToString('N'))
+          New-Item -ItemType Directory -Path $root | Out-Null
+          function Invoke-Backend([string[]]$Arguments) {
+              & $bin @Arguments
+              if ($LASTEXITCODE -ne 0) { throw "Backend operation failed ($LASTEXITCODE)" }
+          }
+          try {
+              $book = Join-Path $root 'book'
+              $preview = Join-Path $root 'preview.png'
+              $snapshot = Join-Path $root 'snapshot'
+              $restored = Join-Path $root 'restored'
+              Invoke-Backend @('--work', $book, 'init', '--input', $env:BOOK_TEST_SCAN, '--font', $env:BOOK_TEST_FONT)
+              Invoke-Backend @('--work', $book, 'preview-page', '--page', '2', '--output', $preview)
+              Invoke-Backend @('--work', $book, 'status') | Set-Content -LiteralPath (Join-Path $root 'before.json') -Encoding utf8
+              Invoke-Backend @('--work', $book, 'backup', '--output', $snapshot, '--confirm-offline')
+              Invoke-Backend @('--work', $restored, 'restore', '--snapshot', $snapshot, '--confirm-offline')
+              Invoke-Backend @('--work', $restored, 'status') | Set-Content -LiteralPath (Join-Path $root 'after.json') -Encoding utf8
+              $env:ABT_CHECK_ROOT = $root
+              @'
+          import json, os, pathlib, struct
+          root = pathlib.Path(os.environ['ABT_CHECK_ROOT'])
+          png = (root / 'preview.png').read_bytes()
+          assert png[:8] == b'\x89PNG\r\n\x1a\n' and png[12:16] == b'IHDR'
+          width, height = struct.unpack('>II', png[16:24])
+          assert 0 < width <= 1200 and 0 < height <= 1800
+          before = json.loads((root / 'before.json').read_text(encoding='utf-8-sig'))
+          after = json.loads((root / 'after.json').read_text(encoding='utf-8-sig'))
+          assert before == after and before['total'] > 0
+          print('ABT-WINDOWS-NATIVE-PREVIEW', width, height)
+          print('ABT-WINDOWS-NATIVE-BACKUP-RESTORE verified')
+          '@ | python -
+              if ($LASTEXITCODE -ne 0) { throw 'Native evidence verification failed' }
+          } finally {
+              Remove-Item -LiteralPath $root -Recurse -Force
+          }

@@ -1,0 +1,67 @@
+name: RC bootstrap (read-only)
+on:
+  push:
+    branches: ['release/v0.9.5-sync']
+    paths: ['.github/workflows/rc-bootstrap.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lockfile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup update stable && rustup default stable
+      - name: Inspect resolved Iced features and rebuild candidate lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo metadata --format-version 1 > "${RUNNER_TEMP}/abt-metadata.json"
+          python3 - <<'PY'
+          import json, os
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "abt-metadata.json")) as f:
+              metadata = json.load(f)
+          packages = {p["id"]: p for p in metadata["packages"]}
+          for node in metadata["resolve"]["nodes"]:
+              name = packages[node["id"]]["name"]
+              if name in ("iced", "iced_renderer", "iced_widget", "iced_wgpu", "iced_tiny_skia", "iced_glyphon", "lru"):
+                  print("ABT-RESOLVE", name, packages[node["id"]]["version"], node["features"])
+                  if name == "iced_wgpu":
+                      for parent in metadata["resolve"]["nodes"]:
+                          if node["id"] in parent["dependencies"]:
+                              print("ABT-PARENT", packages[parent["id"]]["name"], parent["features"])
+          PY
+          # Try a clean resolution in the runner only. Never commit it automatically.
+          cargo generate-lockfile
+      - name: Export public lockfile for reviewed commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'ABT-BEGIN:Cargo.lock:%s:%s\n' "$(git hash-object Cargo.lock)" "$(wc -c < Cargo.lock | tr -d ' ')"
+          base64 -w 120 Cargo.lock | sed 's/^/ABT-DATA:/'
+          echo ABT-END
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup update stable && rustup default stable && rustup component add rustfmt
+      - name: Format tracked source
+        run: cargo fmt --all
+      - name: Verify format
+        run: cargo fmt --all -- --check
+      - name: Export formatted public source for reviewed commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' file; do
+            printf 'ABT-BEGIN:%s:%s:%s\n' "$file" "$(git hash-object "$file")" "$(wc -c < "$file" | tr -d ' ')"
+            base64 -w 120 "$file" | sed 's/^/ABT-DATA:/'
+            echo ABT-END
+          done < <(git diff --name-only -z -- '*.rs')
+          git diff --stat

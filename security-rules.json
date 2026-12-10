@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "version": "0.7.5",
+  "release_status": "unverified-development-candidate",
+  "rules": [
+    {
+      "id": "SEC-001",
+      "name": "Secrets",
+      "priority": "P0",
+      "status": "partial",
+      "implementation": "crates/security-core/src/lib.rs; src/translation.rs; src/auth.rs; desktop/src/tunnel.rs",
+      "residual_risk": "Native keyring and subprocess checks written; target OS validation pending",
+      "verification": "pending-runtime"
+    },
+    {
+      "id": "SEC-002",
+      "name": "OAuth",
+      "priority": "P0",
+      "status": "partial",
+      "implementation": "src/auth.rs; src/main.rs",
+      "residual_risk": "Real authorization server and MCP connection pending",
+      "verification": "pending-runtime"
+    },
+    {
+      "id": "SEC-003",
+      "name": "MCP authorization",
+      "priority": "P0",
+      "status": "partial",
+      "implementation": "src/main.rs; src/library.rs",
+      "residual_risk": "Single owner, library-level scope; interoperability pending",
+      "verification": "pending-runtime"
+    },
+    {
+      "id": "SEC-004",
+      "name": "PDF security",
+      "priority": "P0",
+      "status": "partial",
+      "implementation": "src/workers.rs; src/extract.rs; src/pdf.rs",
+      "residual_risk": "No OS sandbox or complete sanitizer",
+      "verification": "pending-runtime"
+    },
+    {
+      "id": "SEC-005",
+      "name": "Prompt injection",
+      "priority": "P0",
+      "status": "partial",
+      "implementation": "src/translation.rs; agent-instructions.md",
+      "residual_risk": "No comprehensive semantic QA",
+      "verification": "pending-runtime"
+    },
+    {
+      "id": "SEC-006",
+      "name": "Path containment",
+      "priority": "P0",
+      "status": "partial",
+      "implementation": "crates/security-core/src/lib.rs; src/library.rs",
+      "residual_risk": "TOCTOU, hardlinks and Windows native tests pending",
+      "verification": "pending-runtime"
+    },
+    {
+      "id": "SEC-007",
+      "name": "Network",
+      "priority": "P0",
+      "status": "partial",
+      "implementation": "src/translation.rs; src/auth.rs; desktop/src/tunnel.rs",
+      "residual_risk": "No full DNS/egress firewall",
+      "verification": "pending-runtime"
+    },
+    {
+      "id": "SEC-008",
+      "name": "SQLite",
+      "priority": "P1",
+      "status": "partial",
+      "implementation": "src/lib.rs; src/leases.rs",
+      "residual_risk": "Migration/transactions written; Rust test pending",
+      "verification": "pending-runtime"
+    },
+    {
+      "id": "SEC-009",
+      "name": "Dependencies",
+      "priority": "P1",
+      "status": "configured",
+      "implementation": "deny.toml; .github/workflows/security.yml",
+      "residual_risk": "No lockfile or executed scans",
+      "verification": "pending-runtime"
+    },
+    {
+      "id": "SEC-010",
+      "name": "Rust safety",
+      "priority": "P1",
+      "status": "partial",
+      "implementation": "src/lib.rs; src/main.rs; desktop/src/main.rs; crates/security-core/src/lib.rs",
+      "residual_risk": "FFI review and fuzz pending",
+      "verification": "pending-runtime"
+    },
+    {
+      "id": "SEC-011",
+      "name": "Process security",
+      "priority": "P1",
+      "status": "partial",
+      "implementation": "src/workers.rs; desktop/src/main.rs",
+      "residual_risk": "Same OS user, no hard resource sandbox",
+      "verification": "pending-runtime"
+    },
+    {
+      "id": "SEC-012",
+      "name": "Privacy",
+      "priority": "P1",
+      "status": "partial",
+      "implementation": "src/main.rs; src/translation.rs; crates/security-core/src/lib.rs",
+      "residual_risk": "Third-party logs and retention not verified",
+      "verification": "pending-runtime"
+    },
+    {
+      "id": "SEC-013",
+      "name": "Resource limits",
+      "priority": "P1",
+      "status": "partial",
+      "implementation": "src/main.rs; src/workers.rs; src/translation.rs; crates/task-scheduler/src/schema.sql; src/scheduler.rs",
+      "residual_risk": "Durable application-level attempt budgets; no monetary/token budget, OS CPU/RAM quotas or load-test evidence.",
+      "verification": "pending-runtime"
+    },
+    {
+      "id": "SEC-014",
+      "name": "Task leasing",
+      "priority": "P1",
+      "status": "partial",
+      "implementation": "src/leases.rs; crates/task-scheduler; src/scheduler.rs; tests/security_leases.rs; tests/scheduler_cli.rs",
+      "residual_risk": "One runner per local library; receipt/lease cross-database crash window, duplicate provider billing after interruption, Rust and multiprocess tests pending.",
+      "verification": "pending-runtime"
+    },
+    {
+      "id": "SEC-015",
+      "name": "CI and release",
+      "priority": "P1",
+      "status": "configured",
+      "implementation": ".github/workflows; security/SECURITY-CHECKLIST.md",
+      "residual_risk": "All execution pending",
+      "verification": "pending-runtime"
+    }
+  ]
+}

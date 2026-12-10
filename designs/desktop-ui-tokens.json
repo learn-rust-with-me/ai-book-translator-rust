@@ -34,5 +34,8 @@
   "library_cover_area": 208,
   "library_card_padding": 16,
   "library_grid_gap": 12,
-  "library_card_width": 272
+  "library_card_width": 272,
+  "workspace_preview_height": 520,
+  "workspace_editor_height": 300,
+  "workspace_glossary_height": 180
 }

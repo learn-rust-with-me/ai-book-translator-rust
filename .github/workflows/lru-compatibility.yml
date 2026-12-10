@@ -1,0 +1,124 @@
+name: Cryoglyph lru compatibility probe
+on:
+  push:
+    branches: ['experiment/iced-0.14-rc', '002-dependency-remediation']
+    paths: ['.github/workflows/lru-compatibility.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup update stable && rustup default stable
+      - name: Install Linux desktop build requirements before resolving the experimental patch
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev libxkbcommon-dev libwayland-dev libx11-dev libfontconfig1-dev libgtk-3-dev
+      - name: Fetch locked registry source
+        run: cargo fetch --locked
+      - name: Verify upstream crate archive and prepare temporary manifest patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import copy, hashlib, os, pathlib, re, tarfile, tomllib
+          lock = tomllib.loads(pathlib.Path('Cargo.lock').read_text())
+          entries = [p for p in lock['package'] if p['name'] == 'cryoglyph']
+          assert len(entries) == 1
+          package = entries[0]
+          assert package['version'] == '0.1.0'
+          assert package['source'] == 'registry+https://github.com/rust-lang/crates.io-index'
+          cargo = pathlib.Path(os.environ.get('CARGO_HOME', pathlib.Path.home() / '.cargo'))
+          archives = list((cargo / 'registry' / 'cache').glob('*/cryoglyph-0.1.0.crate'))
+          assert len(archives) == 1
+          archive = archives[0]
+          digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+          assert digest == package['checksum'], 'registry archive checksum mismatch'
+          root = pathlib.Path(os.environ['RUNNER_TEMP']) / 'abt-cryoglyph-probe'
+          root.mkdir(exist_ok=False)
+          with tarfile.open(archive, 'r:gz') as tar:
+              tar.extractall(root, filter='data')
+          path = root / 'cryoglyph-0.1.0'
+          manifest = path / 'Cargo.toml'
+          text = manifest.read_text()
+          before = tomllib.loads(text)
+          assert before['package']['license'] == 'MIT OR Apache-2.0 OR Zlib'
+          dependency = before['dependencies']['lru']
+          print('ABT-LRU-ORIGINAL', dependency)
+          assert dependency['version'] == '0.16', 'unexpected lru requirement'
+          assert dependency.get('default-features') is False
+          sections = list(re.finditer(r'(?ms)^\[dependencies\.lru\][ \t]*\n(.*?)(?=^\[|\Z)', text))
+          assert len(sections) == 1, 'unexpected lru section'
+          section = sections[0]
+          body, count = re.subn(r'(?m)^([ \t]*version[ \t]*=[ \t]*).+$', r'\g<1>"=0.18.5"', section.group(1))
+          assert count == 1, 'unexpected lru version field'
+          patched = text[:section.start(1)] + body + text[section.end(1):]
+          expected = copy.deepcopy(before)
+          expected['dependencies']['lru']['version'] = '=0.18.5'
+          assert tomllib.loads(patched) == expected, 'unexpected manifest changes'
+          manifest.write_text(patched)
+          print('ABT-CRATE-SHA256', digest)
+          print('ABT-PATCH', 'cryoglyph 0.1.0: lru 0.16 -> =0.18.5; no other source changes')
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              env.write('ABT_CRYOGLYPH=' + str(path) + '\n')
+          PY
+      - name: Resolve temporary patch in workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo --config "patch.crates-io.cryoglyph.path=\"$ABT_CRYOGLYPH\"" update -p cryoglyph
+          python3 - <<'PY'
+          import pathlib, tomllib
+          packages = tomllib.loads(pathlib.Path('Cargo.lock').read_text())['package']
+          lru = [p['version'] for p in packages if p['name'] == 'lru']
+          print('ABT-LRU-VERSIONS', lru)
+          assert lru == ['0.18.5'], 'affected or unexpected lru remains'
+          for name, version in [('libsqlite3-sys', '0.40.0'), ('lopdf', '0.45.0'), ('pdfium-render', '0.8.36')]:
+              assert any(p['name'] == name and p['version'] == version for p in packages), name
+          PY
+      - name: Compare active CPU and GPU dependency graphs
+        shell: bash
+        run: |
+          set -euo pipefail
+          patch="patch.crates-io.cryoglyph.path=\"$ABT_CRYOGLYPH\""
+          cargo --config "$patch" tree -p translator-desktop --locked --edges normal,build --prefix none > "$RUNNER_TEMP/abt-cpu-tree.txt"
+          if grep -E '^(cryoglyph|lru|iced_wgpu) v' "$RUNNER_TEMP/abt-cpu-tree.txt"; then
+            echo "ABT-CPU-GPU-DEPS active"
+          else
+            echo "ABT-CPU-GPU-DEPS absent"
+          fi
+          # Activate the optional GPU renderer in this runner only; checking an
+          # inactive lockfile package directly panicked in Cargo's resolver.
+          cargo --config "$patch" tree -p translator-desktop --features iced/wgpu --locked --edges normal,build --prefix none > "$RUNNER_TEMP/abt-gpu-tree.txt"
+          grep -E '^(cryoglyph|lru|iced_wgpu) v' "$RUNNER_TEMP/abt-gpu-tree.txt"
+          grep -qE '^cryoglyph v0\.1\.0 ' "$RUNNER_TEMP/abt-gpu-tree.txt"
+          grep -qE '^lru v0\.18\.5([[:space:]]|$)' "$RUNNER_TEMP/abt-gpu-tree.txt"
+          python3 - <<'PY'
+          import pathlib, tomllib
+          packages = tomllib.loads(pathlib.Path('Cargo.lock').read_text())['package']
+          assert [p['version'] for p in packages if p['name'] == 'lru'] == ['0.18.5']
+          for name, version in [('libsqlite3-sys', '0.40.0'), ('lopdf', '0.45.0'), ('pdfium-render', '0.8.36')]:
+              assert any(p['name'] == name and p['version'] == version for p in packages), name
+          PY
+      - name: Compile activated GPU renderer and patched cryoglyph
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo --config "patch.crates-io.cryoglyph.path=\"$ABT_CRYOGLYPH\"" check -p translator-desktop --features iced/wgpu --all-targets --locked
+      - name: Confirm locked GPU graph and registry integrity after check
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib, tomllib
+          packages = tomllib.loads(pathlib.Path('Cargo.lock').read_text())['package']
+          assert [p['version'] for p in packages if p['name'] == 'lru'] == ['0.18.5']
+          print('ABT-GPU-COMPATIBILITY-PASS: patched lru 0.18.5; temporary runner-only graph')
+          PY
+      - name: Confirm no repository mutation was published
+        if: ${{ always() }}
+        shell: bash
+        run: git status --short

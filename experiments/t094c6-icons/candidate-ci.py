@@ -25,8 +25,11 @@ tmp = pathlib.Path(os.environ["RUNNER_TEMP"]).resolve()
 exp = root / "experiments/t094c6-icons"
 os_name = os.environ["RUNNER_OS"]
 assert os_name in ("Windows", "Linux")
-assert sys.argv[1:] in ([], ["--prepare-only"])
-prepare_only = sys.argv[1:] == ["--prepare-only"]
+assert sys.argv[1:] in ([], ["--prepare-only"], ["--export-integration"])
+export_integration = sys.argv[1:] == ["--export-integration"]
+prepare_only = sys.argv[1:] == ["--prepare-only"] or export_integration
+if export_integration:
+    assert os.environ.get("GITHUB_REF") == "refs/heads/integration/t007-permanent-icon-vendor"
 win = os_name == "Windows"
 exe = ".exe" if win else ""
 base_lock = "b6f270566568e866aa86747dc1be260cdcec2755a5497e7748fee29dedeb548b"
@@ -583,6 +586,12 @@ try:
     print("ABT-ICON-GRAPH-PASS",len(new),lock_sha,"only three registry-to-path identities")
     assert c_read("deny.toml")==original_policy
     print("ABT-ICON-ARCHIVE-REVISION-REVIEW-PENDING: exact publisher revision unavailable; full source and MIT notice match upstream release df71aa9; human acceptance required before promotion",flush=True)
+    if export_integration:
+        # Preserve prior experiment evidence and verified raw Cargo output.
+        # Materialize only after graph, source and policy byte guards pass.
+        import runpy
+        m=runpy.run_path(str(exp/"materialize-integration.py"))
+        m["materialize"](root,candidate,tmp,inventory,inventory_bytes,lock,candidate_manifest,prov,export,sha,blob)
     if prepare_only:
         print("ABT-ICON-PREFLIGHT-PASS",os_name,sha(font),lock_sha,flush=True)
         sys.exit(0)

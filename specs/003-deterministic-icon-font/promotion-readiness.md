@@ -1,6 +1,6 @@
 # T006.2 — Promotion readiness
 
-Status: FINAL_TECHNICAL_PASS / RELEASE_CONTENT_EQUIVALENT / EXPLICIT_HUMAN_ACCEPTANCE_PENDING.
+Status: FINAL_TECHNICAL_PASS / RELEASE_CONTENT_EQUIVALENT / OWNER_ACCEPTED_FOR_T007_ONLY.
 
 ## Evidence
 
@@ -42,3 +42,7 @@ The public Feather commit [b15b4a7](https://github.com/feathericons/feather/comm
 ## Final technical acceptance
 
 All seven workflows and 15 jobs pass at the exact reviewed head. All six notices verified by CI package inventory/hash checks and actual silent installer payload, with explicit Inno compression log evidence; 13 exported files independently SHA-256 rehashed from all four icon jobs and identical across OS. See [final evidence](../../security/evidence/t0062c3-48480295446.json). No uploaded candidate artifacts, independent package execution or hardware GPU/IME/visual UAT. All technical requirements for this experiment are satisfied in their tested scope. The exact archive-declared revision is still unresolvable; the alternative evidence requires an actual human decision. This record is unsigned; the AI reviewer has not supplied human acceptance.
+
+## Owner decision — recorded 2026-12-10
+
+The project owner explicitly accepted Tiny-Skia source-content equivalence and historical attribution at `3fbd4b5a8d79845f9edcfd1a14d0dc76022c2eaf` in the current conversation, and authorized T007 on a separate branch only. [Decision record](../../security/evidence/t007-human-acceptance.json). This supersedes the earlier unsigned decision template for staging authorization, not the immutable CI facts or unverified exact archive publisher revision. No cryptographic signature or independent release review claimed; no merge/release approval or T008 waiver. T007 branch: `integration/t007-permanent-icon-vendor`. See [integration plan](t007-integration.md).

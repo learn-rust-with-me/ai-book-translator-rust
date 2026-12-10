@@ -1,0 +1,21 @@
+# T007 — Permanent Vendor & Integration Candidate
+
+Branch: `integration/t007-permanent-icon-vendor`. Base `6a87603dec7d80eccd0d252a035defdb22a85932` is a documentation-only child of accepted technical head `3fbd4b5a8d79845f9edcfd1a14d0dc76022c2eaf`. Human acceptance [record](../../security/evidence/t007-human-acceptance.json) explicitly allows isolated staging only.
+
+## T007A — exact source materialization
+
+- Re-run existing checksum-pinned crate extraction and actual Cargo resolver on Windows and Linux. Require exact reviewed Cargo.lock SHA-256 982f589e... and Cargo.toml SHA-256 4cfbd68d..., exact vendor inventory SHA-256 4ad10ca0..., identical 16920-byte generated font and metadata graph. No old icon bytes in output.
+- New permanent guard validates all three vendor inventories, manifests, MIT licenses, fonts and six notices; reconstructs original lock/manifest byte identities and exact 579 package records. Existing experimental evidence remains immutable; user approval is a separate overlay.
+- Export deterministic source-only ZIP plus exact per-file manifest and bounded base64 fallback, with no runner secrets, unrelated source, original Iced icon font or built executables. CI has contents:read, never pushes. Verify both exports independently before import.
+- Include actual reviewed installer/package verifier wiring and exact Git byte attributes in handoff. Neither lock nor permanent vendor files are committed at T007A.
+
+## T007B — atomic import and migration (required)
+
+1. Reconstruct all exported files from two successful exact-head jobs; verify sizes, SHA-256, Git blob IDs, exact allowlist, source paths and approval scope. Commit actual Cargo-resolved bytes, not a hand-authored lock. Require previous accepted vendor files unchanged.
+2. Migrate existing `scripts/verify-committed-gui-vendor.py` and `scripts/verify-license-remediation.py` by validating new permanent guard first, then use exact reverse-projected baseline lock/root manifest for existing identity predicates; actual metadata and five unpublished workspace members still checked. Do not overwrite historical provenance or weaken advisory/license policy.
+3. Migrate actual `scripts/verify-development-packages.py` and installer inventory to include all six notices, retained Fira/CDLA and provenance. Adapt embedded-font evidence to prove new/Fira present and old font absent without requiring removed registry dependency in committed lock. Adapt Wayland hash guard narrowly. Review all remaining active hardcoded baseline references.
+4. Add committed CPU/GPU renderer fixture using exact Cargo artifact paths and real legacy/per-unit regression. Run all applicable CI from actual committed head, not just disposable experiment, including native/packaging and source integrity/negative controls. Record artifact checks and preserve strict policy.
+
+## T007C/T008
+
+Require exact-head and proposed-merge CI evidence before any later integration decision. T008 unchanged: physical GPU, actual Windows/Linux operator visual/IME/accessibility UAT, applicable full native/registry distribution notices, independent human release review. No master merge or release authorized. No assertion of exact Tiny-Skia publisher Git revision.

@@ -1,6 +1,6 @@
 # T006.2 — Promotion readiness
 
-Status: TECHNICAL_BASELINE_PASS / RELEASE_CONTENT_EQUIVALENT / FRESH_GUARD_CI_AND_HUMAN_REVIEW_PENDING.
+Status: FINAL_TECHNICAL_PASS / RELEASE_CONTENT_EQUIVALENT / EXPLICIT_HUMAN_ACCEPTANCE_PENDING.
 
 ## Evidence
 
@@ -11,7 +11,7 @@ Status: TECHNICAL_BASELINE_PASS / RELEASE_CONTENT_EQUIVALENT / FRESH_GUARD_CI_AN
 
 ## Required decision before T007
 
-- [ ] Fresh exact-head CI succeeds both OS, including ABT-TINY-SKIA-RELEASE-CONTENT-MATCH-PASS and source/notice/manifest/extra-file negative controls.
+- [x] Fresh exact-head CI succeeds both OS, including ABT-TINY-SKIA-RELEASE-CONTENT-MATCH-PASS and source/notice/manifest/extra-file negative controls. 3fbd4b5: 7/7 workflows, 15/15 jobs.
 - [ ] Human reviewer verifies archive checksum, source hashes, original MIT copyright notice and release evidence; records name, date, decision and scope. Accept content-equivalence evidence in lieu of unavailable exact publisher revision or require exact publisher proof/maintainer confirmation.
 - [ ] Human reviewer confirms Lucide/Feather and Iced source/notice attribution and reviewed inventory. Cargo Deny alone is not distribution compliance approval.
 - [ ] Record decision before T007. No production dependency change, PR #5 change, merge or release under experiment.
@@ -34,7 +34,11 @@ The public Feather commit [b15b4a7](https://github.com/feathericons/feather/comm
 
 - Reviewer: pending actual human reviewer
 - Date: pending
-- Reviewed exact head and workflow IDs: pending latest CI completion
+- Reviewed exact head and workflow IDs: `3fbd4b5a8d79845f9edcfd1a14d0dc76022c2eaf`; all seven and 15 jobs recorded in [final technical evidence](../../security/evidence/t0062c3-48480295446.json)
 - Alternative Tiny-Skia evidence: ACCEPT / REJECT (record explicit choice; archive SHA itself remains unverified)
 - Historical attribution and notice inventory: ACCEPT / REJECT
 - Scope: permit T007 isolated integration staging only; not master merge, release, legal certification or waiver of T008.
+
+## Final technical acceptance
+
+All seven workflows and 15 jobs pass at the exact reviewed head. All six notices verified by CI package inventory/hash checks and actual silent installer payload, with explicit Inno compression log evidence; 13 exported files independently SHA-256 rehashed from all four icon jobs and identical across OS. See [final evidence](../../security/evidence/t0062c3-48480295446.json). No uploaded candidate artifacts, independent package execution or hardware GPU/IME/visual UAT. All technical requirements for this experiment are satisfied in their tested scope. The exact archive-declared revision is still unresolvable; the alternative evidence requires an actual human decision. This record is unsigned; the AI reviewer has not supplied human acceptance.

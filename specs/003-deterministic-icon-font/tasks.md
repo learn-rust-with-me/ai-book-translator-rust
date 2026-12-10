@@ -14,3 +14,6 @@
 - [x] T005B.1 Both OS generated same font (5/5 each, exact six export chunks and SHA agree), SFNT/provenance pass. Both actual Cargo updates report three replacements, but strict graph comparison rejects. Full jobs skipped.
 - [x] T005B.2 Record both-OS archive provenance and source/notice review. Add exact Cargo lock export before guard and per-field diagnostic without relaxing comparison.
 - [ ] T005B.3 Inspect actual changed fields and verify candidate graph; resolve tiny-skia archive revision attribution before promotion. Run and accept complete technical matrix.
+- [x] T005B.3a Independently rehash both actual rejected locks and identify exact seven windows-sys edge downgrades; evidence t005b3-48461910393.json.
+- [x] T005B.3b Implement conservative resolver and exact baseline-seed fallback with Cargo unlocked/locked validation, all-target and explicit OS metadata comparisons, negative controls. Acceptance pending actual CI.
+- [ ] T005B.3c Inspect both fresh preflights, exact raw lock/metadata evidence and full candidate matrix; do not promote unless actual graph, technical CI and notice gates accepted.

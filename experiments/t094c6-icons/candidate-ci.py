@@ -42,8 +42,13 @@ def read(p, maximum=16*1024*1024):
     assert p.is_file() and not p.is_symlink() and 0 < p.stat().st_size <= maximum, p.name
     return p.read_bytes()
 def run(args, cwd=root, env=None, capture=False, timeout=1800):
-    return subprocess.run([str(a) for a in args], cwd=cwd, env=env,
-                          check=True, timeout=timeout, capture_output=capture)
+    try:
+        return subprocess.run([str(a) for a in args], cwd=cwd, env=env,
+                              check=True, timeout=timeout, capture_output=capture)
+    except subprocess.CalledProcessError as error:
+        if capture and error.stderr:
+            print(error.stderr.decode("utf-8",errors="replace")[-24000:],file=sys.stderr,flush=True)
+        raise
 def replace_once(raw, old, new):
     assert raw.count(old)==1, old[:80]
     return raw.replace(old,new,1)
@@ -285,17 +290,78 @@ try:
         expected["patch"]["crates-io"][name]={"path":path}
     assert tomllib.loads(candidate_manifest.decode())==expected
     c_write("Cargo.toml",candidate_manifest)
-    c_run(["cargo","update","--offline",*[v for name in pins for v in ("-p",name)]])
-    lock=c_read("Cargo.lock")
+    # A targeted update unlocked seven unrelated windows-sys edges in
+    # both runners (48461910393). Prefer Cargo's conservative workspace
+    # update. Never accept unrelated dependency downgrades.
     old=copy.deepcopy(base_packages)
     for p in old:
         if p["name"] in pins:
             version,digest,_=pins[p["name"]]
             assert p["version"]==version and p["checksum"]==digest
             del p["source"];del p["checksum"]
-    new=tomllib.loads(lock.decode())["package"]
     key=lambda p: (p["name"],p["version"],p.get("source",""))
+    def same_graph(raw, expected_packages):
+        entries=tomllib.loads(raw.decode())["package"]
+        return len(entries)==579 and sorted(entries,key=key)==sorted(expected_packages,key=key)
+    # A seed is a resolver input, not a claimed Cargo-generated result.
+    # Derive only three source/checksum identity transitions from the
+    # already accepted lock; preserve every original dependency edge.
+    base_raw=read(root/"Cargo.lock")
+    assert sha(base_raw)==base_lock and c_read("Cargo.lock")==base_raw
+    blocks=base_raw.split(b"[[package]]\n")
+    migrated=set()
+    for i in range(1,len(blocks)):
+        for name,(version,digest,_) in pins.items():
+            if blocks[i].startswith(f'name = "{name}"\nversion = "{version}"\n'.encode()):
+                assert name not in migrated
+                blocks[i]=replace_once(blocks[i],b'source = "registry+https://github.com/rust-lang/crates.io-index"\n',b"")
+                blocks[i]=replace_once(blocks[i],f'checksum = "{digest}"\n'.encode(),b"")
+                migrated.add(name)
+    assert migrated==set(pins)
+    seed=b"[[package]]\n".join(blocks)
+    assert same_graph(seed,old) and len(seed)==146828
+    # Negative control: exact graph predicate must reject the observed
+    # seven downgrades, as well as a single altered edge.
+    drift={
+        ("errno","0.3.15"):"0.52.0",
+        ("quinn-udp","0.5.16"):"0.52.0",
+        ("rustix","1.1.6"):"0.52.0",
+        ("socket2","0.6.5"):"0.60.2",
+        ("tempfile","3.27.0"):"0.52.0",
+        ("uds_windows","1.2.1"):"0.60.2",
+        ("winapi-util","0.1.11"):"0.52.0",
+    }
+    def observed_drift(only_first=False):
+        result=copy.deepcopy(old)
+        touched=set()
+        for p in result:
+            ident=(p["name"],p["version"])
+            if ident in drift and (not only_first or ident==("errno","0.3.15")):
+                assert p["dependencies"].count("windows-sys 0.61.2")==1
+                p["dependencies"]=["windows-sys "+drift[ident] if d=="windows-sys 0.61.2" else d for d in p["dependencies"]]
+                touched.add(ident)
+        assert len(touched)==(1 if only_first else 7)
+        return result
+    assert not same_graph(seed,observed_drift()) and not same_graph(seed,observed_drift(True))
+    print("ABT-ICON-GRAPH-NEGATIVE-CONTROLS-PASS",flush=True)
+    # Cargo itself resolves first; if it repeats the exact reviewed
+    # seven-edge drift, re-seed from baseline and run Cargo's real
+    # non-locked resolver, followed by locked fetch and metadata.
+    c_run(["cargo","update","--workspace","--offline"])
+    lock=c_read("Cargo.lock")
+    strategy="cargo-workspace-update"
+    if not same_graph(lock,old):
+        export("Cargo.lock-workspace-rejected",lock)
+        assert same_graph(lock,observed_drift()), "unexpected conservative resolver delta"
+        print("ABT-ICON-OBSERVED-SEVEN-EDGE-DRIFT",sha(lock),flush=True)
+        print("ABT-ICON-RESOLVER-SEED",len(seed),sha(seed),flush=True)
+        c_write("Cargo.lock",seed)
+        c_run(["cargo","metadata","--offline","--all-features","--format-version","1"],capture=True)
+        lock=c_read("Cargo.lock")
+        strategy="baseline-identity-seed-cargo-resolved"
+    new=tomllib.loads(lock.decode())["package"]
     lock_sha=sha(lock)
+    print("ABT-ICON-RESOLVER-STRATEGY",strategy,lock_sha,flush=True)
     # Retain actual Cargo-generated bytes even when the strict graph check
     # rejects them. An export is diagnostic evidence, NOT an accepted lock.
     export("Cargo.lock",lock);export("Cargo.toml",candidate_manifest)
@@ -325,7 +391,55 @@ try:
     assert len(new)==579 and sorted(old,key=key)==sorted(new,key=key),"unexpected resolved dependency delta"
     assert not missing and not added and not changed
     assert lock_sha!=base_lock
-    meta=json.loads(c_run(["cargo","metadata","--locked","--all-features","--format-version","1"],capture=True).stdout)
+    # Deterministic raw lock identity, in addition to full parsed equality.
+    # A changed serialization fails closed and is exported for inspection.
+    assert lock==seed,"Cargo output differs from exact baseline identity-transition bytes"
+    c_run(["cargo","fetch","--locked","--offline"])
+    meta=json.loads(c_run(["cargo","metadata","--locked","--offline","--all-features","--format-version","1"],capture=True).stdout)
+    # Compare real resolver nodes, features, dependency aliases, and kinds
+    # for all targets and each explicit OS target. Only the three source
+    # identities may differ. Paths and package IDs are platform-specific;
+    # map them to exact name/version/source identities, not names alone.
+    def normalized_resolve(m,patched):
+        ids={}
+        for p in m["packages"]:
+            source=p["source"]
+            if p["name"] in pins:
+                assert p["version"]==pins[p["name"]][0]
+                assert source==(None if patched else "registry+https://github.com/rust-lang/crates.io-index")
+                source="reviewed-icon-identity-transition"
+            ids[p["id"]]=(p["name"],p["version"],source or "path")
+        assert len(ids)==len(m["packages"]) and len(set(ids.values()))==len(ids)
+        def kinds(d):
+            return sorted(d["dep_kinds"],key=lambda v:json.dumps(v,sort_keys=True))
+        nodes=[]
+        for n in m["resolve"]["nodes"]:
+            deps=[{"name":d["name"],"pkg":ids[d["pkg"]],"kinds":kinds(d)} for d in n["deps"]]
+            nodes.append({"id":ids[n["id"]],"features":sorted(n["features"]),
+                          "dependencies":sorted(ids[x] for x in n["dependencies"]),
+                          "deps":sorted(deps,key=lambda v:json.dumps(v,sort_keys=True))})
+        return {"workspace":sorted(ids[x] for x in m["workspace_members"]),
+                "root":ids[m["resolve"]["root"]] if m["resolve"]["root"] else None,
+                "nodes":sorted(nodes,key=lambda v:v["id"])}
+    def compare_resolve(a,b,label):
+        left=normalized_resolve(a,False);right=normalized_resolve(b,True)
+        if left!=right:
+            x={tuple(n["id"]):n for n in left["nodes"]}
+            y={tuple(n["id"]):n for n in right["nodes"]}
+            delta={"missing":sorted(x.keys()-y.keys()),"added":sorted(y.keys()-x.keys()),
+                   "changed":[{"id":k,"baseline":x[k],"candidate":y[k]}
+                              for k in sorted(x.keys()&y.keys()) if x[k]!=y[k]]}
+            print("ABT-ICON-METADATA-DIFF",label,json.dumps(delta,sort_keys=True)[:16000],flush=True)
+        assert left==right, ("Cargo resolved metadata drift",label)
+        print("ABT-ICON-METADATA-EXACT-PASS",label,len(left["nodes"]),
+              sha(json.dumps(left,sort_keys=True,separators=(",",":")).encode()),flush=True)
+    compare_resolve(json.loads(read(baseline_meta)),meta,"all-targets")
+    for platform in ("x86_64-pc-windows-msvc","x86_64-unknown-linux-gnu"):
+        cmd=["cargo","metadata","--locked","--offline","--all-features","--format-version","1","--filter-platform",platform]
+        a=json.loads(run(cmd,capture=True).stdout)
+        b=json.loads(c_run(cmd,capture=True).stdout)
+        compare_resolve(a,b,platform)
+    assert c_read("Cargo.lock")==lock and sha(read(root/"Cargo.lock"))==base_lock
     workspace=[p for p in meta["packages"] if p["id"] in meta["workspace_members"]]
     assert len(workspace)==5 and {p["name"] for p in workspace}=={"ai-book-translator","translator-desktop","iced-design-framework","security-core","task-scheduler"}
     assert all(p["publish"]==[] and p["license"] is None and p["license_file"] is None for p in workspace)

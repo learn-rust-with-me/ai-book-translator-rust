@@ -266,6 +266,25 @@ tag_source_blobs={
     "iced_tiny_skia":"249e8260336de6e788b1d3514596d89839a9cd13",
     "iced_wgpu":"ec103cf358d58b9d316d6901c97def7382508169",
 }
+
+# T006.2: content-equivalent upstream release evidence, not publisher SHA proof.
+tiny_release=json.loads(read(root/"security/evidence/t0062-48472047064.json"))["tiny_skia_release"]
+assert tiny_release["archive_revision"]=="0ecf60664df7b8ac7d7aef5f7279d5323027f693"
+assert tiny_release["upstream_release_revision"]=="df71aa93b9750b20f45dcc4b2137c6c15488e3ee"
+assert tiny_release["archive_sha256"]==pins["iced_tiny_skia"][1]
+assert tiny_release["upstream_workspace_license"]=="MIT"
+assert tiny_release["exact_publisher_revision_proven"] is False and tiny_release["human_approval"] is False
+def tiny_release_matches(files,seen):
+    expected=tiny_release["files"]
+    if len(expected)!=13 or len([p for p in expected if p.startswith("src/")])!=11:
+        return False
+    if set(files)!=(set(expected)|{"Cargo.toml",".cargo_vcs_info.json"}):
+        return False
+    if set(seen)!=((set(expected)-{"LICENSE"})|{"Cargo.toml","Cargo.lock",".cargo_vcs_info.json"}):
+        return False
+    return all(len(files[p])==v["bytes"] and sha(files[p])==v["sha256"] and blob(files[p])==v["git_blob"]
+               for p,v in expected.items())
+
 old_icon=None;fira=None
 inventory={}
 base=tomllib.loads(c_read("Cargo.toml").decode("utf-8"))
@@ -324,6 +343,14 @@ try:
         assert rev==expected_revisions[name], (name,"archive revision drift")
         if name=="iced_tiny_skia":
             assert blob(before)=="453fc3421ca07521bf79b23f3d507035a31dae57"
+            assert not archive_notices and tiny_release_matches(files,seen), "tiny-skia release content or MIT notice mismatch"
+            for changed in ("src/lib.rs","LICENSE","Cargo.toml.orig"):
+                altered=dict(files);altered[changed]+=b"!"
+                assert not tiny_release_matches(altered,seen)
+            assert not tiny_release_matches(files,set(seen)|{"src/unreviewed.rs"})
+            print("ABT-TINY-SKIA-RELEASE-CONTENT-MATCH-PASS",rev,tiny_release["upstream_release_revision"],
+                  "11 sources, original manifest, MIT notice and negative controls; human acceptance pending",
+                  flush=True)
         else:
             assert tag_match, (name,"exact upstream source mismatch")
         notice_status=("archive-exact" if archive_notices else
@@ -355,6 +382,11 @@ try:
                          "archive_file_inventory":sorted(seen),
                          "patched_file":change,"original_sha256":sha(before),"patched_sha256":sha(after),
                          "files":{p:{"bytes":len(b),"sha256":sha(b)} for p,b in sorted(files.items())}}
+        if name=="iced_tiny_skia":
+            inventory[name]["verified_release_content_revision"]=tiny_release["upstream_release_revision"]
+            inventory[name]["verified_release_content_files"]=tiny_release["files"]
+            inventory[name]["exact_publisher_revision_proven"]=False
+            inventory[name]["human_approval"]=False
     assert old_icon is not None and fira is not None
     assert not list((candidate/"vendor").glob("*-icon-probe/fonts/Iced-Icons.ttf"))
     assert all(old_icon not in b.read_bytes() for b in (candidate/"vendor/iced_graphics-icon-probe").rglob("*") if b.is_file())
@@ -532,7 +564,7 @@ try:
         assert pathlib.Path(p[0]["manifest_path"]).resolve()==(candidate/f"vendor/{name}-icon-probe/Cargo.toml").resolve()
     print("ABT-ICON-GRAPH-PASS",len(new),lock_sha,"only three registry-to-path identities")
     assert c_read("deny.toml")==original_policy
-    print("ABT-ICON-ARCHIVE-REVISION-REVIEW-PENDING: iced_tiny_skia exact 0.14.1 revision unavailable; provisional notice requires review before promotion",flush=True)
+    print("ABT-ICON-ARCHIVE-REVISION-REVIEW-PENDING: exact publisher revision unavailable; full source and MIT notice match upstream release df71aa9; human acceptance required before promotion",flush=True)
     if prepare_only:
         print("ABT-ICON-PREFLIGHT-PASS",os_name,sha(font),lock_sha,flush=True)
         sys.exit(0)

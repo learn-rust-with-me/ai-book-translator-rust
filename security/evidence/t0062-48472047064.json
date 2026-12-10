@@ -1,0 +1,404 @@
+{
+  "task": "T006.1/T006.2",
+  "technical_head": "8920ec5bcbc4e5235589219fe6c35e6c4c36f7ed",
+  "branch": "experiment/t094c6-deterministic-icons",
+  "workflows": [
+    {
+      "id": 48472047064,
+      "jobs": [
+        {
+          "id": 148898432558,
+          "name": "preflight Linux",
+          "tests": [
+            5,
+            0,
+            0
+          ],
+          "conclusion": "success"
+        },
+        {
+          "id": 148898432913,
+          "name": "preflight Windows",
+          "tests": [
+            5,
+            0,
+            0
+          ],
+          "conclusion": "success"
+        },
+        {
+          "id": 148899220725,
+          "name": "candidate Linux",
+          "tests": [
+            145,
+            0,
+            10
+          ],
+          "conclusion": "success"
+        },
+        {
+          "id": 148899220791,
+          "name": "candidate Windows",
+          "tests": [
+            87,
+            0,
+            5
+          ],
+          "conclusion": "success"
+        }
+      ],
+      "conclusion": "success"
+    },
+    {
+      "id": 48472047065,
+      "jobs": [
+        {
+          "id": 148898432412,
+          "name": "secret scan",
+          "no_leaks_found_markers": 2,
+          "conclusion": "success"
+        },
+        {
+          "id": 148898433012,
+          "name": "dependency policy",
+          "strict_audit_and_both_deny_modes": "success",
+          "conclusion": "success"
+        }
+      ],
+      "conclusion": "success"
+    },
+    {
+      "id": 48472047152,
+      "jobs": [
+        {
+          "id": 148898432516,
+          "name": "build Linux",
+          "tests": [
+            83,
+            0,
+            5
+          ],
+          "conclusion": "success"
+        },
+        {
+          "id": 148898433304,
+          "name": "build Windows",
+          "tests": [
+            82,
+            0,
+            5
+          ],
+          "conclusion": "success"
+        }
+      ],
+      "conclusion": "success"
+    }
+  ],
+  "test_tuple_order": [
+    "passed",
+    "failed",
+    "ignored"
+  ],
+  "export_verification": "Independently decoded numbered chunks of all 13 exports from all four icon jobs, recomputed SHA-256 and lengths, compared chunks and identities across all four and to prior evidence. No separate download of crate archives or package binaries.",
+  "exports": [
+    {
+      "name": "ABT-UI-Icons.ttf",
+      "bytes": 16920,
+      "chunks": 6,
+      "sha256": "ac2231ef8e7cf59cf511418935bbeb232f073eaff583479aa2d493723c5735e4",
+      "all_four_byte_identical": true
+    },
+    {
+      "name": "iced_graphics-vcs.json",
+      "bytes": 102,
+      "chunks": 1,
+      "sha256": "4bca36b34172471a2179a6d9acc5e2749c26a284110777f369691b70d69b8dde",
+      "all_four_byte_identical": true
+    },
+    {
+      "name": "iced_graphics-original-manifest.toml",
+      "bytes": 2663,
+      "chunks": 1,
+      "sha256": "10fb7ed20a980c74ccbdded78cacebf43ef330d06265f62de9c18497dbd35218",
+      "all_four_byte_identical": true
+    },
+    {
+      "name": "iced_graphics-original-source.rs",
+      "bytes": 11530,
+      "chunks": 4,
+      "sha256": "7f0f1df4f0a3c8ed5203eccf8ad2b423694f197bde98fd8cb0949a7035de68e4",
+      "all_four_byte_identical": true
+    },
+    {
+      "name": "iced_tiny_skia-vcs.json",
+      "bytes": 103,
+      "chunks": 1,
+      "sha256": "7fb6abad585de7d8016fde92047d24574cdfc2a29bb57491e8839671cf894efb",
+      "all_four_byte_identical": true
+    },
+    {
+      "name": "iced_tiny_skia-original-manifest.toml",
+      "bytes": 2563,
+      "chunks": 1,
+      "sha256": "8f83ee815aec2f69de81634fe5d8399f5ac069857fe676dc157506aea42b39fb",
+      "all_four_byte_identical": true
+    },
+    {
+      "name": "iced_tiny_skia-original-source.rs",
+      "bytes": 13136,
+      "chunks": 5,
+      "sha256": "7e92fe50c473b57a433cb82fd9a866b0a5be11c2b79844c82fe26d816011a486",
+      "all_four_byte_identical": true
+    },
+    {
+      "name": "iced_wgpu-vcs.json",
+      "bytes": 98,
+      "chunks": 1,
+      "sha256": "8da515f9f39d8b237c09dd08bebc16f5b0c908189e3ed5e69273973e51078cf9",
+      "all_four_byte_identical": true
+    },
+    {
+      "name": "iced_wgpu-original-manifest.toml",
+      "bytes": 2815,
+      "chunks": 1,
+      "sha256": "25b9c6ee060874ed93645f49d1ec0e8056378a187ebb5660c97b8cef71380675",
+      "all_four_byte_identical": true
+    },
+    {
+      "name": "iced_wgpu-original-source.rs",
+      "bytes": 31123,
+      "chunks": 11,
+      "sha256": "2ad3d675d4eea6732d0f2433ec6457b4335d6da57b2b8b31fd8b4195f45df0f6",
+      "all_four_byte_identical": true
+    },
+    {
+      "name": "vendor-icon-provenance.json",
+      "bytes": 18406,
+      "chunks": 7,
+      "sha256": "4a81812efb3895c21c28d2a4259750cb57de4cbdf37d1d8bf6ae8da571f452d9",
+      "all_four_byte_identical": true
+    },
+    {
+      "name": "Cargo.lock",
+      "bytes": 146828,
+      "chunks": 49,
+      "sha256": "982f589e909363f90e2fb65506f854254fbf95fb5c9c7fc5cd2b13b00556d8d3",
+      "all_four_byte_identical": true
+    },
+    {
+      "name": "Cargo.toml",
+      "bytes": 1877,
+      "chunks": 1,
+      "sha256": "4cfbd68d2f94fc2b4d90a36e172e5ddabd9aed0a1c55e6e683323e8574cf94b9",
+      "all_four_byte_identical": true
+    }
+  ],
+  "graph": {
+    "package_count": 579,
+    "added": 0,
+    "missing": 0,
+    "changed": 0,
+    "planned_registry_to_path": [
+      "iced_graphics",
+      "iced_tiny_skia",
+      "iced_wgpu"
+    ],
+    "metadata": [
+      {
+        "platform": "all-targets",
+        "nodes": 579,
+        "sha256": "938c7c5fcb3a10855dc730a4e80b39d3e4926984a28e9159a3a9962a69923c94"
+      },
+      {
+        "platform": "x86_64-pc-windows-msvc",
+        "nodes": 357,
+        "sha256": "f6dbad9eb7dd80ec51cd2e7a72fd5b5c2c342806854ee88e73536f6d4e95059d"
+      },
+      {
+        "platform": "x86_64-unknown-linux-gnu",
+        "nodes": 413,
+        "sha256": "aa5d424f46ab065ba5c07f0c571b21a732c775bd2c16cd6ee6932db64e7ea3d8"
+      }
+    ]
+  },
+  "strict_policy": {
+    "both_os_exit_codes": {
+      "cargo audit --deny warnings": 0,
+      "cargo deny --locked check": 0,
+      "cargo deny --locked --workspace --all-features check": 0
+    }
+  },
+  "renderer": {
+    "legacy_per_unit_both_os": "success",
+    "cpu_gpu_probe_both_os": "success",
+    "rasterizations_per_configuration": 35,
+    "total_rasterizations": 140,
+    "old_font_absent_and_new_and_fira_present": "success",
+    "wayland_private_desktop_frame": "success",
+    "hardware_gpu_visual_ime_uat": "pending"
+  },
+  "packages": [
+    {
+      "name": "AI-Book-Translator-0.9.5-linux-headless-x86_64.tar.gz",
+      "sha256": "5b48b64ba216fb8440dc3b27efae49204a6f366e2b5a66896cc01b29e3ffd4c1"
+    },
+    {
+      "name": "AI-Book-Translator-0.9.5-linux-desktop-x86_64.tar.gz",
+      "sha256": "309c3b681d31a99d03a95970029c991f9a9297d148e2c518fe30c5b5fd00ded9"
+    },
+    {
+      "name": "AI-Book-Translator-0.9.5-win-x64-portable.zip",
+      "sha256": "ffd53fa6865edd81caf00021e2812d7d4f64bc9bc289544ff54852b016e439e3"
+    },
+    {
+      "name": "AI-Book-Translator-0.9.5-win-x64-setup.exe",
+      "sha256": "c9fbf3b1e91cf1fd5e7af4684ac67f0a2dd9c3ae2eef35d1fe7d5fbaaf9de035"
+    }
+  ],
+  "package_scope": "CI inventory, negative controls, CLI help, lock and installer payload PASS; no independent binary download or execution claimed.",
+  "binaries": [
+    {
+      "os": "Linux",
+      "configuration": "cpu",
+      "bytes": 26129272,
+      "sha256": "1b63a029f2f4711771a71861accdcb83431e824a6d1c11aebdb0c26e2d875233",
+      "old_icon_absent_new_fira_present": true
+    },
+    {
+      "os": "Linux",
+      "configuration": "gpu",
+      "bytes": 34273968,
+      "sha256": "8d9df2f8f78d3935bc8bbce7fe76da37e910e79638badf67658a389cca9ef40c",
+      "old_icon_absent_new_fira_present": true
+    },
+    {
+      "os": "Windows",
+      "configuration": "cpu",
+      "bytes": 12709888,
+      "sha256": "c922ab29e440b0cda34b8316746f2bbe9fb56d8741454b42136dfa5b243aeb67",
+      "old_icon_absent_new_fira_present": true
+    },
+    {
+      "os": "Windows",
+      "configuration": "gpu",
+      "bytes": 19554816,
+      "sha256": "be08cfc57283e79bcbfc3f9d2277b84442c3bf2394481a55b1828ecfeb3804d1",
+      "old_icon_absent_new_fira_present": true
+    }
+  ],
+  "tiny_skia_release": {
+    "repository": "https://github.com/iced-rs/iced",
+    "version": "0.14.1",
+    "archive_sha256": "c267596d742714b1853cc10c3983a367762816fc4836bd3b79f76ce76787d6f8",
+    "archive_revision": "0ecf60664df7b8ac7d7aef5f7279d5323027f693",
+    "archive_revision_resolvable": false,
+    "archive_notice_paths": [],
+    "revision_lookup": {
+      "commit_api": 422,
+      "git_commit_api": 404,
+      "license_contents_api": 404,
+      "source_contents_api": 404,
+      "tag_0_14_1_ref_api": 404
+    },
+    "upstream_release_revision": "df71aa93b9750b20f45dcc4b2137c6c15488e3ee",
+    "upstream_release_date": "2026-09-06",
+    "upstream_release_branch": "0.14",
+    "upstream_root_tree": "424aac1fef0a7f47f8f3f70d4ea0a6ada96670ea",
+    "upstream_tiny_skia_tree": "aa5d9211cf17815d33d9a2c4a2d1bb9406dd69db",
+    "upstream_workspace_license": "MIT",
+    "upstream_workspace_manifest_git_blob": "dce684e3eda7f703aaf9be16c8010b1e49bc2bc3",
+    "retained_notice_matches_release": true,
+    "upstream_tree_complete": true,
+    "files": {
+      "src/engine.rs": {
+        "upstream_path": "tiny_skia/src/engine.rs",
+        "bytes": 27768,
+        "git_blob": "d23a40c4ba6bcb36c004c0baafb4f47aee2a5c93",
+        "sha256": "e127c9156b39ce8f355f81aeae2dba3417b60623ce48ceabd50367b3c3456f13"
+      },
+      "src/geometry.rs": {
+        "upstream_path": "tiny_skia/src/geometry.rs",
+        "bytes": 14719,
+        "git_blob": "a45d95221374d8908689f655bec129938a54bf90",
+        "sha256": "8b6c53c2a31c2aa1e359ecf084900961681c117dddd14fcd829561bd917c5bbc"
+      },
+      "src/layer.rs": {
+        "upstream_path": "tiny_skia/src/layer.rs",
+        "bytes": 11010,
+        "git_blob": "92ef6a9b53facac627f5e84e12cdb2571ece733a",
+        "sha256": "929db2f028d20e0cb485beed28aa1c6362929f4d281cc76fafd9eab38e2715a6"
+      },
+      "src/lib.rs": {
+        "upstream_path": "tiny_skia/src/lib.rs",
+        "bytes": 13136,
+        "git_blob": "453fc3421ca07521bf79b23f3d507035a31dae57",
+        "sha256": "7e92fe50c473b57a433cb82fd9a866b0a5be11c2b79844c82fe26d816011a486"
+      },
+      "src/primitive.rs": {
+        "upstream_path": "tiny_skia/src/primitive.rs",
+        "bytes": 1065,
+        "git_blob": "5de51047e229f87d7286c73c3e9f61c615ee50db",
+        "sha256": "fe921bf12924e7a9ae8b426bfe1cc1dd08df488010d11c375814f28b50ac5521"
+      },
+      "src/raster.rs": {
+        "upstream_path": "tiny_skia/src/raster.rs",
+        "bytes": 4275,
+        "git_blob": "e580419250c758c7968d3a28f58bdae8b6ee0d91",
+        "sha256": "4db53edb905af7f1945ee393934d02ea6943e358c5c7bb2059e8ecbe21e6be46"
+      },
+      "src/settings.rs": {
+        "upstream_path": "tiny_skia/src/settings.rs",
+        "bytes": 821,
+        "git_blob": "672c49f32d160a9a6c1616dbd4c0bf82946f2cd3",
+        "sha256": "48d1224197b9bd310090c3ecbcf4a01627158c540e5d4c88201059f19c0ef5c7"
+      },
+      "src/text.rs": {
+        "upstream_path": "tiny_skia/src/text.rs",
+        "bytes": 10444,
+        "git_blob": "add4dee88656b458e842300c83424c4f6c16e760",
+        "sha256": "35a355932757ec896551a9ef2b4c8bdca4e1a9153dd176f059d6fada1c37d9cb"
+      },
+      "src/vector.rs": {
+        "upstream_path": "tiny_skia/src/vector.rs",
+        "bytes": 6988,
+        "git_blob": "5f157f1a92269713378d52c8d26d88b5921156af",
+        "sha256": "dd766213657c5647279f6bb1a7a99df24c2722f7bcf6feb4f27faf8a72622019"
+      },
+      "src/window.rs": {
+        "upstream_path": "tiny_skia/src/window.rs",
+        "bytes": 64,
+        "git_blob": "d8d9378e162ed24e8c281422e7caee6a1cf43a3f",
+        "sha256": "e9057fd6faa34064bd1202df01c76332f896dec635f8c8d7985ec8054437fe8c"
+      },
+      "src/window/compositor.rs": {
+        "upstream_path": "tiny_skia/src/window/compositor.rs",
+        "bytes": 7379,
+        "git_blob": "404948fd22b0e8ffe46d0aa4fd8caa45bb122ba9",
+        "sha256": "39c7857c67ef73994515ceb4a37aed16ff845609ce7cb89c494387770c1da46c"
+      },
+      "Cargo.toml.orig": {
+        "upstream_path": "tiny_skia/Cargo.toml",
+        "bytes": 897,
+        "git_blob": "a01110cabf7c164089d5e156010f476680c7e200",
+        "sha256": "f2168fa90b31032503787531415a5b0662186f2e371afcca3b051d2d16836a99"
+      },
+      "LICENSE": {
+        "upstream_path": "LICENSE",
+        "bytes": 1073,
+        "git_blob": "f1148e26eac8202a1c2a170b41aa766d7dbb0c8d",
+        "sha256": "fc9086ba4eba4b77e4c603906362742bc3715ffa2c7810c6074fe7780d3a0398"
+      }
+    },
+    "comparison_scope": "All 11 upstream Rust sources plus original manifest and root MIT license independently fetched from immutable release commit and SHA-256 hashed against archive-derived CI inventory (original hash for patched lib.rs) and retained notice. Upstream subtree complete; generated Cargo metadata/lock not claimed Git source matches. Exact publisher commit identity not proven.",
+    "status": "release_content_equivalent_pending_human_acceptance",
+    "human_approval": false,
+    "exact_publisher_revision_proven": false
+  },
+  "promotion_allowed": false,
+  "remaining": [
+    "Fresh exact-head guard CI",
+    "Human acceptance of alternative content evidence or exact publisher revision proof",
+    "Complete artwork attribution review",
+    "T007 staging and T008 operator UAT and distribution review"
+  ]
+}

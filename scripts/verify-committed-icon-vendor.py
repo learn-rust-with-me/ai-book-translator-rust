@@ -172,7 +172,10 @@ def verify_metadata(root, meta, label="all-targets"):
                   "root":ids[meta["resolve"]["root"]] if meta["resolve"]["root"] else None,
                   "nodes":sorted(nodes,key=lambda v:v["id"])}
     count,digest = METADATA_PINS[label]
-    assert len(nodes) == count and sha(json.dumps(normalized,sort_keys=True,separators=(",",":")).encode()) == digest, label
+    observed = (len(nodes), sha(json.dumps(normalized,sort_keys=True,separators=(",",":")).encode()))
+    # Keep the exact accepted pins; show actual count/hash when rejecting
+    # a wrong feature scope or a changed dependency graph.
+    assert observed == (count,digest), (label,"expected",(count,digest),"actual",observed)
     print("ABT-T007-METADATA-EXACT-PASS",label,count,digest,flush=True)
 
 def contains_sfnt_payload(binary, size, digest):

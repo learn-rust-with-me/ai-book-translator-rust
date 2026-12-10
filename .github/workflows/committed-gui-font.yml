@@ -1,9 +1,9 @@
 name: Committed GUI font regression
 on:
   push:
-    paths: ['.github/workflows/committed-gui-font.yml', 'scripts/gui-fontdb-differential.py', 'scripts/fixtures/gui_fontdb_probe.rs', 'scripts/verify-committed-gui-vendor.py', 'vendor/**', 'Cargo.toml', 'Cargo.lock', 'desktop/**', '.gitattributes']
+    paths: ['scripts/verify-committed-icon-vendor.py', '.github/workflows/committed-gui-font.yml', 'scripts/gui-fontdb-differential.py', 'scripts/fixtures/gui_fontdb_probe.rs', 'scripts/verify-committed-gui-vendor.py', 'vendor/**', 'Cargo.toml', 'Cargo.lock', 'desktop/**', '.gitattributes']
   pull_request:
-    paths: ['.github/workflows/committed-gui-font.yml', 'scripts/gui-fontdb-differential.py', 'scripts/fixtures/gui_fontdb_probe.rs', 'scripts/verify-committed-gui-vendor.py', 'vendor/**', 'Cargo.toml', 'Cargo.lock', 'desktop/**', '.gitattributes']
+    paths: ['scripts/verify-committed-icon-vendor.py', '.github/workflows/committed-gui-font.yml', 'scripts/gui-fontdb-differential.py', 'scripts/fixtures/gui_fontdb_probe.rs', 'scripts/verify-committed-gui-vendor.py', 'vendor/**', 'Cargo.toml', 'Cargo.lock', 'desktop/**', '.gitattributes']
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,10 +31,11 @@ jobs:
           set -euo pipefail
           cargo fetch --locked
           cargo metadata --locked --format-version 1 > "$RUNNER_TEMP/abt-committed-gui-meta.json"
-          python scripts/verify-committed-gui-vendor.py "$RUNNER_TEMP/abt-committed-gui-meta.json"
+          cargo metadata --locked --all-features --format-version 1 > "$RUNNER_TEMP/abt-committed-gui-meta-all-features.json"
+          python scripts/verify-committed-gui-vendor.py "$RUNNER_TEMP/abt-committed-gui-meta.json" "$RUNNER_TEMP/abt-committed-gui-meta-all-features.json"
       - name: Actual locked fontdb TTC memory/file fixture
         run: |
           set -euo pipefail
           python scripts/gui-fontdb-differential.py committed
           git diff --exit-code -- Cargo.toml Cargo.lock desktop/Cargo.toml
-          python scripts/verify-committed-gui-vendor.py "$RUNNER_TEMP/abt-committed-gui-meta.json"
+          python scripts/verify-committed-gui-vendor.py "$RUNNER_TEMP/abt-committed-gui-meta.json" "$RUNNER_TEMP/abt-committed-gui-meta-all-features.json"

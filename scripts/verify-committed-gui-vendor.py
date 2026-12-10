@@ -92,9 +92,26 @@ for name,(version,prefix,archive) in expected_packages.items():
             raise AssertionError("tampered source accepted")
 print("ABT-COMMITTED-GUI-VENDOR-PASS", len(data["files"]), digest(lock))
 
-if len(sys.argv) == 2:
-    meta = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
-    icon_guard["verify_metadata"](root, meta)
+# Keep the original default-feature GUI assertions separate from the
+# all-features fingerprint. A caller must provide both scopes or neither
+# (the latter is reserved for the source-only integrity job).
+assert len(sys.argv) in (1, 3), "expected default and all-features metadata paths"
+if len(sys.argv) == 3:
+    default_path, full_path = map(pathlib.Path, sys.argv[1:])
+    assert default_path.resolve() != full_path.resolve(), "metadata scopes must be distinct"
+    meta = json.loads(default_path.read_text(encoding="utf-8"))
+    full_meta = json.loads(full_path.read_text(encoding="utf-8"))
+    icon_guard["verify_metadata"](root, full_meta)
+    # Regression for T007B.2: real default metadata must fail the exact
+    # full-scope predicate. Never accept a default fingerprint as a substitute.
+    try:
+        icon_guard["verify_metadata"](root, meta)
+    except AssertionError as error:
+        assert error.args and isinstance(error.args[0], tuple) and error.args[0][0] == "all-targets", error
+        print("ABT-T007-DEFAULT-METADATA-REJECTED-AS-ALL-FEATURES", error.args[0], flush=True)
+    else:
+        raise AssertionError("default-feature metadata unexpectedly accepted as all-features")
+
     assert meta["resolve"] is not None
     pkgs = {p["id"]: p for p in meta["packages"]}
     nodes = {n["id"]: n for n in meta["resolve"]["nodes"]}
@@ -114,4 +131,10 @@ if len(sys.argv) == 2:
     assert "wayland-csd-adwaita" not in features("winit")
     assert "crossfont" in features("sctk-adwaita") and "ab_glyph" not in features("sctk-adwaita")
     assert one("crossfont")["version"] == "0.8.1"
+    assert "gpu-native" not in features("translator-desktop"), "default desktop unexpectedly enables GPU"
+    full_desktop = [p for p in full_meta["packages"] if p["name"] == "translator-desktop"]
+    assert len(full_desktop) == 1
+    full_nodes = [n for n in full_meta["resolve"]["nodes"] if n["id"] == full_desktop[0]["id"]]
+    assert len(full_nodes) == 1 and "gpu-native" in full_nodes[0]["features"]
+    print("ABT-T007-METADATA-SCOPE-SEPARATION-PASS",len(nodes),len(full_meta["resolve"]["nodes"]),flush=True)
     print("ABT-COMMITTED-GUI-GRAPH-PASS")

@@ -1,9 +1,9 @@
 name: Native Crossfont title rasterization (read-only)
 on:
   push:
-    paths: ['.github/workflows/native-crossfont-title-probe.yml', 'scripts/native-*.py', 'scripts/fixtures/crossfont_title_probe.rs', 'scripts/verify-committed-gui-vendor.py', 'vendor/**', 'desktop/**', 'Cargo.toml', 'Cargo.lock', '.gitattributes']
+    paths: ['scripts/verify-committed-icon-vendor.py', '.github/workflows/native-crossfont-title-probe.yml', 'scripts/native-*.py', 'scripts/fixtures/crossfont_title_probe.rs', 'scripts/verify-committed-gui-vendor.py', 'vendor/**', 'desktop/**', 'Cargo.toml', 'Cargo.lock', '.gitattributes']
   pull_request:
-    paths: ['.github/workflows/native-crossfont-title-probe.yml', 'scripts/native-*.py', 'scripts/fixtures/crossfont_title_probe.rs', 'scripts/verify-committed-gui-vendor.py', 'vendor/**', 'desktop/**', 'Cargo.toml', 'Cargo.lock', '.gitattributes']
+    paths: ['scripts/verify-committed-icon-vendor.py', '.github/workflows/native-crossfont-title-probe.yml', 'scripts/native-*.py', 'scripts/fixtures/crossfont_title_probe.rs', 'scripts/verify-committed-gui-vendor.py', 'vendor/**', 'desktop/**', 'Cargo.toml', 'Cargo.lock', '.gitattributes']
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,11 +31,12 @@ jobs:
           set -euo pipefail
           cargo fetch --locked
           cargo metadata --locked --format-version 1 > "$RUNNER_TEMP/abt-committed-gui-meta.json"
-          python scripts/verify-committed-gui-vendor.py "$RUNNER_TEMP/abt-committed-gui-meta.json"
+          cargo metadata --locked --all-features --format-version 1 > "$RUNNER_TEMP/abt-committed-gui-meta-all-features.json"
+          python scripts/verify-committed-gui-vendor.py "$RUNNER_TEMP/abt-committed-gui-meta.json" "$RUNNER_TEMP/abt-committed-gui-meta-all-features.json"
           cp Cargo.lock "$RUNNER_TEMP/abt-gui-font-candidate.lock"
       - name: Exercise native FreeType font glyphs and exact upstream CSD pixmap renderer
         run: |
           set -euo pipefail
           python scripts/native-crossfont-title.py
           cmp Cargo.lock "$RUNNER_TEMP/abt-gui-font-candidate.lock"
-          python scripts/verify-committed-gui-vendor.py "$RUNNER_TEMP/abt-committed-gui-meta.json"
+          python scripts/verify-committed-gui-vendor.py "$RUNNER_TEMP/abt-committed-gui-meta.json" "$RUNNER_TEMP/abt-committed-gui-meta-all-features.json"

@@ -1,9 +1,9 @@
 name: Linux native Secret Service migration regression
 on:
   push:
-    paths: ['.github/workflows/dbus-migration-probe.yml', 'scripts/secret-service-migration-smoke.sh', 'scripts/fixtures/secret_service_probe.rs', 'crates/security-core/**', 'Cargo.lock']
+    paths: ['scripts/verify-committed-icon-vendor.py', '.github/workflows/dbus-migration-probe.yml', 'scripts/secret-service-migration-smoke.sh', 'scripts/fixtures/secret_service_probe.rs', 'crates/security-core/**', 'Cargo.lock']
   pull_request:
-    paths: ['.github/workflows/dbus-migration-probe.yml', 'scripts/secret-service-migration-smoke.sh', 'scripts/fixtures/secret_service_probe.rs', 'crates/security-core/**', 'Cargo.lock']
+    paths: ['scripts/verify-committed-icon-vendor.py', '.github/workflows/dbus-migration-probe.yml', 'scripts/secret-service-migration-smoke.sh', 'scripts/fixtures/secret_service_probe.rs', 'crates/security-core/**', 'Cargo.lock']
   workflow_dispatch:
 permissions:
   contents: read

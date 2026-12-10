@@ -1,9 +1,9 @@
 name: Native PDF and OCR validation (synthetic)
 on:
   push:
-    paths: ['.github/workflows/native-validation.yml', 'src/extract.rs', 'src/ocr.rs', 'src/pdf.rs', 'src/workers.rs', 'scripts/collect-native-notice-evidence.py', 'tests/advanced_pdf.rs', 'tests/fixtures/**', 'desktop/Cargo.toml', 'Cargo.toml', 'Cargo.lock', 'vendor/**', 'tests/**', 'crates/**']
+    paths: ['scripts/verify-committed-icon-vendor.py', '.github/workflows/native-validation.yml', 'src/extract.rs', 'src/ocr.rs', 'src/pdf.rs', 'src/workers.rs', 'scripts/collect-native-notice-evidence.py', 'tests/advanced_pdf.rs', 'tests/fixtures/**', 'desktop/Cargo.toml', 'Cargo.toml', 'Cargo.lock', 'vendor/**', 'tests/**', 'crates/**']
   pull_request:
-    paths: ['.github/workflows/native-validation.yml', 'src/extract.rs', 'src/ocr.rs', 'src/pdf.rs', 'src/workers.rs', 'scripts/collect-native-notice-evidence.py', 'tests/advanced_pdf.rs', 'tests/fixtures/**', 'desktop/Cargo.toml', 'Cargo.toml', 'Cargo.lock', 'vendor/**', 'tests/**', 'crates/**']
+    paths: ['scripts/verify-committed-icon-vendor.py', '.github/workflows/native-validation.yml', 'src/extract.rs', 'src/ocr.rs', 'src/pdf.rs', 'src/workers.rs', 'scripts/collect-native-notice-evidence.py', 'tests/advanced_pdf.rs', 'tests/fixtures/**', 'desktop/Cargo.toml', 'Cargo.toml', 'Cargo.lock', 'vendor/**', 'tests/**', 'crates/**']
   workflow_dispatch:
 permissions:
   contents: read

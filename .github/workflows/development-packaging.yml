@@ -1,9 +1,9 @@
 name: Development packaging acceptance (no release)
 on:
   push:
-    paths: ['.github/workflows/development-packaging.yml', 'scripts/build-*.sh', 'scripts/build-*.ps1', 'scripts/verify-development-packages.py', 'scripts/verify-embedded-font-evidence.py', 'deploy/**', 'third-party-notices/**', 'vendor/**', 'src/**', 'desktop/**', 'crates/**', 'Cargo.toml', 'Cargo.lock']
+    paths: ['scripts/verify-committed-icon-vendor.py', '.github/workflows/development-packaging.yml', 'scripts/build-*.sh', 'scripts/build-*.ps1', 'scripts/verify-development-packages.py', 'scripts/verify-embedded-font-evidence.py', 'deploy/**', 'third-party-notices/**', 'vendor/**', 'src/**', 'desktop/**', 'crates/**', 'Cargo.toml', 'Cargo.lock']
   pull_request:
-    paths: ['.github/workflows/development-packaging.yml', 'scripts/build-*.sh', 'scripts/build-*.ps1', 'scripts/verify-development-packages.py', 'scripts/verify-embedded-font-evidence.py', 'deploy/**', 'third-party-notices/**', 'vendor/**', 'src/**', 'desktop/**', 'crates/**', 'Cargo.toml', 'Cargo.lock']
+    paths: ['scripts/verify-committed-icon-vendor.py', '.github/workflows/development-packaging.yml', 'scripts/build-*.sh', 'scripts/build-*.ps1', 'scripts/verify-development-packages.py', 'scripts/verify-embedded-font-evidence.py', 'deploy/**', 'third-party-notices/**', 'vendor/**', 'src/**', 'desktop/**', 'crates/**', 'Cargo.toml', 'Cargo.lock']
   workflow_dispatch:
 permissions:
   contents: read

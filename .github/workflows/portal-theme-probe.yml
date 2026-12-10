@@ -1,9 +1,9 @@
 name: Committed Linux XDG portal and theme regression
 on:
   push:
-    paths: ['.github/workflows/portal-theme-probe.yml', 'scripts/portal-protocol-smoke.sh', 'scripts/fixtures/portal_*', 'scripts/*portal-runtime-probe.py', 'vendor/mundy/**', 'desktop/**', 'Cargo.toml', 'Cargo.lock']
+    paths: ['scripts/verify-committed-icon-vendor.py', '.github/workflows/portal-theme-probe.yml', 'scripts/portal-protocol-smoke.sh', 'scripts/fixtures/portal_*', 'scripts/*portal-runtime-probe.py', 'vendor/mundy/**', 'desktop/**', 'Cargo.toml', 'Cargo.lock']
   pull_request:
-    paths: ['.github/workflows/portal-theme-probe.yml', 'scripts/portal-protocol-smoke.sh', 'scripts/fixtures/portal_*', 'scripts/*portal-runtime-probe.py', 'vendor/mundy/**', 'desktop/**', 'Cargo.toml', 'Cargo.lock']
+    paths: ['scripts/verify-committed-icon-vendor.py', '.github/workflows/portal-theme-probe.yml', 'scripts/portal-protocol-smoke.sh', 'scripts/fixtures/portal_*', 'scripts/*portal-runtime-probe.py', 'vendor/mundy/**', 'desktop/**', 'Cargo.toml', 'Cargo.lock']
   workflow_dispatch:
 permissions:
   contents: read

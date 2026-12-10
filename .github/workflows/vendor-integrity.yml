@@ -1,9 +1,9 @@
 name: Committed vendor integrity and native GPU checks
 on:
   push:
-    paths: ['.github/workflows/vendor-integrity.yml', 'vendor/cryoglyph/**', 'vendor/gpu-allocator/**', 'vendor/mundy/**', 'vendor/cosmic-text-font-probe/**', 'vendor/fontdb-ttc-probe/**', 'vendor/iced_winit-font-probe/**', 'vendor/gui-font-provenance.json', 'scripts/verify-committed-gui-vendor.py', '.gitattributes', 'Cargo.toml', 'Cargo.lock', 'desktop/Cargo.toml']
+    paths: ['scripts/verify-committed-icon-vendor.py', '.github/workflows/vendor-integrity.yml', 'vendor/cryoglyph/**', 'vendor/gpu-allocator/**', 'vendor/mundy/**', 'vendor/cosmic-text-font-probe/**', 'vendor/fontdb-ttc-probe/**', 'vendor/iced_winit-font-probe/**', 'vendor/gui-font-provenance.json', 'scripts/verify-committed-gui-vendor.py', '.gitattributes', 'Cargo.toml', 'Cargo.lock', 'desktop/Cargo.toml']
   pull_request:
-    paths: ['.github/workflows/vendor-integrity.yml', 'vendor/cryoglyph/**', 'vendor/gpu-allocator/**', 'vendor/mundy/**', 'vendor/cosmic-text-font-probe/**', 'vendor/fontdb-ttc-probe/**', 'vendor/iced_winit-font-probe/**', 'vendor/gui-font-provenance.json', 'scripts/verify-committed-gui-vendor.py', '.gitattributes', 'Cargo.toml', 'Cargo.lock', 'desktop/Cargo.toml']
+    paths: ['scripts/verify-committed-icon-vendor.py', '.github/workflows/vendor-integrity.yml', 'vendor/cryoglyph/**', 'vendor/gpu-allocator/**', 'vendor/mundy/**', 'vendor/cosmic-text-font-probe/**', 'vendor/fontdb-ttc-probe/**', 'vendor/iced_winit-font-probe/**', 'vendor/gui-font-provenance.json', 'scripts/verify-committed-gui-vendor.py', '.gitattributes', 'Cargo.toml', 'Cargo.lock', 'desktop/Cargo.toml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -169,7 +169,8 @@ jobs:
         shell: bash
         run: |
           cargo metadata --locked --format-version 1 > "$RUNNER_TEMP/abt-committed-gui-meta.json"
-          python scripts/verify-committed-gui-vendor.py "$RUNNER_TEMP/abt-committed-gui-meta.json"
+          cargo metadata --locked --all-features --format-version 1 > "$RUNNER_TEMP/abt-committed-gui-meta-all-features.json"
+          python scripts/verify-committed-gui-vendor.py "$RUNNER_TEMP/abt-committed-gui-meta.json" "$RUNNER_TEMP/abt-committed-gui-meta-all-features.json"
       - name: Compile default CPU workspace and capture actual compiler artifacts
         shell: bash
         run: |

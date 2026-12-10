@@ -52,3 +52,7 @@
 - [x] T007C.2-final Accept exact proposed-merge candidate `904fe94cbcd6cdc07852601a943e3ad8c55b496e`: 13/13 workflows and 20/20 jobs (all attempt 1), 106/106 materialized blobs/sizes, seven scope-negative-control jobs, 140 icon rasterizations, 208 Crossfont checks and both platform packaging/security gates. Final evidence `security/evidence/t007c-904fe94-ci-final.json`. T008 remains entirely unexecuted; no merge/release.
 - [ ] T008A Run actual Windows and Linux desktop operator UAT-01 through UAT-07 (14 cells), independently build/verify packages, record sanitized evidence and remediate on an isolated ref if needed; preserve candidate identity and refreeze/retest after source changes.
 - [ ] T008B Complete applicable native CVE/isolation, registry/native distribution notices, IdP/provider interoperability and independent human code/security/release review; preserve all Phase 002 gates. No automatic merge or release.
+
+- [x] T008A.0 Prepare isolated Windows/Linux desktop instructions, exact SHA/tree/lock preflight, independent package build and review procedure, native inventory/CVE/isolation checklist and blank evidence matrix. Documentation only; no operator tests executed. See `t008-operator-preparation.md` and `security/evidence/t008-operator-preparation.json`.
+- [ ] T008A.1 Execute preflight and 14 operator cells on actual target hosts; collect independent package verification and sanitized evidence.
+- [ ] T008B.1 Collect actual native binary inventory and applicable CVE/notice/isolation evidence; independent review remains required.

@@ -27,6 +27,8 @@ Source: "..\..\dist\windows-staging\DEPLOYMENT.md"; DestDir: "{app}"; Flags: ign
 Source: "..\..\dist\windows-staging\SECURITY.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\dist\windows-staging\third-party-notices\vendor\*"; DestDir: "{app}\third-party-notices\vendor"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\..\dist\windows-staging\third-party-notices\README.md"; DestDir: "{app}\third-party-notices"; Flags: ignoreversion
+Source: "..\..\dist\windows-staging\third-party-notices\fira-sans-4.203\README.md"; DestDir: "{app}\third-party-notices\fira-sans-4.203"; Flags: ignoreversion
+Source: "..\..\dist\windows-staging\third-party-notices\fira-sans-4.203\OFL-1.1.txt"; DestDir: "{app}\third-party-notices\fira-sans-4.203"; Flags: ignoreversion
 Source: "..\..\dist\windows-staging\third-party-notices\webpki-roots-1.0.12\CDLA-Permissive-2.0.txt"; DestDir: "{app}\third-party-notices\webpki-roots-1.0.12"; Flags: ignoreversion
 Source: "..\..\dist\windows-staging\native\pdfium.dll"; DestDir: "{app}\native"; Flags: ignoreversion skipifsourcedoesntexist
 [Icons]

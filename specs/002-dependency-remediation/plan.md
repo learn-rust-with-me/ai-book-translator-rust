@@ -119,3 +119,5 @@ Original consolidated merge c5caef7 all 11 PR CI PASS. Narrow fixes for raw work
 
 ## T094C correction
 Resolve exactly the actual Rust format difference (no logic change), keep fmt/Clippy/tests/build gates. Collect native notice identities from existing checksum-pinned compatibility archives/installations; review native and embedded resource obligations separately from Cargo Deny. Actual package verification, exact native notice content and complete attribution, human review and target hardware/IME remain blocking evidence. Do not merge on prior revision results.
+
+T094C.3: all 12 workflows at ef904a3 accepted; store actual package/native identities, preserve Fira OFL notice and font-specific copyright, verify actual locked archive/executable embedded fonts and export bounded native notices. No policy or dependency relaxation. Revalidate fresh merge revision and review remaining Iced Icons/native/registry attribution and operator target UAT.

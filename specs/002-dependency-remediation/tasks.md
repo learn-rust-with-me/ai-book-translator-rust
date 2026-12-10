@@ -131,3 +131,7 @@
 - [x] T094C.1 Inspect all 12 workflows at bee5ca2; identify identical Rust formatting failure on Linux/Windows and both packagers. Apply exact rustfmt diff; retain all required checks.
 - [x] T094C.2 Review native/embedded source license obligations and prepare exact pinned fixture notice evidence collection in existing native workflows. Record limitations, no distribution approval.
 - [ ] T094C.3 Verify new exact-merge CI and actual packaging/notice inventory, review actual native/embedded/registry notices and remaining human review and real target UAT before T057.
+
+- [x] T094C.3a Verify ef904a3 all 12 PR workflows, actual four packages and worker privacy/output regression; record exact package SHA-256/native inventory from checkout-verified jobs.
+- [x] T094C.3b Inspect exact upstream embedded font name records; retain Fira 4.203 copyright and OFL original text, extend package inventory/installer and prepare locked-archive/executable font check plus native text export. No new dependency/license exception.
+- [ ] T094C.4 Verify new exact merge CI, compare and review native notice export, embedded Fira proof and unresolved Iced Icons glyph sources/complete dependency notices. Complete human review/target UAT before T057.

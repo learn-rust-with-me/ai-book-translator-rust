@@ -43,7 +43,12 @@ def streamhash(stream):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 assert filehash(root / "Cargo.lock") == lock_hash
 assert filehash(root / notice) == notice_hash
-docs = ["README.md", "DEPLOYMENT.md", "SECURITY.md", "third-party-notices/README.md", notice]
+fira = "third-party-notices/fira-sans-4.203/"
+ofl = (root / (fira + "OFL-1.1.txt")).read_bytes()
+assert hashlib.sha1(f"blob {len(ofl)}\0".encode("ascii") + ofl).hexdigest() == "b82722716de236b6d2c771e89a1c907006a677d5"
+assert "Digitized data copyright 2012-2016, The Mozilla Foundation and Telefonica S.A." in (root / (fira + "README.md")).read_text(encoding="utf-8")
+docs = ["README.md", "DEPLOYMENT.md", "SECURITY.md", "third-party-notices/README.md", notice,
+        fira + "README.md", fira + "OFL-1.1.txt"]
 expected = {p: filehash(root / p) for p in docs}
 expected.update({"third-party-notices/vendor/" + p: filehash(root / "vendor" / p) for p in vendor_notices})
 windows = args.kind == "windows"

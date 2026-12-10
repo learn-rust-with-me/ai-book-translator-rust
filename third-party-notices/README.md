@@ -14,3 +14,5 @@ Section 2.1 requires the agreement text to accompany shared Data, including modi
 
 ## Path-vendored notices in development packages
 The packagers additionally copy the original license files for the six committed path-vendored packages into `third-party-notices/vendor/`, preserving their paths and bytes, including both original inlined ttf-parser agreements. These are development bundles; this is still not a complete registry/native dependency notice inventory or a grant of first-party distribution rights. The CDLA agreement must match the reviewed 2371-byte SHA-256 before packaging. No native binaries are automatically fetched or bundled by CI.
+
+The Fira Sans 4.203 notice folder preserves the font's actual copyright and upstream OFL 1.1 text; the Iced Icons glyph attribution remains a separate unresolved review item. The packaged executable check must prove the locked crate contains the reviewed font bytes. These notices do not grant distribution rights to the first-party application or certify a complete dependency inventory.

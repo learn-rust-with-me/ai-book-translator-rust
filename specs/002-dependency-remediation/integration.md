@@ -54,3 +54,6 @@ PR #5 original head 659f363 / base 3b4b54e / proposed merge c5caef77f01eb635c72d
 
 ## T094C follow-up on bee5ca2
 Ten of twelve PR workflows passed; standard and package jobs failed only at the emitted worker rustfmt diff, before normal build/package execution. Both packaging altered-CDLA negative tests passed. Correct exact formatting, collect notice identity from pinned native fixtures in existing native workflows, and record native and embedded-resource license review. See [native license review](../../security/NATIVE-LICENSE-REVIEW.md). New merge CI, actual packaging, full human review and target UAT still required. The existing old revision acceptance is retained as historical evidence only.
+
+## T094C.3 accepted package revision
+Exact ef904a3 passed all 12 PR CI and actual Windows/Linux development packaging; inventory and package hashes in `../../security/evidence/t094c-ef904a3-inventory.json`. Fira notice and new embedded/native notice evidence checks are a further packaging change requiring fresh merge CI. Iced Icons original attribution, full notices, human review and target desktop UAT are still open. Retain Draft.

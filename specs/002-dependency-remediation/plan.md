@@ -124,3 +124,6 @@ T094C.3: all 12 workflows at ef904a3 accepted; store actual package/native ident
 
 ## T094C.5–6
 Accept exact 39cd941 all 12 CI, all four actual packages and cross-platform embedded font bytes. Integrate evidence review branch as ancestor and record pinned seven-glyph Lucide alternative. Do not modify approved dependency graph for an untested replacement. If upstream attribution unavailable, isolate a deterministic replacement experiment with full source/notice provenance, both renderer family compatibility, old-font absence proof and strict graph/security/package/runtime checks. Require actual operator UAT and independent human review before T057.
+
+## T094C.6 isolated experiment
+See ../003-deterministic-icon-font/plan.md. Keep PR #5 and committed baseline dependency graph intact. Test exact registry-to-path replacements and generated font in disposable CI worktrees; do not promote unverified lock/font or modify production guards until exact evidence is reviewed.

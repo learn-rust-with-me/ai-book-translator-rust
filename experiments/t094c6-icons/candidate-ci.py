@@ -1,0 +1,382 @@
+"""Read-only CI orchestration for T094C.6. All font generation/runtime code Rust.
+
+Candidate root is a disposable detached Git worktree. No committed lock,
+manifest, guard, policy, application source or existing PR is changed.
+"""
+import base64
+import copy
+import hashlib
+import json
+import os
+import pathlib
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import tarfile
+import tomllib
+import urllib.request
+
+assert __debug__ and os.environ.get("GITHUB_ACTIONS") == "true"
+root = pathlib.Path.cwd().resolve()
+assert root == pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+tmp = pathlib.Path(os.environ["RUNNER_TEMP"]).resolve()
+exp = root / "experiments/t094c6-icons"
+os_name = os.environ["RUNNER_OS"]
+assert os_name in ("Windows", "Linux")
+win = os_name == "Windows"
+exe = ".exe" if win else ""
+base_lock = "b6f270566568e866aa86747dc1be260cdcec2755a5497e7748fee29dedeb548b"
+pins = {
+    "iced_graphics": ("0.14.0", "234ca1c2cec4155055f68fa5fad1b5242c496ac8238d80a259bca382fb44a102", "src/text.rs"),
+    "iced_tiny_skia": ("0.14.1", "c267596d742714b1853cc10c3983a367762816fc4836bd3b79f76ce76787d6f8", "src/lib.rs"),
+    "iced_wgpu": ("0.14.0", "ff144a999b0ca0f8a10257934500060240825c42e950ec0ebee9c8ae30561c13", "src/lib.rs"),
+}
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+def blob(raw):
+    return hashlib.sha1(f"blob {len(raw)}\0".encode("ascii")+raw).hexdigest()
+def read(p, maximum=16*1024*1024):
+    assert p.is_file() and not p.is_symlink() and 0 < p.stat().st_size <= maximum, p.name
+    return p.read_bytes()
+def run(args, cwd=root, env=None, capture=False, timeout=1800):
+    return subprocess.run([str(a) for a in args], cwd=cwd, env=env,
+                          check=True, timeout=timeout, capture_output=capture)
+def replace_once(raw, old, new):
+    assert raw.count(old)==1, old[:80]
+    return raw.replace(old,new,1)
+def export(label, raw):
+    print("ABT-ICON-EXPORT", label, len(raw), sha(raw), blob(raw), (len(raw)+3000-1)//3000)
+    for i,start in enumerate(range(0,len(raw),3000)):
+        print("ABT-ICON-DATA",label,i,base64.b64encode(raw[start:start+3000]).decode("ascii"))
+
+# Verify the exact previously accepted input and the full pinned artwork set.
+assert sha(read(root/"Cargo.lock"))==base_lock
+assert blob(read(root/"Cargo.toml"))=="18a5700bb92c2fcdcc6432db709a63f7c8573a14"
+assert blob(read(root/"deny.toml"))=="83392a98b08dd7dfde895bea330c40988fdbb012"
+original_policy=read(root/"deny.toml")
+prov_raw=read(exp/"provenance.json")
+assert blob(prov_raw)=="24a153549a3ccb9d67c743f0bb00ca98029a8fc3"
+prov=json.loads(prov_raw)
+assert prov["source_commit"]=="f12b0de177fbc2a6795e99be065887e72b237123"
+assert [i["codepoint"] for i in prov["icons"]]==["E800","E801","E802","E803","E804","E805","F00C"]
+for i in prov["icons"]:
+    name=i["name"]
+    assert re.fullmatch(r"[a-z-]+",name)
+    assert blob(read(exp/"sources"/(name+".svg"),2048))==i["svg_blob"]
+    m=read(exp/"sources"/(name+".json"),4096)
+    assert blob(m)==i["metadata_blob"] and json.loads(m)["contributors"]==i["contributors"]
+for i in prov["licenses"]:
+    assert blob(read(exp/"licenses"/i["name"],16384))==i["blob"]
+assert {p.name for p in (exp/"sources").iterdir()}=={i["name"]+ext for i in prov["icons"] for ext in (".svg",".json")}
+print("ABT-ICON-PROVENANCE-PASS",len(prov["icons"]),len(prov["licenses"]))
+run(["cargo","fetch","--locked"])
+baseline_meta=tmp/"abt-i6-baseline-meta.json"
+baseline_meta.write_bytes(run(["cargo","metadata","--locked","--all-features","--format-version","1"],capture=True).stdout)
+run([sys.executable,"-I","scripts/verify-committed-gui-vendor.py",baseline_meta])
+if not win:
+    run([sys.executable,"-I","scripts/verify-license-remediation.py","--guard"])
+
+# Generate independently twice, plus standalone Rust positive/negative tests.
+gen=tmp/("abt-icon-gen"+exe);tests=tmp/("abt-icon-tests"+exe)
+for p in [gen,tests,tmp/"abt-icons-a.ttf",tmp/"abt-icons-b.ttf"]:
+    assert not p.exists()
+run(["rustc","--edition=2021","-D","warnings","--test",exp/"generate-icons.rs","-o",tests])
+run([tests])
+run(["rustc","--edition=2021","-D","warnings","-O",exp/"generate-icons.rs","-o",gen])
+font_path=tmp/"abt-icons-a.ttf"
+run([gen,font_path]);run([gen,tmp/"abt-icons-b.ttf"])
+font=read(font_path,128*1024)
+assert font==read(tmp/"abt-icons-b.ttf",128*1024)
+# Existing output must be rejected and preserved.
+bad=subprocess.run([str(gen),str(font_path)],cwd=root,timeout=30,capture_output=True)
+assert bad.returncode!=0 and read(font_path)==font
+
+# Independent structural validator (not the generator): table checksums,
+# disjoint intervals, cmap and monotone glyph boundaries.
+def u16(b,o): return struct.unpack_from(">H",b,o)[0]
+def u32(b,o): return struct.unpack_from(">I",b,o)[0]
+def sfnt_sum(b):
+    b=b+b"\0"*((-len(b))%4)
+    return sum(x[0] for x in struct.iter_unpack(">I",b)) & 0xffffffff
+assert font[:4]==b"\x00\x01\x00\x00" and sfnt_sum(font)==0xb1b0afba
+n=u16(font,4);assert n==10
+tables={};intervals=[]
+for i in range(n):
+    at=12+i*16
+    tag=font[at:at+4];check,off,size=struct.unpack_from(">III",font,at+4)
+    assert tag not in tables and off%4==0 and off>=12+16*n and 0<size<=len(font)-off
+    b=font[off:off+size]
+    assert sfnt_sum(b[:8]+b"\0"*4+b[12:] if tag==b"head" else b)==check
+    tables[tag]=b;intervals.append((off,off+size))
+for a,b in zip(sorted(intervals),sorted(intervals)[1:]):assert a[1]<=b[0]
+assert set(tables)=={b"head",b"hhea",b"hmtx",b"maxp",b"OS/2",b"post",b"name",b"cmap",b"loca",b"glyf"}
+assert u16(tables[b"maxp"],4)==8 and u16(tables[b"head"],18)==1024
+assert u16(tables[b"head"],50)==1 and u16(tables[b"OS/2"],8)==0
+loca=list(x[0] for x in struct.iter_unpack(">I",tables[b"loca"]))
+assert len(loca)==9 and loca[:2]==[0,0] and loca[-1]==len(tables[b"glyf"])
+assert all(a<b for a,b in zip(loca[1:],loca[2:]))
+for i in range(1,8):
+    g=tables[b"glyf"][loca[i]:loca[i+1]];contours=u16(g,0)
+    assert 1<=contours<=64
+    ends=[u16(g,10+2*j) for j in range(contours)]
+    points=ends[-1]+1
+    assert 4<=points<=4096 and all(a<b for a,b in zip(ends,ends[1:]))
+    at=10+2*contours
+    assert u16(g,at)==0 and g[at+2:at+2+points]==bytes([1])*points
+    assert at+2+points*5<=len(g)<=at+2+points*5+3
+cmap=tables[b"cmap"];assert u16(cmap,2)==2
+def mapped(cp):
+    off=u32(cmap,8);assert u16(cmap,off)==4
+    count=u16(cmap,off+6)//2
+    for i in range(count):
+        end=u16(cmap,off+14+2*i);start=u16(cmap,off+16+2*count+2*i)
+        delta=u16(cmap,off+16+4*count+2*i);ro=u16(cmap,off+16+6*count+2*i)
+        if start<=cp<=end:
+            assert ro==0
+            return (cp+delta)&0xffff
+    return 0
+codes=[0xe800,0xe801,0xe802,0xe803,0xe804,0xe805,0xf00c]
+assert [mapped(x) for x in codes]==list(range(1,8))
+assert all(mapped(x)==0 for x in (0,65,0xe7ff,0xe806,0xf00b,0xf00d,0xffff))
+print("ABT-ICON-DETERMINISM-SFNT-PASS",len(font),sha(font),blob(font))
+export("ABT-UI-Icons.ttf",font)
+
+# Create disposable candidate. Extract only bounded regular production files
+# from the exact registry archives already fetched by Cargo; never write old
+# Iced-Icons.ttf into the candidate source tree.
+candidate=tmp/"abt-i6"
+assert not candidate.exists()
+run(["git","worktree","add","--detach",candidate,"HEAD"])
+env={**os.environ,"GITHUB_WORKSPACE":str(candidate)}
+env.pop("CARGO_TARGET_DIR",None)
+env["ABT_GUI_FONT_MODE"]="combined"
+def c_run(args,**kw):
+    return run(args,cwd=candidate,env=env,**kw)
+def c_read(p,maximum=16*1024*1024):
+    return read(candidate/p,maximum)
+def c_write(p,data):
+    q=candidate/p;q.parent.mkdir(parents=True,exist_ok=True);q.write_bytes(data)
+home=pathlib.Path(os.environ.get("CARGO_HOME",pathlib.Path.home()/".cargo"))
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self,*args,**kwargs):
+        raise RuntimeError("unexpected license redirect")
+opener=urllib.request.build_opener(NoRedirect())
+old_icon=None;fira=None
+inventory={}
+base=tomllib.loads(c_read("Cargo.toml").decode("utf-8"))
+base_packages=tomllib.loads(c_read("Cargo.lock").decode("utf-8"))["package"]
+assert len(base_packages)==579
+try:
+    for name,(version,digest,change) in pins.items():
+        archive=list((home/"registry/cache").glob(f"*/{name}-{version}.crate"))
+        assert len(archive)==1 and sha(read(archive[0]))==digest
+        prefix=f"{name}-{version}/";dest=f"vendor/{name}-icon-probe"
+        files={};seen=set();total=0
+        with tarfile.open(archive[0],"r:gz") as t:
+            for i,m in enumerate(t):
+                assert i<1024 and m.name.startswith(prefix),m.name
+                rel=m.name[len(prefix):]
+                p=pathlib.PurePosixPath(rel)
+                assert not p.is_absolute() and not any(x in (".","..") for x in p.parts) and "\\" not in rel and ":" not in rel
+                if m.isdir(): continue
+                assert m.isfile() and rel not in seen and 0<=m.size<=4*1024*1024
+                seen.add(rel);total+=m.size;assert total<=16*1024*1024
+                allowed=(rel in ("Cargo.toml","Cargo.toml.orig",".cargo_vcs_info.json","README.md","LICENSE","LICENSE-MIT")
+                         or rel.startswith("src/") or rel in ("fonts/FiraSans-Regular.ttf","fonts/Iced-Icons.ttf"))
+                if not allowed: continue
+                with t.extractfile(m) as stream: raw=stream.read(m.size+1)
+                assert len(raw)==m.size
+                if rel=="fonts/Iced-Icons.ttf":
+                    assert name=="iced_graphics" and sha(raw)=="2289860dbd2201295bf451deb155561abf4b1fb06899d6f1f81eb294bfebb7ec"
+                    old_icon=raw;continue
+                if rel=="fonts/FiraSans-Regular.ttf":
+                    assert name=="iced_graphics" and sha(raw)=="3dabf3d48bf4599f95cffd92f99ea426a014d5311f52a5eb5ec3af265e97cd97"
+                    fira=raw
+                files[rel]=raw
+        manifest=tomllib.loads(files["Cargo.toml"].decode("utf-8"))
+        assert manifest["package"]["name"]==name and manifest["package"]["version"]==version
+        assert manifest["package"]["license"]=="MIT" and "license-file" not in manifest["package"]
+        assert not any(k in manifest for k in ("test","bench","example","dev-dependencies"))
+        vcs=json.loads(files[".cargo_vcs_info.json"]);rev=vcs["git"]["sha1"]
+        assert re.fullmatch(r"[0-9a-f]{40}",rev)
+        # Registry archives may omit workspace license; verify original exact
+        # upstream revision against the retained known MIT blob, not a guess.
+        url=f"https://raw.githubusercontent.com/iced-rs/iced/{rev}/LICENSE"
+        with opener.open(urllib.request.Request(url,headers={"User-Agent":"ABT-Icon-Probe/1.0"}),timeout=30) as response:
+            license_bytes=response.read(16385)
+        assert 0<len(license_bytes)<=16384 and blob(license_bytes)=="f1148e26eac8202a1c2a170b41aa766d7dbb0c8d"
+        assert license_bytes==read(exp/"licenses/ICED-MIT.txt")
+        for lic in ("LICENSE","LICENSE-MIT"):
+            if lic in files: assert files[lic]==license_bytes
+        files["LICENSE"]=license_bytes
+        before=files[change]
+        if name=="iced_graphics":
+            after=replace_once(before,b'../fonts/Iced-Icons.ttf',b'../fonts/ABT-UI-Icons.ttf')
+            files["fonts/ABT-UI-Icons.ttf"]=font
+        else:
+            after=replace_once(before,b'Font::with_name("Iced-Icons")',b'Font::with_name("ABT UI Icons")')
+        files[change]=after
+        assert all(b"Iced-Icons.ttf" not in b for p,b in files.items() if p.startswith("src/"))
+        for p,b in sorted(files.items()):
+            c_write(f"{dest}/{p}",b)
+        inventory[name]={"version":version,"archive_sha256":digest,"revision":rev,
+                         "patched_file":change,"original_sha256":sha(before),"patched_sha256":sha(after),
+                         "files":{p:{"bytes":len(b),"sha256":sha(b)} for p,b in sorted(files.items())}}
+    assert old_icon is not None and fira is not None
+    assert not list((candidate/"vendor").glob("*-icon-probe/fonts/Iced-Icons.ttf"))
+    assert all(old_icon not in b.read_bytes() for b in (candidate/"vendor/iced_graphics-icon-probe").rglob("*") if b.is_file())
+    inventory_bytes=(json.dumps(inventory,sort_keys=True,indent=2)+"\n").encode()
+    c_write("vendor/icon-probe-provenance.json",inventory_bytes)
+    export("vendor-icon-provenance.json",inventory_bytes)
+    root_manifest=c_read("Cargo.toml")
+    marker=b'"vendor/iced_winit-font-probe"]'
+    added=b', '+b', '.join(f'"vendor/{name}-icon-probe"'.encode() for name in pins)
+    candidate_manifest=replace_once(root_manifest,marker,marker[:-1]+added+b"]")
+    candidate_manifest+=b"\n"+b"".join(f'{name} = {{ path = "vendor/{name}-icon-probe" }}\n'.encode() for name in pins)
+    expected=copy.deepcopy(base)
+    for name in pins:
+        path=f"vendor/{name}-icon-probe"
+        expected["workspace"]["exclude"].append(path)
+        expected["patch"]["crates-io"][name]={"path":path}
+    assert tomllib.loads(candidate_manifest.decode())==expected
+    c_write("Cargo.toml",candidate_manifest)
+    c_run(["cargo","update","--offline",*[v for name in pins for v in ("-p",name)]])
+    lock=c_read("Cargo.lock")
+    old=copy.deepcopy(base_packages)
+    for p in old:
+        if p["name"] in pins:
+            version,digest,_=pins[p["name"]]
+            assert p["version"]==version and p["checksum"]==digest
+            del p["source"];del p["checksum"]
+    new=tomllib.loads(lock.decode())["package"]
+    key=lambda p: (p["name"],p["version"],p.get("source",""))
+    assert len(new)==579 and sorted(old,key=key)==sorted(new,key=key),"unexpected resolved dependency delta"
+    lock_sha=sha(lock)
+    assert lock_sha!=base_lock
+    meta=json.loads(c_run(["cargo","metadata","--locked","--all-features","--format-version","1"],capture=True).stdout)
+    workspace=[p for p in meta["packages"] if p["id"] in meta["workspace_members"]]
+    assert len(workspace)==5 and {p["name"] for p in workspace}=={"ai-book-translator","translator-desktop","iced-design-framework","security-core","task-scheduler"}
+    assert all(p["publish"]==[] and p["license"] is None and p["license_file"] is None for p in workspace)
+    for name,(version,_,_) in pins.items():
+        p=[p for p in meta["packages"] if p["name"]==name]
+        assert len(p)==1 and p[0]["version"]==version and p[0]["source"] is None and p[0]["license"]=="MIT"
+        assert pathlib.Path(p[0]["manifest_path"]).resolve()==(candidate/f"vendor/{name}-icon-probe/Cargo.toml").resolve()
+    print("ABT-ICON-GRAPH-PASS",len(new),lock_sha,"only three registry-to-path identities")
+    export("Cargo.lock",lock);export("Cargo.toml",candidate_manifest)
+    assert c_read("deny.toml")==original_policy
+    # Run exact original strict policy, never add an advisory/license exemption.
+    results=[]
+    for args in (["cargo","audit","--deny","warnings"],["cargo","deny","--locked","check"],
+                 ["cargo","deny","--locked","--workspace","--all-features","check"]):
+        rc=subprocess.run(args,cwd=candidate,env=env,timeout=600).returncode
+        results.append(rc);print("ABT-ICON-POLICY-RESULT"," ".join(args),rc)
+    assert results==[0,0,0],"candidate policy rejected"
+    assert c_read("Cargo.lock")==lock and c_read("deny.toml")==original_policy
+    # Carry source, actual conversion/copyright attribution and exact code
+    # licenses into candidate packages. No other distribution approval.
+    notice="third-party-notices/abt-ui-icons"
+    for i in prov["licenses"]:
+        c_write(f"{notice}/{i['name']}",read(exp/"licenses"/i["name"]))
+    c_write(f"{notice}/provenance.json",prov_raw)
+    c_write(f"{notice}/README.md",(
+        "# ABT UI Icons experimental font\n\nDerived from Lucide 0.468.0 (ISC), pinned SVGs and "
+        "Feather portions (MIT). Retain original copyright and permission notices. "
+        "Deterministic fixed-grid conversion from the seven reviewed SVG paths. "
+        "E801 is a neutral book symbol, not the Iced logo. Iced path-vendored code uses the retained MIT notice. "
+        "See provenance.json and the generator in experiments/t094c6-icons. "
+        "Experimental, not a release or complete distribution review.\n\n"
+        f"Font SHA-256: {sha(font)}\n").encode())
+    notice_names=["README.md","provenance.json"]+[i["name"] for i in prov["licenses"]]
+    # Extend the actual Inno inventory in the disposable tree only.
+    iss=c_read("deploy/windows/installer.iss")
+    marker=b"[Icons]"
+    entries=b"".join((f'Source: "..\\\\..\\\\dist\\\\windows-staging\\\\third-party-notices\\\\abt-ui-icons\\\\{name}"; DestDir: "{{app}}\\\\third-party-notices\\\\abt-ui-icons"; Flags: ignoreversion\n').encode() for name in notice_names)
+    # Python literal above uses escaped Windows path separators; require one.
+    entries=entries.replace(b"\\\\",b"\\")
+    c_write("deploy/windows/installer.iss",replace_once(iss,marker,entries+marker))
+    # Preserve original package-verifier algorithm and exact inventory; only
+    # bind the new Cargo-produced lock and add exact candidate notice paths.
+    verifier=c_read("scripts/verify-development-packages.py")
+    verifier=replace_once(verifier,base_lock.encode(),lock_sha.encode())
+    marker=b"expected = {p: filehash(root / p) for p in docs}"
+    add=("docs += "+repr([notice+"/"+x for x in notice_names])+"\n").encode()
+    c_write("scripts/verify-icon-candidate-packages.py",replace_once(verifier,marker,add+marker))
+    # Independent real workspace fmt/check/Clippy and tests via actual packager.
+    c_run(["cargo","fmt","--all","--","--check"])
+    c_run(["cargo","clippy","--workspace","--all-targets","--locked","--","-D","warnings"])
+    if win:
+        iscc=pathlib.Path(os.environ["ProgramFiles(x86)"])/"Inno Setup 6/ISCC.exe"
+        assert iscc.is_file()
+        c_run(["pwsh","-NoProfile","-File","scripts/build-windows.ps1","-Installer","-InnoCompiler",iscc])
+        c_run([sys.executable,"-I","scripts/verify-icon-candidate-packages.py","windows"])
+        stage=candidate/"dist/windows-staging"
+    else:
+        for kind,args in (("linux-headless",["--headless"]),("linux-desktop",[])):
+            c_run(["bash","scripts/build-linux.sh",*args])
+            c_run([sys.executable,"-I","scripts/verify-icon-candidate-packages.py",kind])
+        stage=candidate/"dist/linux-desktop-staging"
+    def verify_binary(p):
+        b=read(p,256*1024*1024)
+        assert font in b and fira in b and old_icon not in b
+        print("ABT-ICON-BINARY-PASS",p.name,len(b),sha(b),"new and Fira present; original absent")
+    verify_binary(stage/("translator-desktop"+exe))
+    for name in notice_names:
+        assert read(stage/notice/name)==c_read(notice+"/"+name)
+    print("ABT-ICON-PACKAGING-PASS",os_name)
+    # Cargo JSON reports actual compiled unit identities/rlibs. Link a
+    # standalone Rust fixture against those exact libraries: verify both
+    # renderer constants, global font lookup, shaping and Swash rasterization
+    # for seven glyphs at five sizes (no fallback permitted).
+    target_args=["--target","x86_64-pc-windows-msvc"] if win else []
+    for gpu in (False,True):
+        args=["cargo","build","-p","translator-desktop","--release","--locked",*target_args,
+              *(["--features","gpu-native"] if gpu else []),"--message-format=json"]
+        output=c_run(args,capture=True,timeout=2400)
+        records=[]
+        for line in output.stdout.splitlines():
+            try: records.append(json.loads(line))
+            except ValueError: continue
+        artifacts={}
+        native=[]
+        for record in records:
+            if record.get("reason")=="build-script-executed":
+                native.extend(record.get("linked_paths",[]))
+            if record.get("reason")!="compiler-artifact":continue
+            name=record["target"]["name"]
+            rlibs=[pathlib.Path(f) for f in record["filenames"] if f.endswith(".rlib")]
+            if rlibs: artifacts[name]=rlibs[0]
+        assert "iced_tiny_skia" in artifacts and "iced_graphics" in artifacts and "iced_core" in artifacts
+        assert ("iced_wgpu" in artifacts)==gpu and ("wgpu" in artifacts)==gpu
+        if win and gpu: assert "gpu_allocator" in artifacts
+        assert not ({"ttf_parser","owned_ttf_parser","ab_glyph","paste","ravif","rav1e","metal"} & set(artifacts))
+        target= candidate/"target"/("x86_64-pc-windows-msvc/release" if win else "release")
+        verify_binary(target/("translator-desktop"+exe))
+        probe=tmp/("abt-icon-render-"+("gpu" if gpu else "cpu")+exe)
+        names=["iced_core","iced_graphics","iced_tiny_skia"]+(["iced_wgpu"] if gpu else [])
+        compiler=["rustc","--edition=2021",*target_args,"-L",f"dependency={target/'deps'}",
+                  *(["--cfg","abt_gpu"] if gpu else []),exp/"renderer-probe.rs","-o",probe]
+        for name in names: compiler.extend(["--extern",f"{name}={artifacts[name]}"])
+        for path in sorted(set(native)): compiler.extend(["-L",path])
+        c_run(compiler)
+        c_run([probe,font_path],timeout=120)
+        print("ABT-ICON-COMPILER-RENDERER-PASS",os_name,"gpu" if gpu else "cpu")
+        assert c_read("Cargo.lock")==lock and c_read("deny.toml")==original_policy
+    # Real private Wayland CPU app smoke on Linux, not hardware GPU UAT.
+    if not win:
+        c_run(["cargo","build","-p","translator-desktop","--locked"])
+        smoke=c_read("scripts/native-wayland-smoke.py")
+        assert smoke.count(base_lock.encode())==2
+        c_write("scripts/native-wayland-icon-candidate.py",smoke.replace(base_lock.encode(),lock_sha.encode()))
+        c_run(["dbus-run-session","--",sys.executable,"scripts/native-wayland-icon-candidate.py"],timeout=180)
+    assert c_read("Cargo.lock")==lock and c_read("deny.toml")==original_policy
+    assert all(c_read(p)==read(root/p) for p in ("desktop/Cargo.toml","crates/iced-design-framework/Cargo.toml",
+                                                "crates/security-core/Cargo.toml","crates/task-scheduler/Cargo.toml"))
+    print("ABT-ICON-CANDIDATE-ACCEPTANCE-PASS",os_name,sha(font),lock_sha)
+finally:
+    # Only the disposable candidate worktree is discarded. No user workspace
+    # deletion, branch update, release or persisted candidate lock.
+    run(["git","worktree","remove","--force",candidate],timeout=180)
+    run(["git","diff","--exit-code"])
+    assert sha(read(root/"Cargo.lock"))==base_lock and read(root/"deny.toml")==original_policy

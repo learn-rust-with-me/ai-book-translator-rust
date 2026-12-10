@@ -1,0 +1,9 @@
+# Implementation plan
+
+1. Preserve exact source SVG/metadata and notice bytes; independently check Git blob provenance. Generator std-only Rust under experiments/t094c6-icons; no workspace member, new dependency or runtime build script.
+2. Generate font twice on both runners, verify Rust tests and independent table checksums/cmap/loca/point limits; export actual bytes. Fixed-grid outline approximation is deliberate; visual review at small sizes remains needed.
+3. From a detached disposable worktree use checksum-pinned Cargo archives and exact original revision MIT license. Patch three source paths only, exclude new vendors from workspace. Run actual offline Cargo update and exact full lock/manifest delta verification. Original committed graph and original guards remain active. No in-place edits to registry cache.
+4. Run unchanged strict Cargo Audit/Deny on actual candidate graph, then locked fmt/Clippy/tests and real packagers; add only candidate notice files and expected new lock identity to a temporary verifier copy. Check CPU and GPU release binary new/Fira presence and old absence. Link actual renderer rlibs to Rust shaping/raster fixture, Linux private Wayland smoke. Retain candidate exports and evidence.
+5. After both CI jobs pass, independently reconcile hashes, review actual vendor contents/source delta/licensing, plan permanent vendor staging and guard migration; then real UAT/independent review. No merge/release from experimental branch.
+
+Residual risks: fixed grid may alter small glyph aesthetics; SVG strokes and book arcs are approximated, not exact vector reproductions. Direct rlib fixture tests actual font system and constants, not physical GPU rendering. Exact historical Feather ancestor attribution, full registry/native notices and human review remain required. No new Rust compiler/toolchain locally; CI is sole initial execution evidence.

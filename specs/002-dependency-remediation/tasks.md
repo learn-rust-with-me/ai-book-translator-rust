@@ -141,3 +141,6 @@
 - [x] T094C.5b Integrate evidence-only review commit and assess exact pinned Lucide/Feather replacement sources, with codepoint/renderer and vendor/security migration plan. No font implementation or new license grant.
 - [ ] T094C.6 Resolve original Iced glyph source/rights or implement and accept reviewed replacement experiment; complete applicable dependency/native attribution; verify fresh consolidated PR CI. Do not call identity proof full distribution approval.
 - [ ] T094D Record real target Windows/Linux UAT and independent human review on actual proposed revision; apply T057 only after remaining gates and required approvals.
+
+- [x] T094C.6a Stage isolated icon font experiment: exact Lucide sources and notices, deterministic Rust generator and separate actual candidate CI. See ../003-deterministic-icon-font/tasks.md. This is implementation only; no generated lock or acceptance yet.
+- [ ] T094C.6b Verify Windows/Linux candidate logs, cross-OS byte-identical font and real lock, strict security, package and renderer proof; resolve any failures without weakening baseline guards. Integrate only independently reviewed candidate bytes after acceptance.

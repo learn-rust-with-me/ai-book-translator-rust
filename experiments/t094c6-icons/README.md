@@ -1,0 +1,5 @@
+# T094C.6 — isolated deterministic icon experiment
+
+The actual application is untouched. Run only through the dedicated read-only GitHub Actions branch. `generate-icons.rs` is std-only, accepts a fresh output path, and uses reviewed fixed SVG paths from `sources/`. Exact license/source provenance in `provenance.json`. Grid-based round stroke union and quarter-arc approximation intentionally do not reproduce Iced artwork.
+
+`candidate-ci.py` verifies baseline and sources, compiles and tests the generator, validates generated SFNT, makes disposable path-vendor candidate, resolves real lock using Cargo, tests strict policy, actual packages and CPU/GPU release binaries. `renderer-probe.rs` links exact compiled libraries, checks actual family/shape/raster at 35 combinations per renderer profile. Original Iced font bytes are only read from verified archive in memory for absence checks. No artifact release or production modification. Candidate output remains unaccepted until both matrix jobs pass and independent comparison/review; no physical GPU/IME claim.

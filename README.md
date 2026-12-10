@@ -1,5 +1,106 @@
 # v0.9.5 — Deployment & Performance (Development Candidate)
 
+<!-- ABT-CONTINUATION:BEGIN -->
+## CURRENT DEVELOPMENT PLAN — bàn giao sang hội thoại mới
+
+**Cập nhật:** 2026-12-10 (Asia/Bangkok). **Version:** v0.9.5 development candidate.  
+**Checkpoint hiện hành:** `T007C_WAITING_PROPOSED_MERGE_EXACT_HEAD_CI`.  
+**Ưu tiên duy nhất tiếp theo:** **T007C.2 — Final Proposed-Merge CI Acceptance**.
+
+Mục này là nguồn trạng thái hiện hành; các checkpoint, cảnh báo chưa biên dịch và hướng dẫn bootstrap ở phần lịch sử phía dưới không phải trạng thái mới nhất. Không mặc định đọc README của master: master chưa được phép merge. Đọc trực tiếp README trên [nhánh tích hợp](https://github.com/learn-rust-with-me/ai-book-translator-rust/blob/integration/t007-permanent-icon-vendor/README.md).
+
+### 1. Repository, refs và exact-head
+
+| Vai trò | Ref/SHA đóng băng |
+|---|---|
+| Repository | `learn-rust-with-me/ai-book-translator-rust` |
+| Nhánh phát triển và ghi hồ sơ | `integration/t007-permanent-icon-vendor` — luôn lấy head mới nhất trước khi sửa |
+| Master (không sửa) | `3b4b54ef90cd16ca46dd31fe813fd8fe8564f9ff` |
+| PR #5 (giữ nguyên, open) | `784c0f2a89648747fb2613ddecf6f28fa3193eeb` |
+| T007B exact technical PASS | `0d050665cf3e7da0fa24d29d60d3946114b359cb` |
+| T007 source đã đóng băng để mô phỏng merge | `00b38f16d64737476b5c3d2764373d96bcc61448` |
+| Nhánh proposed-merge validation | `validation/t007c-proposed-merge` |
+| Exact candidate đang nghiệm thu | [`904fe94cbcd6cdc07852601a943e3ad8c55b496e`](https://github.com/learn-rust-with-me/ai-book-translator-rust/commit/904fe94cbcd6cdc07852601a943e3ad8c55b496e) |
+| Candidate Git tree | `b2157293aae2eee023c58316d17a7e4082747bd6` |
+
+Candidate có hai parent theo thứ tự master và T007 source đóng băng; tree trùng source. Đây là merge mô phỏng riêng, không phải merge master hay merge ref của PR thực tế. Các commit cập nhật README/bằng chứng trên nhánh tích hợp không tự động thay đổi candidate hoặc thừa hưởng kết quả exact-head CI của nó.
+
+### 2. Roadmap và trạng thái
+
+| Giai đoạn | Trạng thái | Kết quả/việc còn lại |
+|---|---|---|
+| Phase 001/002 | Kế thừa, CI đã nghiệm thu theo hồ sơ | Native integrity, dependency remediation, consolidated PR #5; human review và release gates còn lại |
+| T005–T006.2c.3 | DONE trong phạm vi kỹ thuật và phê duyệt staging | Exact graph, renderer, security, nguồn gốc icon, sáu notices; [owner acceptance](security/evidence/t007-human-acceptance.json) |
+| T007A | DONE | 106 file xuất từ Windows/Linux trùng byte, 92 vendor files; actual Cargo lock, không dùng lock giả |
+| T007B | DONE | Exact head 0d05066: 13/13 workflow, 20/20 job PASS, sửa metadata default/all-features |
+| T007C.1 | DONE | Exhaustive Git tree/history review: 460 thay đổi, 78 commits, 106 imported blobs exact; tạo isolated proposed merge |
+| T007C.2 | IN PROGRESS | Nghiệm thu 13 workflow tại 904fe94; 10 PASS, 3 chưa kết thúc, 0 kết thúc không PASS tại lần kiểm tra này; cần kiểm tra toàn bộ job/log trước khi đánh dấu DONE |
+| T008 | BLOCKED / NOT RUN | UAT Windows và Linux desktop thực tế, independent package test, native security, full distribution notices và independent human review |
+| Mainline integration / release | NOT AUTHORIZED | Chỉ thực hiện khi có phê duyệt riêng sau tất cả gate; không tự merge master hoặc release |
+
+### 3. T007C.2 — CI theo dõi exact candidate
+
+Snapshot trạng thái workflow tại lúc cập nhật README (không thay cho xác minh log; phải làm mới qua GitHub Actions khi tiếp tục):
+
+| Workflow | Run ID | Trạng thái snapshot |
+|---|---|---|
+| Security Gates | [48508842899](https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48508842899) | RUNNING |
+| Rust Build & Tests | [48508842998](https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48508842998) | PASS |
+| Committed Icon Renderer | [48508842778](https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48508842778) | RUNNING |
+| Development Packaging | [48508842737](https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48508842737) | RUNNING |
+| GUI Font Regression | [48508842853](https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48508842853) | PASS |
+| Vendor Integrity & GPU | [48508842821](https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48508842821) | PASS |
+| Native Crossfont | [48508842859](https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48508842859) | PASS |
+| Wayland Smoke | [48508842818](https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48508842818) | PASS |
+| Windows Native PDF/OCR | [48508842889](https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48508842889) | PASS |
+| Linux Native PDF/OCR | [48508842848](https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48508842848) | PASS |
+| XDG Portal & Theme | [48508842923](https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48508842923) | PASS |
+| Scoped License Policy | [48508842924](https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48508842924) | PASS |
+| Linux Secret Service | [48508842879](https://github.com/learn-rust-with-me/ai-book-translator-rust/actions/runs/48508842879) | PASS |
+
+Tác vụ ChatGPT theo dõi mỗi giờ đã được thiết lập cho 13 run này; chỉ báo cáo khi tất cả kết thúc, không tự sửa/push/merge/release. Không phụ thuộc vào việc tác vụ còn hoạt động: hội thoại mới phải tự kiểm tra GitHub.
+
+### 4. Quy trình tiếp tục T007C.2 (thực thi theo thứ tự)
+
+1. Đọc mục này, [Spec Kit tasks](specs/003-deterministic-icon-font/tasks.md), [T007 integration plan](specs/003-deterministic-icon-font/t007-integration.md) và [full tree/history evidence](security/evidence/t007c-full-tree-and-history-review.json).
+2. Kết nối GitHub; refetch master, PR #5, integration head và validation head. Xác nhận SHA, hai parent, tree và 13 workflow run ở trên. Nếu refs/source đổi, không tái sử dụng kết quả cũ: rà soát delta và freeze lại trước khi nghiệm thu.
+3. Kiểm tra tất cả workflow/job/attempt và log. Nếu còn chạy, ghi trạng thái đúng và không đánh dấu PASS. Nếu FAIL, xác định root cause theo file/dòng, sửa tối thiểu trên nhánh tích hợp/validation riêng, thêm regression test khi phù hợp, commit/push bằng cập nhật fast-forward có kiểm tra head, tạo/freeze lại candidate và chạy đủ CI. Không nới guard hoặc thay pin chỉ để CI xanh.
+4. Acceptance: xác minh 106 materialized files, 92 icon + 52 GUI vendor files, exact graph 579/357/413; default/all-features 551/579, cả hai marker `ABT-T007-DEFAULT-METADATA-REJECTED-AS-ALL-FEATURES` và `ABT-T007-METADATA-SCOPE-SEPARATION-PASS`; 140 icon rasterizations, 208 Crossfont checks, TTC, CPU/GPU compile separation, Fira present/old Iced Icons absent; native Wayland, strict Audit/Deny/Gitleaks, scoped license controls, sáu notices và actual package/installer payload, PDF/OCR, portal và Secret Service. Đối chiếu đầy đủ log và evidence; không tính skipped/ignored là test đã chạy.
+5. Khi toàn bộ CI kỹ thuật PASS, lưu evidence exact-head (run/job IDs, kết quả, markers, giới hạn) trong `security/evidence/`, cập nhật tasks, plan và mục README này. Hoàn tất T007C kỹ thuật, chuyển sang T008 operator handoff. Không coi synthetic merge là actual PR merge approval/branch protection approval.
+
+### 5. T008 — các gate không được bỏ qua
+
+- [T008 Operator UAT](specs/003-deterministic-icon-font/t008-operator-uat.md) và [Phase 002 runtime UAT](specs/002-dependency-remediation/runtime-uat.md): UAT-01 startup/navigation CPU, UAT-02 native Vietnamese IME, UAT-03 native picker, UAT-04 theme/accessibility/icons/scaling, UAT-05 physical GPU, UAT-06 PDF/OCR, UAT-07 deployment/install/uninstall trên Windows và Linux desktop. Tất cả 14 ô OS/test vẫn NOT RUN; cần bằng chứng thực tế, không suy ra từ CI.
+- Kiểm thử độc lập package bằng artifact có hash xác minh hoặc local build; packaging CI trước đây không upload artifact. Dùng synthetic data, không dùng sách thật, key hoặc tunnel public.
+- Rà soát native dependency/CVE/sandbox, toàn bộ notice phân phối, independent human code/security/release review và IdP/provider interoperability theo các gate còn tồn tại.
+- Tiny-Skia exact archive revision `0ecf60664df7b8ac7d7aef5f7279d5323027f693` vẫn chưa xác minh. Owner đã chấp nhận content-equivalent release `df71aa93b9750b20f45dcc4b2137c6c15488e3ee` và historical attribution cho T007 staging riêng, không phải legal certification, merge hay release approval.
+- Trước bất kỳ mainline merge nào, cần kiểm tra actual PR merge SHA, branch rules, exact CI và phê duyệt riêng. Không sửa PR #5, không merge master, không release, không force-push, không xóa nhánh hoặc bỏ gate T008.
+
+### 6. Evidence và các pin kỹ thuật
+
+| Hồ sơ | Đường dẫn |
+|---|---|
+| Owner approval | [t007-human-acceptance.json](security/evidence/t007-human-acceptance.json) |
+| Exact materialization | [t007a-verified-materialization-index.json](security/evidence/t007a-verified-materialization-index.json) |
+| Permanent vendor import | [t007b-materialization-and-import.json](security/evidence/t007b-materialization-and-import.json) |
+| Committed CI PASS | [t007b2c-0d05066-ci.json](security/evidence/t007b2c-0d05066-ci.json) |
+| Full proposed-merge review | [t007c-full-tree-and-history-review.json](security/evidence/t007c-full-tree-and-history-review.json) |
+| Spec, plan, tasks | [Spec 003](specs/003-deterministic-icon-font/spec.md), [plan](specs/003-deterministic-icon-font/plan.md), [tasks](specs/003-deterministic-icon-font/tasks.md) |
+
+Cargo.lock: 146828 bytes; SHA-256 `982f589e909363f90e2fb65506f854254fbf95fb5c9c7fc5cd2b13b00556d8d3`; đúng ba registry-to-path transitions: iced_graphics 0.14.0, iced_tiny_skia 0.14.1, iced_wgpu 0.14.0. Font ABT UI Icons: 16920 bytes; SHA-256 `ac2231ef8e7cf59cf511418935bbeb232f073eaff583479aa2d493723c5735e4`. Giữ nguyên deny.toml và exact metadata fingerprints trong evidence; không chạy generate-lockfile/bootstrap tùy tiện trên baseline đã nghiệm thu.
+
+### 7. Prompt dùng khi mở hội thoại mới
+
+> Kết nối GitHub repository learn-rust-with-me/ai-book-translator-rust. Đọc README.md trên nhánh integration/t007-permanent-icon-vendor, mục CURRENT DEVELOPMENT PLAN (ABT-CONTINUATION), và tiếp tục đúng checkpoint hiện hành theo Spec Kit. Kiểm tra GitHub Actions thật, tự sửa lỗi nếu có, commit/push trên nhánh riêng, lưu evidence và cập nhật lại mục bàn giao trong README sau mỗi giai đoạn. Không hỏi lại thông tin đã có trong repository. Không merge master, thay đổi PR #5 hoặc release nếu chưa được phê duyệt riêng; giữ toàn bộ gate T008.
+
+**Quy tắc duy trì:** mỗi phiên phát triển cập nhật chính block ABT-CONTINUATION này (checkpoint, branch/SHA, workflow IDs, PASS/FAIL/BLOCKED, ưu tiên tiếp theo, links evidence). Không chỉ nối thêm checkpoint xuống cuối README. Giữ lịch sử bên dưới để truy vết và không biến snapshot CI thành phê duyệt release.
+
+<!-- ABT-CONTINUATION:END -->
+
+---
+
+## Lịch sử phát triển và hướng dẫn theo phiên bản (không phải checkpoint hiện hành)
+
 **Mã nguồn chưa xác nhận biên dịch.** Đọc [DEPLOYMENT.md](DEPLOYMENT.md) và [DEPLOYMENT-REPORT.md](security/DEPLOYMENT-REPORT.md). Bản này thêm Doctor, host CPU/RAM monitor, giới hạn nhận việc theo RAM, thống kê token do provider báo, backup/restore từng sách với SHA-256, benchmark SQLite, script build/package Windows + Linux headless và systemd unit mẫu. Không kèm EXE/DLL/installer đã build. Dừng các worker và sao lưu `work/` trước khi nâng cấp.
 
 Windows: `cargo generate-lockfile` (lần đầu), `cargo fmt --all`, `cargo check --workspace --locked`, `cargo test --workspace --locked`, `cargo build --workspace --locked`, `cargo run -p translator-desktop --locked`. Hoặc `./scripts/build-windows.ps1 -BootstrapLock -Format`. Ubuntu headless: `bash scripts/build-linux.sh --headless --bootstrap-lock --format`. Chỉ tạo artifact nếu build/test thành công. Kiểm tra môi trường: `cargo run -p ai-book-translator --locked -- doctor`.

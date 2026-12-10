@@ -15,6 +15,7 @@ import struct
 import subprocess
 import sys
 import tarfile
+import tempfile
 import tomllib
 
 assert __debug__ and os.environ.get("GITHUB_ACTIONS") == "true"
@@ -56,6 +57,88 @@ def export(label, raw):
     print("ABT-ICON-EXPORT", label, len(raw), sha(raw), blob(raw), (len(raw)+3000-1)//3000)
     for i,start in enumerate(range(0,len(raw),3000)):
         print("ABT-ICON-DATA",label,i,base64.b64encode(raw[start:start+3000]).decode("ascii"))
+
+
+# Rust/Cargo can place dependency artifacts in per-unit build directories
+# rather than a single release/deps directory. Use only this build's reported
+# library paths; do not glob the target tree or select stale compiled units.
+def renderer_link_inputs(records,target_root):
+    target_root=target_root.resolve()
+    artifacts={};dependency_dirs=set()
+    for record in records:
+        if record.get("reason")!="compiler-artifact":
+            continue
+        name=record["target"]["name"]
+        for filename in record["filenames"]:
+            p=pathlib.Path(filename)
+            if p.suffix.lower() not in (".rlib",".rmeta",".so",".dylib",".dll"):
+                continue
+            p=p.resolve(strict=True)
+            assert p.is_file() and p.is_relative_to(target_root), ("unexpected Cargo library path",str(p))
+            dependency_dirs.add(p.parent)
+            if p.suffix==".rlib":
+                artifacts.setdefault(name,set()).add(p)
+    assert artifacts and dependency_dirs
+    return artifacts,sorted(dependency_dirs,key=str)
+
+def renderer_rlib(artifacts,name):
+    matches=artifacts.get(name,set())
+    assert len(matches)==1, ("expected one exact renderer rlib",name,sorted(map(str,matches)))
+    return next(iter(matches))
+
+def renderer_link_response(path,dependency_dirs,native=()):
+    # rustc @response files contain one argument per line. Keep spaces in
+    # paths verbatim and avoid the Windows process command-line length limit.
+    args=[]
+    for p in dependency_dirs:
+        args.extend(("-L",f"dependency={p}"))
+    for p in sorted(set(native)):
+        args.extend(("-L",p))
+    assert args and all("\n" not in a and "\r" not in a and "\0" not in a for a in args)
+    path.write_bytes(("\n".join(args)+"\n").encode("utf-8"))
+    return "@"+str(path)
+
+def test_renderer_link_layout():
+    # Exercise real rustc transitive rlib resolution, including paths with
+    # spaces, both legacy deps and split Cargo compilation-unit directories.
+    with tempfile.TemporaryDirectory(prefix="abt link ",dir=tmp) as scratch:
+        scratch=pathlib.Path(scratch)
+        leaf_src=scratch/"leaf.rs";mid_src=scratch/"mid.rs";probe_src=scratch/"probe.rs"
+        leaf_src.write_text("pub fn answer() -> u32 { 42 }\n",encoding="utf-8")
+        mid_src.write_text("pub fn answer() -> u32 { abt_link_leaf::answer() }\n",encoding="utf-8")
+        probe_src.write_text("fn main() { assert_eq!(abt_link_mid::answer(), 42); }\n",encoding="utf-8")
+        for layout in ("legacy","per-unit"):
+            target_root=scratch/layout
+            if layout=="legacy":
+                leaf_dir=mid_dir=target_root/"release/deps"
+            else:
+                leaf_dir=target_root/"release/build/abt_link_leaf/leaf-hash/out"
+                mid_dir=target_root/"release/build/abt_link_mid/mid-hash/out"
+            leaf_dir.mkdir(parents=True,exist_ok=True)
+            mid_dir.mkdir(parents=True,exist_ok=True)
+            leaf=leaf_dir/"libabt_link_leaf-a11ce.rlib"
+            mid=mid_dir/"libabt_link_mid-b11ce.rlib"
+            run(["rustc","--edition=2021","--crate-type=rlib","--crate-name","abt_link_leaf",
+                 "-C","metadata=abt_link_leaf_test",leaf_src,"-o",leaf])
+            run(["rustc","--edition=2021","--crate-type=rlib","--crate-name","abt_link_mid",
+                 "-C","metadata=abt_link_mid_test","--extern",f"abt_link_leaf={leaf}",mid_src,"-o",mid])
+            records=[{"reason":"compiler-artifact","target":{"name":name},"filenames":[str(p)]}
+                     for name,p in (("abt_link_leaf",leaf),("abt_link_mid",mid))]
+            artifacts,dirs=renderer_link_inputs(records,target_root)
+            assert set(dirs)=={leaf_dir.resolve(),mid_dir.resolve()}
+            probe=target_root/("probe"+exe)
+            command=["rustc","--edition=2021","--extern",f"abt_link_mid={renderer_rlib(artifacts,'abt_link_mid')}",
+                     probe_src,"-o",probe]
+            if layout=="per-unit":
+                missing=subprocess.run([str(a) for a in [*command,"-L",f"dependency={mid_dir}"]],
+                                       cwd=root,capture_output=True,timeout=120)
+                assert missing.returncode!=0 and b"E0463" in missing.stderr and not probe.exists()
+            response=renderer_link_response(target_root/"rustc args.txt",dirs)
+            run([*command,response])
+            run([probe])
+            print("ABT-ICON-RENDERER-LINK-LAYOUT-PASS",os_name,layout,len(dirs),flush=True)
+
+test_renderer_link_layout()
 
 # Verify the exact previously accepted input and the full pinned artwork set.
 assert sha(read(root/"Cargo.lock"))==base_lock
@@ -527,15 +610,9 @@ try:
         for line in output.stdout.splitlines():
             try: records.append(json.loads(line))
             except ValueError: continue
-        artifacts={}
-        native=[]
-        for record in records:
-            if record.get("reason")=="build-script-executed":
-                native.extend(record.get("linked_paths",[]))
-            if record.get("reason")!="compiler-artifact":continue
-            name=record["target"]["name"]
-            rlibs=[pathlib.Path(f) for f in record["filenames"] if f.endswith(".rlib")]
-            if rlibs: artifacts[name]=rlibs[0]
+        artifacts,dependency_dirs=renderer_link_inputs(records,candidate/"target")
+        native=[p for record in records if record.get("reason")=="build-script-executed"
+                for p in record.get("linked_paths",[])]
         assert "iced_tiny_skia" in artifacts and "iced_graphics" in artifacts and "iced_core" in artifacts
         assert ("iced_wgpu" in artifacts)==gpu and ("wgpu" in artifacts)==gpu
         if win and gpu: assert "gpu_allocator" in artifacts
@@ -544,10 +621,13 @@ try:
         verify_binary(target/("translator-desktop"+exe))
         probe=tmp/("abt-icon-render-"+("gpu" if gpu else "cpu")+exe)
         names=["iced_core","iced_graphics","iced_tiny_skia"]+(["iced_wgpu"] if gpu else [])
-        compiler=["rustc","--edition=2021",*target_args,"-L",f"dependency={target/'deps'}",
+        response=renderer_link_response(tmp/("abt-icon-link-"+("gpu" if gpu else "cpu")+".args"),
+                                        dependency_dirs,native)
+        compiler=["rustc","--edition=2021",*target_args,response,
                   *(["--cfg","abt_gpu"] if gpu else []),exp/"renderer-probe.rs","-o",probe]
-        for name in names: compiler.extend(["--extern",f"{name}={artifacts[name]}"])
-        for path in sorted(set(native)): compiler.extend(["-L",path])
+        for name in names: compiler.extend(["--extern",f"{name}={renderer_rlib(artifacts,name)}"])
+        print("ABT-ICON-RENDERER-LINK-INPUTS",os_name,"gpu" if gpu else "cpu",
+              len(dependency_dirs),len(set(native)),flush=True)
         c_run(compiler)
         c_run([probe,font_path],timeout=120)
         print("ABT-ICON-COMPILER-RENDERER-PASS",os_name,"gpu" if gpu else "cpu")

@@ -41,3 +41,13 @@ Record PASS/FAIL/BLOCKED per OS. Actual physical GPU, native IME, real desktop p
 
 ## Evidence to return (one row per OS/test)
 Record only exact commit SHA, OS version, desktop environment, GPU model/driver, test ID, PASS/FAIL/BLOCKED, and a short sanitized observation. For GPU identify actual hardware adapter and renderer; software fallback is not PASS. For IME use the synthetic Vietnamese text above. Do not submit real book data, credentials, home paths or system logs containing private data. Operator/human review remains pending until this evidence is available.
+
+## T094C.5 operator handoff
+CI baseline `39cd94148d23d0e5c12d6a8e53168eea683523a9` (source `f943364950826b24d3cd2e4c4017f09abb4ab9f1`) has passed all 12 workflows and development packaging/embedded identity. This does not establish real desktop UAT. The integrated review-evidence descendant changes documentation only; record the exact tested head with `git rev-parse HEAD`. All seven operator tests remain BLOCKED (not executed) on both target OS until a real operator supplies evidence. For UAT-04 additionally check checkbox mark, dropdown arrow and four auto-scroll directions, logo/book-symbol placement if used, and high-DPI scaling; repeat if the icon replacement is adopted. Do not claim a GPU pass just because gpu-native compiled. Use the existing isolated synthetic-workspace procedure. Human code review is a separate required approval, not replaced by this checklist.
+
+| OS | UAT-01 | UAT-02 | UAT-03 | UAT-04 | UAT-05 | UAT-06 | UAT-07 |
+|---|---|---|---|---|---|---|---|
+| Windows target | BLOCKED | BLOCKED | BLOCKED | BLOCKED | BLOCKED | BLOCKED | BLOCKED |
+| Linux desktop target | BLOCKED | BLOCKED | BLOCKED | BLOCKED | BLOCKED | BLOCKED | BLOCKED |
+
+Reason: no target operator/physical device access in this session. Return sanitized observations per earlier evidence instructions; no real books, credentials or private paths.

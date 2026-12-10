@@ -135,3 +135,9 @@
 - [x] T094C.3a Verify ef904a3 all 12 PR workflows, actual four packages and worker privacy/output regression; record exact package SHA-256/native inventory from checkout-verified jobs.
 - [x] T094C.3b Inspect exact upstream embedded font name records; retain Fira 4.203 copyright and OFL original text, extend package inventory/installer and prepare locked-archive/executable font check plus native text export. No new dependency/license exception.
 - [ ] T094C.4 Verify new exact merge CI, compare and review native notice export, embedded Fira proof and unresolved Iced Icons glyph sources/complete dependency notices. Complete human review/target UAT before T057.
+
+- [x] T094C.4a Reassemble and independently hash all 34 native notice exports on 39cd941, compare prior inventory and cross-platform notice contents, preserve originals and document linked-component gaps.
+- [x] T094C.5a Accept all 12 PR workflows on exact 39cd941 and actual four packages; verify two embedded font identities and Fira notice on both OS. Store package/notice evidence.
+- [x] T094C.5b Integrate evidence-only review commit and assess exact pinned Lucide/Feather replacement sources, with codepoint/renderer and vendor/security migration plan. No font implementation or new license grant.
+- [ ] T094C.6 Resolve original Iced glyph source/rights or implement and accept reviewed replacement experiment; complete applicable dependency/native attribution; verify fresh consolidated PR CI. Do not call identity proof full distribution approval.
+- [ ] T094D Record real target Windows/Linux UAT and independent human review on actual proposed revision; apply T057 only after remaining gates and required approvals.

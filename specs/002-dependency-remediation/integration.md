@@ -57,3 +57,6 @@ Ten of twelve PR workflows passed; standard and package jobs failed only at the 
 
 ## T094C.3 accepted package revision
 Exact ef904a3 passed all 12 PR CI and actual Windows/Linux development packaging; inventory and package hashes in `../../security/evidence/t094c-ef904a3-inventory.json`. Fira notice and new embedded/native notice evidence checks are a further packaging change requiring fresh merge CI. Iced Icons original attribution, full notices, human review and target desktop UAT are still open. Retain Draft.
+
+## T094C.5 — accepted package/font revision and evidence integration
+39cd941 all 12 PR workflows PASS, actual four packages, Fira notice and both embedded font identities PASS Windows/Linux. Review commit f1f3f82 integrated as ancestor, package evidence and attribution alternative assessment stored in security/; no runtime or policy changes. Require fresh applicable PR CI on documentation-only descendant. Original Iced glyph attribution or approved replacement, complete applicable native/registry notice review, actual target UAT and independent review remain blocking. Do not mark T057 complete. PR remains Draft.

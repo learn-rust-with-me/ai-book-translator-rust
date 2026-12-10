@@ -146,7 +146,7 @@ assert blob(read(root/"Cargo.toml"))=="18a5700bb92c2fcdcc6432db709a63f7c8573a14"
 assert blob(read(root/"deny.toml"))=="83392a98b08dd7dfde895bea330c40988fdbb012", "deny.toml exact bytes changed; check Git attributes"
 original_policy=read(root/"deny.toml")
 prov_raw=read(exp/"provenance.json")
-assert blob(prov_raw)=="24a153549a3ccb9d67c743f0bb00ca98029a8fc3"
+assert blob(prov_raw)=="f6cd39d89b168b0308b43d0abeec2fbe9cf7af2d"
 prov=json.loads(prov_raw)
 assert prov["source_commit"]=="f12b0de177fbc2a6795e99be065887e72b237123"
 assert [i["codepoint"] for i in prov["icons"]]==["E800","E801","E802","E803","E804","E805","F00C"]
@@ -156,8 +156,26 @@ for i in prov["icons"]:
     assert blob(read(exp/"sources"/(name+".svg"),2048))==i["svg_blob"]
     m=read(exp/"sources"/(name+".json"),4096)
     assert blob(m)==i["metadata_blob"] and json.loads(m)["contributors"]==i["contributors"]
+notice_blobs={
+    "LUCIDE-ISC.txt":"325e8ff0aae2dde3134c1ceed780a11d7bd8f544",
+    "FEATHER-MIT.txt":"1f4f4336baff1185dc78ae9e78cac46628dcc869",
+    "ICED-MIT.txt":"f1148e26eac8202a1c2a170b41aa766d7dbb0c8d",
+    "FEATHER-FORK-MIT-2017.txt":"b869713b76ff3102aec0fb570d694e60ee82ff30",
+    "FEATHERITY-ISC-2020.txt":"d9d31bd1ade74bc79ad332c38bbcf35687298df9",
+    "LUCIDE-ISC-2020.txt":"66cc022075c703876c0506bc40290cf4015e3a29",
+}
+assert len(prov["licenses"])==len(notice_blobs)
+assert {i["name"]:i["blob"] for i in prov["licenses"]}==notice_blobs
+assert {p.name for p in (exp/"licenses").iterdir()}==set(notice_blobs)
 for i in prov["licenses"]:
     assert blob(read(exp/"licenses"/i["name"],16384))==i["blob"]
+ancestor=prov["feather_ancestry"]
+assert ancestor["feather_commit"]=="b15b4a7535d83172d7dee408b4cf099b0550bdcb"
+assert ancestor["lucide_initial_commit"]=="433bbae4f1d4abb50a26306d6679a38ace5c8b78"
+assert ancestor["identical_git_tree"]=="d5c5bae1cdf4ff793e2804ecf10104b04f11af01"
+assert ancestor["original_mit_blob"]==notice_blobs["FEATHER-FORK-MIT-2017.txt"]
+assert set(ancestor["all_seven_original_svg_blobs"])=={i["name"] for i in prov["icons"]}
+print("ABT-ICON-HISTORICAL-NOTICES-PASS",len(notice_blobs),ancestor["identical_git_tree"],flush=True)
 assert {p.name for p in (exp/"sources").iterdir()}=={i["name"]+ext for i in prov["icons"] for ext in (".svg",".json")}
 print("ABT-ICON-PROVENANCE-PASS",len(prov["icons"]),len(prov["licenses"]),flush=True)
 run(["cargo","fetch","--locked"])
@@ -584,7 +602,10 @@ try:
     c_write(f"{notice}/provenance.json",prov_raw)
     c_write(f"{notice}/README.md",(
         "# ABT UI Icons experimental font\n\nDerived from Lucide 0.468.0 (ISC), pinned SVGs and "
-        "Feather portions (MIT). Retain original copyright and permission notices. "
+        "Feather portions (MIT). Retain exact original 2017 Feather MIT, 2020 Featherity ISC and Lucide ISC notices, "
+        "current Lucide ISC, reference Feather MIT and Iced MIT notices. "
+        "The initial Lucide fork and Feather source commit share the complete Git tree d5c5bae1cdf4ff793e2804ecf10104b04f11af01. "
+        "See provenance.json for pinned SVG, metadata and historical notice sources. "
         "Deterministic fixed-grid conversion from the seven reviewed SVG paths. "
         "E801 is a neutral book symbol, not the Iced logo. Iced path-vendored code uses the retained MIT notice. "
         "See provenance.json and the generator in experiments/t094c6-icons. "

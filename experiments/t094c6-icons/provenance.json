@@ -94,6 +94,43 @@
       "ref": "0.14.0",
       "path": "LICENSE",
       "blob": "f1148e26eac8202a1c2a170b41aa766d7dbb0c8d"
+    },
+    {
+      "name": "FEATHER-FORK-MIT-2017.txt",
+      "repository": "feathericons/feather",
+      "ref": "b15b4a7535d83172d7dee408b4cf099b0550bdcb",
+      "path": "LICENSE",
+      "blob": "b869713b76ff3102aec0fb570d694e60ee82ff30"
+    },
+    {
+      "name": "FEATHERITY-ISC-2020.txt",
+      "repository": "lucide-icons/lucide",
+      "ref": "0345dc120859594d7703998f52578dbd61ea55a2",
+      "path": "LICENSE",
+      "blob": "d9d31bd1ade74bc79ad332c38bbcf35687298df9"
+    },
+    {
+      "name": "LUCIDE-ISC-2020.txt",
+      "repository": "lucide-icons/lucide",
+      "ref": "11c6a2e9173dc46f714f215c0704ef71bd5b79af",
+      "path": "LICENSE",
+      "blob": "66cc022075c703876c0506bc40290cf4015e3a29"
     }
-  ]
+  ],
+  "feather_ancestry": {
+    "feather_commit": "b15b4a7535d83172d7dee408b4cf099b0550bdcb",
+    "lucide_initial_commit": "433bbae4f1d4abb50a26306d6679a38ace5c8b78",
+    "identical_git_tree": "d5c5bae1cdf4ff793e2804ecf10104b04f11af01",
+    "original_mit_blob": "b869713b76ff3102aec0fb570d694e60ee82ff30",
+    "all_seven_original_svg_blobs": {
+      "chevron-down": "bda8e89f094e0a004c4f49f9405ed26677a78015",
+      "book-open": "c0a279d30b5b818d2dd36076098c517da2481f87",
+      "arrow-up": "f1ff621b675b4390cd032addd70aa473b25e0bf4",
+      "arrow-down": "708e35fc40f766f38f15ab7247740e3d9642c3ad",
+      "arrow-left": "ce06f882787f8e14ab984c301dc50f3957aaf909",
+      "arrow-right": "5c5494fe735138b32b3bda33fe1d1ef03de740e5",
+      "check": "80aaf846f219b1abc884f6b141e09b3541cc0b00"
+    },
+    "scope": "Identical complete source tree at fork; current Lucide SVGs and contributor metadata verified at pinned release. Preserve original and subsequent historical notices; no claim that modified SVGs are byte-identical to 2020 versions."
+  }
 }

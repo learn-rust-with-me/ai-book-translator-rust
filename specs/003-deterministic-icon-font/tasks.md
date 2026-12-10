@@ -24,3 +24,6 @@
 - [x] T006.2a Recheck exact-head 8920ec5: 3/3 workflows, 8/8 jobs and 13 exports independently rehashed from all four icon jobs.
 - [x] T006.2b Find public release commit df71aa9; compare all 11 original Rust sources, original manifest and retained MIT notice, preserve distinct unresolved archive SHA. Implement strict content guard and negative controls.
 - [ ] T006.2c Accept fresh exact-head guard CI on both OS; obtain human acceptance of alternate release-content evidence or exact publisher proof; complete attribution review. T006 and T007 remain blocked until accepted.
+- [x] T006.2c.1 At 9e5e666 both preflights pass actual source-equivalence guard and negative controls. Baseline Rust/Security workflows PASS; full candidates were running at observation; do not mark full acceptance.
+- [x] T006.2c.2 Reverify current 7 artwork and 7 metadata upstream blobs; establish exact full-tree Feather fork ancestry and retrieve original MIT and two historical ISC notices. Pin all six notices and package/installer inventory in the isolated experiment.
+- [ ] T006.2c.3 Accept latest exact-head both-OS full candidate CI and notice inventory, document human acceptance of alternative Tiny-Skia evidence and historical attribution. T007 remains blocked until recorded.

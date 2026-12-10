@@ -8,3 +8,8 @@
 
 # Exact policy bytes are required by the isolated icon candidate on both OS.
 /deny.toml -text
+
+# Preserve exact artwork, provenance and historical copyright notices.
+/experiments/t094c6-icons/provenance.json -text
+/experiments/t094c6-icons/sources/** -text
+/experiments/t094c6-icons/licenses/** -text

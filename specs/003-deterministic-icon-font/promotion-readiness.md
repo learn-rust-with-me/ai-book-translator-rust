@@ -25,3 +25,16 @@ Status: TECHNICAL_BASELINE_PASS / RELEASE_CONTENT_EQUIVALENT / FRESH_GUARD_CI_AN
 5. Re-run all applicable exact-head and proposed-merge CI; T008 remains separate for actual Windows/Linux visual, IME, accessibility and hardware GPU UAT, full applicable distribution notices and independent human release review.
 
 Human approval is pending; do not invent reviewer or approval date.
+
+## Historical attribution evidence (T006.2c)
+
+The public Feather commit [b15b4a7](https://github.com/feathericons/feather/commit/b15b4a7535d83172d7dee408b4cf099b0550bdcb) and initial Lucide fork [433bbae](https://github.com/lucide-icons/lucide/commit/433bbae4f1d4abb50a26306d6679a38ace5c8b78) have identical full tree `d5c5bae1cdf4ff793e2804ecf10104b04f11af01`. All seven original named SVGs and the original 2017 MIT LICENSE are in that tree. Current Lucide release 7 SVG/7 metadata pins independently verified; do not claim the changed current SVGs equal their ancestors. Preserve verbatim original MIT and both intermediate ISC notices (Featherity 2020 and Lucide 2020), alongside current ISC, reference Feather MIT and Iced MIT. See [historical evidence](../../security/evidence/t0062c-feather-ancestry.json) and expanded provenance. Fresh preflights for 9e5e666 passed Tiny-Skia guard; full candidate jobs were still running. New exact-head packaging/installer checks must prove all six notices. Human decision remains pending.
+
+### Human decision record — unsigned
+
+- Reviewer: pending actual human reviewer
+- Date: pending
+- Reviewed exact head and workflow IDs: pending latest CI completion
+- Alternative Tiny-Skia evidence: ACCEPT / REJECT (record explicit choice; archive SHA itself remains unverified)
+- Historical attribution and notice inventory: ACCEPT / REJECT
+- Scope: permit T007 isolated integration staging only; not master merge, release, legal certification or waiver of T008.

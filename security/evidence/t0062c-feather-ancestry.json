@@ -1,0 +1,64 @@
+{
+  "technical_head_observed": "9e5e6665b618df507a478e58039d3dc9109e80b4",
+  "run": 48479059253,
+  "preflight_jobs": [
+    148921766228,
+    148921766591
+  ],
+  "preflight_result": "success",
+  "tiny_skia_guard_marker": "ABT-TINY-SKIA-RELEASE-CONTENT-MATCH-PASS",
+  "negative_controls": [
+    "source",
+    "license",
+    "manifest",
+    "extra file"
+  ],
+  "full_candidate_jobs_at_observation": [
+    {
+      "id": 148922558812,
+      "status": "in_progress"
+    },
+    {
+      "id": 148922558877,
+      "status": "in_progress"
+    }
+  ],
+  "baseline_workflows_pass": [
+    48479059254,
+    48479059178
+  ],
+  "current_lucide_release": "f12b0de177fbc2a6795e99be065887e72b237123",
+  "current_svg_blobs_verified": 7,
+  "current_metadata_blobs_verified": 7,
+  "current_licenses_compared": [
+    "LUCIDE-ISC.txt",
+    "FEATHER-MIT.txt"
+  ],
+  "feather_commit": "b15b4a7535d83172d7dee408b4cf099b0550bdcb",
+  "lucide_initial_commit": "433bbae4f1d4abb50a26306d6679a38ace5c8b78",
+  "identical_tree": "d5c5bae1cdf4ff793e2804ecf10104b04f11af01",
+  "original_icons_tree": "bd8037c2e4eadffb3d8131813296671154408505",
+  "historical_notice_blobs": [
+    {
+      "file": "FEATHER-FORK-MIT-2017.txt",
+      "source": "https://github.com/feathericons/feather/blob/b15b4a7535d83172d7dee408b4cf099b0550bdcb/LICENSE",
+      "blob": "b869713b76ff3102aec0fb570d694e60ee82ff30",
+      "also_at": "https://github.com/lucide-icons/lucide/blob/433bbae4f1d4abb50a26306d6679a38ace5c8b78/LICENSE"
+    },
+    {
+      "file": "FEATHERITY-ISC-2020.txt",
+      "source": "https://github.com/lucide-icons/lucide/blob/0345dc120859594d7703998f52578dbd61ea55a2/LICENSE",
+      "blob": "d9d31bd1ade74bc79ad332c38bbcf35687298df9"
+    },
+    {
+      "file": "LUCIDE-ISC-2020.txt",
+      "source": "https://github.com/lucide-icons/lucide/blob/11c6a2e9173dc46f714f215c0704ef71bd5b79af/LICENSE",
+      "blob": "66cc022075c703876c0506bc40290cf4015e3a29"
+    }
+  ],
+  "new_provenance_git_blob": "f6cd39d89b168b0308b43d0abeec2fbe9cf7af2d",
+  "notice_count": 6,
+  "scope": "Exact tree and blob verification from GitHub upstream; no claim all current SVG bytes equal ancestor. New packaging/installer checks and human acceptance pending.",
+  "human_approved": false,
+  "promotion_allowed": false
+}

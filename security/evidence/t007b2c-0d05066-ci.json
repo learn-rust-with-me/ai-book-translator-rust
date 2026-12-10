@@ -1,0 +1,464 @@
+{
+  "schema": 1,
+  "task": "T007B.2c",
+  "technical_head": "0d050665cf3e7da0fa24d29d60d3946114b359cb",
+  "branch": "integration/t007-permanent-icon-vendor",
+  "tree": "ec9193f4eead4eeff12c7e8e5812747255547dda",
+  "workflows": [
+    {
+      "id": 48492160479,
+      "name": "Security Gates",
+      "run_attempt": 1,
+      "head_sha": "0d050665cf3e7da0fa24d29d60d3946114b359cb",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 148965431994,
+          "name": "secret-scan",
+          "conclusion": "success"
+        },
+        {
+          "id": 148965432458,
+          "name": "dependency-policy",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 48492160481,
+      "name": "Rust Build & Tests",
+      "run_attempt": 1,
+      "head_sha": "0d050665cf3e7da0fa24d29d60d3946114b359cb",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 148965432121,
+          "name": "Linux",
+          "conclusion": "success"
+        },
+        {
+          "id": 148965432431,
+          "name": "Windows",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 48492160480,
+      "name": "Committed Icon Renderer",
+      "run_attempt": 1,
+      "head_sha": "0d050665cf3e7da0fa24d29d60d3946114b359cb",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 148965431909,
+          "name": "Linux",
+          "conclusion": "success"
+        },
+        {
+          "id": 148965432293,
+          "name": "Windows",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 48492160398,
+      "name": "Development Packaging",
+      "run_attempt": 1,
+      "head_sha": "0d050665cf3e7da0fa24d29d60d3946114b359cb",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 148965431825,
+          "name": "Linux",
+          "conclusion": "success"
+        },
+        {
+          "id": 148965432079,
+          "name": "Windows",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 48492160453,
+      "name": "GUI Font Regression",
+      "run_attempt": 1,
+      "head_sha": "0d050665cf3e7da0fa24d29d60d3946114b359cb",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 148965431827,
+          "name": "Linux",
+          "conclusion": "success"
+        },
+        {
+          "id": 148965432087,
+          "name": "Windows",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 48492160386,
+      "name": "Vendor Integrity & GPU",
+      "run_attempt": 1,
+      "head_sha": "0d050665cf3e7da0fa24d29d60d3946114b359cb",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 148965431817,
+          "name": "integrity",
+          "conclusion": "success"
+        },
+        {
+          "id": 148965485714,
+          "name": "Linux GPU check",
+          "conclusion": "success"
+        },
+        {
+          "id": 148965485726,
+          "name": "Windows GPU check",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 48492160506,
+      "name": "Native Crossfont",
+      "run_attempt": 1,
+      "head_sha": "0d050665cf3e7da0fa24d29d60d3946114b359cb",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 148965432156,
+          "name": "native-title",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 48492160424,
+      "name": "Wayland Smoke",
+      "run_attempt": 1,
+      "head_sha": "0d050665cf3e7da0fa24d29d60d3946114b359cb",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 148965431985,
+          "name": "wayland-cpu",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 48492160382,
+      "name": "Windows Native PDF/OCR",
+      "run_attempt": 1,
+      "head_sha": "0d050665cf3e7da0fa24d29d60d3946114b359cb",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 148965431578,
+          "name": "native-windows",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 48492160374,
+      "name": "Linux Native PDF/OCR",
+      "run_attempt": 1,
+      "head_sha": "0d050665cf3e7da0fa24d29d60d3946114b359cb",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 148965431713,
+          "name": "native-linux",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 48492160426,
+      "name": "XDG Portal & Theme",
+      "run_attempt": 1,
+      "head_sha": "0d050665cf3e7da0fa24d29d60d3946114b359cb",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 148965431855,
+          "name": "protocol",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 48492160395,
+      "name": "Scoped License Policy",
+      "run_attempt": 1,
+      "head_sha": "0d050665cf3e7da0fa24d29d60d3946114b359cb",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 148965431618,
+          "name": "license-regression",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 48492160465,
+      "name": "Linux Secret Service",
+      "run_attempt": 1,
+      "head_sha": "0d050665cf3e7da0fa24d29d60d3946114b359cb",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 148965432384,
+          "name": "linux-keyring",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ],
+  "counts": {
+    "workflows": 13,
+    "workflow_pass": 13,
+    "jobs": 20,
+    "job_pass": 20
+  },
+  "verification_scope": "All 13 individual run API records checked for exact SHA, branch, completed success and attempt 1. All 20 job conclusions and decoded logs reviewed; all observed OS-specific skipped steps were setup steps. CI evidence, not independent execution of package binaries or physical GPU testing.",
+  "metadata": {
+    "default_nodes": 551,
+    "default_fingerprint": "54ca8e9ef496271525483e83eb097fd78450bfb224a47964fc625a4b71ba4c5c",
+    "approved_pins": {
+      "all_targets": [
+        579,
+        "938c7c5fcb3a10855dc730a4e80b39d3e4926984a28e9159a3a9962a69923c94"
+      ],
+      "windows_msvc": [
+        357,
+        "f6dbad9eb7dd80ec51cd2e7a72fd5b5c2c342806854ee88e73536f6d4e95059d"
+      ],
+      "linux_gnu": [
+        413,
+        "aa5d424f46ab065ba5c07f0c571b21a732c775bd2c16cd6ee6932db64e7ea3d8"
+      ]
+    },
+    "regression_markers": [
+      "ABT-T007-DEFAULT-METADATA-REJECTED-AS-ALL-FEATURES",
+      "ABT-T007-METADATA-SCOPE-SEPARATION-PASS 551 579"
+    ],
+    "both_markers_observed_jobs": [
+      148965431827,
+      148965432087,
+      148965485714,
+      148965485726,
+      148965431985,
+      148965432156,
+      148965431618
+    ],
+    "actual_cpu_gpu_compiler_separation": "pass both OS"
+  },
+  "lock": {
+    "bytes": 146828,
+    "sha256": "982f589e909363f90e2fb65506f854254fbf95fb5c9c7fc5cd2b13b00556d8d3",
+    "packages": 579,
+    "previous_exact_byte_projection_evidence": "security/evidence/t007b2-d63df93-ci.json",
+    "unchanged_from": "d63df9398828af9b9ec80b1ebadaec7beef4b9a7",
+    "comparison": "The single subsequent remediation commit has 16 changed files, confined to workflows, verification scripts and documentation/evidence; no Cargo.lock, Cargo.toml, deny.toml, vendor or application source edit. Actual committed exact metadata and integrity guards pass."
+  },
+  "vendor": {
+    "icon_files": 92,
+    "existing_gui_files": 52,
+    "other_integrity_markers": [
+      "allocator:21 files",
+      "mundy:42 files",
+      "other vendor:14 files",
+      "PDF font parser skrifa direct edge"
+    ],
+    "font_sha256": "ac2231ef8e7cf59cf511418935bbeb232f073eaff583479aa2d493723c5735e4",
+    "font_bytes": 16920,
+    "historical_notices": 6
+  },
+  "renderer": {
+    "legacy_per_unit_both_os": true,
+    "rasterizations_per_configuration": 35,
+    "configurations": 4,
+    "total": 140,
+    "binaries": [
+      {
+        "os": "Linux",
+        "configuration": "cpu",
+        "bytes": 26129272,
+        "sha256": "1b63a029f2f4711771a71861accdcb83431e824a6d1c11aebdb0c26e2d875233",
+        "new_and_fira_present_original_absent": true
+      },
+      {
+        "os": "Linux",
+        "configuration": "gpu",
+        "bytes": 34273968,
+        "sha256": "8d9df2f8f78d3935bc8bbce7fe76da37e910e79638badf67658a389cca9ef40c",
+        "new_and_fira_present_original_absent": true
+      },
+      {
+        "os": "Windows",
+        "configuration": "cpu",
+        "bytes": 12709888,
+        "sha256": "09e2d9d3c504ccd4eb3fc0ca66a5b672f5c61054cde6faf7c8e51374087d0e55",
+        "new_and_fira_present_original_absent": true
+      },
+      {
+        "os": "Windows",
+        "configuration": "gpu",
+        "bytes": 19554816,
+        "sha256": "32bacb2cb3fa9ee68cebbdb90f7921e437b7c7281cd54bcfe8cf3df2dab0a908",
+        "new_and_fira_present_original_absent": true
+      }
+    ],
+    "physical_gpu_uat": false
+  },
+  "native": {
+    "ttc_bounds_both_os": true,
+    "vietnamese_crossfont_checks": 208,
+    "csd_pixmap": true,
+    "wayland_actual_frame": true,
+    "wayland_main_surfaces": 1,
+    "wayland_decoration_surfaces": 5,
+    "portal_protocol": true,
+    "secret_service_migration": true,
+    "pdfium_lifecycle_both_os": true
+  },
+  "security": {
+    "cargo_audit_deny_warnings": true,
+    "cargo_deny_locked": true,
+    "cargo_deny_workspace_all_features": true,
+    "gitleaks_history_and_tracked_scan_success": true,
+    "scoped_license_controls": [
+      {
+        "name": "original",
+        "exit": 4
+      },
+      {
+        "name": "unpublished-only",
+        "exit": 4
+      },
+      {
+        "name": "wrong-version",
+        "exit": 4
+      },
+      {
+        "name": "exact-version",
+        "exit": 0
+      }
+    ],
+    "scope_negative_controls_matched_expected_errors": true,
+    "cdla_notice": true,
+    "policy_unchanged": true
+  },
+  "tests": {
+    "tuple_order": [
+      "passed",
+      "failed",
+      "ignored"
+    ],
+    "workspace_linux": [
+      83,
+      0,
+      5
+    ],
+    "workspace_windows": [
+      82,
+      0,
+      5
+    ],
+    "packaging_linux": [
+      140,
+      0,
+      10
+    ],
+    "packaging_windows": [
+      82,
+      0,
+      5
+    ],
+    "native_linux": [
+      4,
+      0,
+      0
+    ],
+    "native_windows": [
+      4,
+      0,
+      0
+    ],
+    "secret_service": [
+      3,
+      0,
+      0
+    ],
+    "scope": "Counts are test invocations; packaging repeats tests, and ignored tests are not accepted as executed."
+  },
+  "packages": {
+    "items": [
+      {
+        "name": "linux-headless",
+        "inventory_entries": 30,
+        "sha256": "b389d9af0798e5a0654ac2a70a2c5b1996712e193ac03215d6373c6a91b8cfc6",
+        "ci_verified": true
+      },
+      {
+        "name": "linux-desktop",
+        "inventory_entries": 31,
+        "sha256": "35fd6e10722ad76403e557c0cb2c2eab750406b858f2bf9ff0d7ce8931453791",
+        "ci_verified": true
+      },
+      {
+        "name": "windows-portable",
+        "inventory_entries": 30,
+        "sha256": "7d63a7f0e2988b485b4d5b765a585e9d394ea275f0e6a37383bcc6c4716b9c6c",
+        "ci_verified": true
+      },
+      {
+        "name": "windows-installed",
+        "inventory_entries": 30,
+        "sha256": "9b0231a6f7f79b212a9a476e1af2dee8edaeb996237a77efc258328bb0a8d04c",
+        "ci_verified": true
+      }
+    ],
+    "negative_controls": true,
+    "actual_installer_payload": true,
+    "six_notices_and_fira": true,
+    "artifact_api_count": 0,
+    "independent_download_or_execution": false
+  },
+  "t007b_accepted": true,
+  "t007c_readiness": {
+    "status": "ready_for_proposed_merge_validation_not_accepted",
+    "master_at_review": "3b4b54ef90cd16ca46dd31fe813fd8fe8564f9ff",
+    "master_merge_base": "3b4b54ef90cd16ca46dd31fe813fd8fe8564f9ff",
+    "ahead_of_master": 77,
+    "behind_master": 0,
+    "master_comparison_returned_files": 300,
+    "master_comparison_scope": "Compare response contains 300 entries; do not treat as complete changed-file count. Use full Git tree comparison for T007C.",
+    "pr5_head_at_review": "784c0f2a89648747fb2613ddecf6f28fa3193eeb",
+    "pr5_state": "open",
+    "pr5_merged": false,
+    "ahead_of_pr5": 12,
+    "behind_pr5": 0,
+    "pr5_comparison_files": 173,
+    "proposed_merge_ci": "pending",
+    "human_acceptance": "security/evidence/t007-human-acceptance.json"
+  },
+  "limits": [
+    "Exact Tiny-Skia publisher SHA still unresolved; approved source-equivalence route does not prove publisher commit identity.",
+    "No separately downloaded development package artifacts.",
+    "Ignored tests and real target visual/IME/accessibility/physical GPU UAT remain outside this CI acceptance.",
+    "No full distribution notice/release approval or proposed-merge CI yet."
+  ],
+  "master_merge_authorized": false,
+  "release_authorized": false,
+  "t008_gates_preserved": true
+}

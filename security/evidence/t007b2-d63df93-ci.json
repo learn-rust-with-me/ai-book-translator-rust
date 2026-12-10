@@ -1,0 +1,320 @@
+{
+  "schema": 1,
+  "task": "T007B.2",
+  "head": "d63df9398828af9b9ec80b1ebadaec7beef4b9a7",
+  "branch": "integration/t007-permanent-icon-vendor",
+  "baseline": "6a87603dec7d80eccd0d252a035defdb22a85932",
+  "workflows": [
+    {
+      "id": 48489243824,
+      "name": "Security Gates",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 148955763181,
+          "name": "dependency-policy",
+          "conclusion": "success"
+        },
+        {
+          "id": 148955763614,
+          "name": "secret-scan",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 48489243806,
+      "name": "Rust Build & Tests",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 148955763038,
+          "name": "Linux",
+          "conclusion": "success"
+        },
+        {
+          "id": 148955763524,
+          "name": "Windows",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 48489243952,
+      "name": "Committed Icon Renderer",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 148955763475,
+          "name": "Linux",
+          "conclusion": "success"
+        },
+        {
+          "id": 148955764115,
+          "name": "Windows",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 48489243988,
+      "name": "Development Packaging",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 148955764385,
+          "name": "Linux",
+          "conclusion": "success"
+        },
+        {
+          "id": 148955764828,
+          "name": "Windows",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 48489243778,
+      "name": "Windows Native PDF/OCR",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 148955762732,
+          "name": "native-windows",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 48489243785,
+      "name": "Linux Native PDF/OCR",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 148955763125,
+          "name": "native-linux",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 48489243772,
+      "name": "XDG Portal & Theme",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 148955762694,
+          "name": "protocol",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 48489243986,
+      "name": "Linux Secret Service",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 148955763621,
+          "name": "linux-keyring",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 48489243755,
+      "name": "GUI Font Regression",
+      "conclusion": "failure",
+      "jobs": [
+        {
+          "id": 148955762895,
+          "name": "Linux",
+          "conclusion": "failure"
+        },
+        {
+          "id": 148955763327,
+          "name": "Windows",
+          "conclusion": "failure"
+        }
+      ]
+    },
+    {
+      "id": 48489243817,
+      "name": "Vendor Integrity & GPU",
+      "conclusion": "failure",
+      "jobs": [
+        {
+          "id": 148955762844,
+          "name": "integrity",
+          "conclusion": "success"
+        },
+        {
+          "id": 148955817886,
+          "name": "Windows",
+          "conclusion": "failure"
+        },
+        {
+          "id": 148955817894,
+          "name": "Linux",
+          "conclusion": "failure"
+        }
+      ]
+    },
+    {
+      "id": 48489243873,
+      "name": "Native Crossfont",
+      "conclusion": "failure",
+      "jobs": [
+        {
+          "id": 148955764695,
+          "name": "native-title",
+          "conclusion": "failure"
+        }
+      ]
+    },
+    {
+      "id": 48489243812,
+      "name": "Wayland Smoke",
+      "conclusion": "failure",
+      "jobs": [
+        {
+          "id": 148955764003,
+          "name": "wayland-cpu",
+          "conclusion": "failure"
+        }
+      ]
+    },
+    {
+      "id": 48489243822,
+      "name": "Scoped License Policy",
+      "conclusion": "failure",
+      "jobs": [
+        {
+          "id": 148955763177,
+          "name": "license-regression",
+          "conclusion": "failure"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "workflows": 13,
+    "workflow_success": 8,
+    "workflow_failure": 5,
+    "jobs": 20,
+    "job_success": 13,
+    "job_failure": 7
+  },
+  "failure": {
+    "shared_error": "AssertionError: all-targets",
+    "call_site": "scripts/verify-committed-gui-vendor.py:97",
+    "predicate": "scripts/verify-committed-icon-vendor.py:175",
+    "source_diagnosis": "All seven failed after permanent icon (92 files) and prior GUI vendor (52 files) byte guards passed. Five workflows passed default-feature cargo metadata into the fingerprint for the previously accepted all-features graph. Successful committed renderer and security jobs use --all-features and match pins. No dependency drift in exact lock/manifest projection.",
+    "remediation": "Supply separate actual default and all-features metadata inputs, preserve legacy default-feature assertions, enforce exact existing full-scope fingerprint and real default-scope rejection plus gpu-native scope separation. Print expected/observed graph count/hash on rejection. Include shared committed guard in push/pull_request path filters so all 13 gates revalidate changes; no lock, dependency, policy, vendor or application source edits."
+  },
+  "lock_comparison": {
+    "method": "Independently retrieved both GitHub lock and root manifest text, removed only source/checksum lines for the exact three approved package versions/checksums from baseline, reconstructed expected candidate bytes; all remaining bytes matched exactly. Independently reconstructed workspace exclusions and patches; manifest matches. deny.toml bytes and Git blob identical.",
+    "packages": 579,
+    "baseline_bytes": 147257,
+    "committed_bytes": 146828,
+    "baseline_blob": "f4335c3f974a03ef74873c0dc1ad48c473ad84c9",
+    "committed_blob": "ae7aed1c2622d1ddb15f511473d44c7f08fab0aa",
+    "committed_sha256": "982f589e909363f90e2fb65506f854254fbf95fb5c9c7fc5cd2b13b00556d8d3",
+    "registry_to_path": [
+      "iced_graphics",
+      "iced_tiny_skia",
+      "iced_wgpu"
+    ],
+    "other_delta": 0,
+    "manifest_blob": "de26fc2c8460dd4de1bd2c1e99826ba167b1e6f9",
+    "policy_blob": "83392a98b08dd7dfde895bea330c40988fdbb012"
+  },
+  "metadata": {
+    "both_renderer_jobs_match_all_three_preapproved_fingerprints": true,
+    "pins": {
+      "all-targets": [
+        579,
+        "938c7c5fcb3a10855dc730a4e80b39d3e4926984a28e9159a3a9962a69923c94"
+      ],
+      "x86_64-pc-windows-msvc": [
+        357,
+        "f6dbad9eb7dd80ec51cd2e7a72fd5b5c2c342806854ee88e73536f6d4e95059d"
+      ],
+      "x86_64-unknown-linux-gnu": [
+        413,
+        "aa5d424f46ab065ba5c07f0c571b21a732c775bd2c16cd6ee6932db64e7ea3d8"
+      ]
+    }
+  },
+  "renderer": {
+    "cpu_gpu_both_os": true,
+    "rasterizations_per_configuration": 35,
+    "total": 140,
+    "legacy_per_unit_both_os": true,
+    "old_font_absent_new_fira_present": true,
+    "physical_gpu_uat": false
+  },
+  "security": {
+    "strict_audit_deny": "workflow success; logs policy/scope/CDLA pass",
+    "gitleaks_no_leaks_markers": 2,
+    "scoped_negative_controls": "not reached in separate failed workflow"
+  },
+  "tests": {
+    "linux": [
+      83,
+      0,
+      5
+    ],
+    "windows": [
+      82,
+      0,
+      5
+    ],
+    "native_pdf_ocr_each": [
+      4,
+      0,
+      0
+    ],
+    "secret_service": [
+      3,
+      0,
+      0
+    ],
+    "tuple_order": [
+      "passed",
+      "failed",
+      "ignored"
+    ]
+  },
+  "packages": [
+    {
+      "name": "linux-headless",
+      "inventory_entries": 30,
+      "sha256": "84de25ddac68d3858a4404791372b49fcaea4247ab04f5b8008d014eb45e72e9",
+      "ci_verified": true
+    },
+    {
+      "name": "linux-desktop",
+      "inventory_entries": 31,
+      "sha256": "db7026195473fc7b57f170cb20561a98eb0098bdc3523a7a0f44d864a8b7eb74",
+      "ci_verified": true
+    },
+    {
+      "name": "windows-portable",
+      "inventory_entries": 30,
+      "sha256": "19b0f942eefda69a183634194c12f9e1ad122478a5a7224a5770b95e7cdeb484",
+      "ci_verified": true
+    },
+    {
+      "name": "windows-installed",
+      "inventory_entries": 30,
+      "sha256": "b19998775038c103a1bebba5c6289db8248639207565f0ab15095a547f9880a5",
+      "ci_verified": true
+    }
+  ],
+  "package_scope": "All real package/installer inventory, negative controls, CLI help, lock-preservation and six notices/Fira/old icon absence log markers pass; independent downloaded package execution not claimed.",
+  "acceptance": false,
+  "master_merge_authorized": false,
+  "release_authorized": false,
+  "t008_gates_preserved": true
+}

@@ -1,0 +1,41 @@
+name: Committed GUI font regression
+on:
+  push:
+    paths: ['scripts/verify-committed-icon-vendor.py', '.github/workflows/committed-gui-font.yml', 'scripts/gui-fontdb-differential.py', 'scripts/fixtures/gui_fontdb_probe.rs', 'scripts/verify-committed-gui-vendor.py', 'vendor/**', 'Cargo.toml', 'Cargo.lock', 'desktop/**', '.gitattributes']
+  pull_request:
+    paths: ['scripts/verify-committed-icon-vendor.py', '.github/workflows/committed-gui-font.yml', 'scripts/gui-fontdb-differential.py', 'scripts/fixtures/gui_fontdb_probe.rs', 'scripts/verify-committed-gui-vendor.py', 'vendor/**', 'Cargo.toml', 'Cargo.lock', 'desktop/**', '.gitattributes']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  font-regression:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup update stable && rustup default stable
+      - name: Linux desktop and fonts
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev libxkbcommon-dev libwayland-dev libx11-dev libfontconfig1-dev libfreetype6-dev libgtk-3-dev fonts-dejavu-core fonts-dejavu-extra
+      - name: Verify actual committed bytes and full dependency graph
+        run: |
+          set -euo pipefail
+          cargo fetch --locked
+          cargo metadata --locked --format-version 1 > "$RUNNER_TEMP/abt-committed-gui-meta.json"
+          cargo metadata --locked --all-features --format-version 1 > "$RUNNER_TEMP/abt-committed-gui-meta-all-features.json"
+          python scripts/verify-committed-gui-vendor.py "$RUNNER_TEMP/abt-committed-gui-meta.json" "$RUNNER_TEMP/abt-committed-gui-meta-all-features.json"
+      - name: Actual locked fontdb TTC memory/file fixture
+        run: |
+          set -euo pipefail
+          python scripts/gui-fontdb-differential.py committed
+          git diff --exit-code -- Cargo.toml Cargo.lock desktop/Cargo.toml
+          python scripts/verify-committed-gui-vendor.py "$RUNNER_TEMP/abt-committed-gui-meta.json" "$RUNNER_TEMP/abt-committed-gui-meta-all-features.json"

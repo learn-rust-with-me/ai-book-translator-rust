@@ -1,0 +1,421 @@
+{
+  "schema": 1,
+  "task": "T006.2c.3",
+  "technical_head": "3fbd4b5a8d79845f9edcfd1a14d0dc76022c2eaf",
+  "branch": "experiment/t094c6-deterministic-icons",
+  "workflows": [
+    {
+      "id": 48480295446,
+      "name": "Icon Font Candidate",
+      "jobs": [
+        {
+          "id": 148925927512,
+          "name": "preflight Linux",
+          "tests": [
+            5,
+            0,
+            0
+          ],
+          "conclusion": "success"
+        },
+        {
+          "id": 148925927958,
+          "name": "preflight Windows",
+          "tests": [
+            5,
+            0,
+            0
+          ],
+          "conclusion": "success"
+        },
+        {
+          "id": 148926649051,
+          "name": "candidate Windows",
+          "tests": [
+            87,
+            0,
+            5
+          ],
+          "conclusion": "success"
+        },
+        {
+          "id": 148926649116,
+          "name": "candidate Linux",
+          "tests": [
+            145,
+            0,
+            10
+          ],
+          "conclusion": "success"
+        }
+      ],
+      "conclusion": "success"
+    },
+    {
+      "id": 48480295505,
+      "name": "Security Gates",
+      "jobs": [
+        {
+          "id": 148925927630,
+          "name": "secret scan",
+          "no_leaks_found_markers": 2,
+          "conclusion": "success"
+        },
+        {
+          "id": 148925928146,
+          "name": "dependency policy",
+          "strict_audit_and_both_deny_modes": "success",
+          "conclusion": "success"
+        }
+      ],
+      "conclusion": "success"
+    },
+    {
+      "id": 48480295485,
+      "name": "Rust Build & Tests",
+      "jobs": [
+        {
+          "id": 148925927816,
+          "name": "build Linux",
+          "tests": [
+            83,
+            0,
+            5
+          ],
+          "conclusion": "success"
+        },
+        {
+          "id": 148925928127,
+          "name": "build Windows",
+          "tests": [
+            82,
+            0,
+            5
+          ],
+          "conclusion": "success"
+        }
+      ],
+      "conclusion": "success"
+    },
+    {
+      "id": 48480295481,
+      "name": "Wayland Smoke",
+      "jobs": [
+        {
+          "id": 148925927943,
+          "name": "wayland CPU",
+          "main_surface": 1,
+          "decoration_surfaces": 5,
+          "conclusion": "success"
+        }
+      ],
+      "conclusion": "success"
+    },
+    {
+      "id": 48480295510,
+      "name": "Native Crossfont",
+      "jobs": [
+        {
+          "id": 148925927767,
+          "name": "native title",
+          "vietnamese_glyph_size_checks": 208,
+          "conclusion": "success"
+        }
+      ],
+      "conclusion": "success"
+    },
+    {
+      "id": 48480295436,
+      "name": "GUI Font Regression",
+      "jobs": [
+        {
+          "id": 148925927627,
+          "name": "Linux TTC fixture",
+          "conclusion": "success"
+        },
+        {
+          "id": 148925927984,
+          "name": "Windows TTC fixture",
+          "conclusion": "success"
+        }
+      ],
+      "conclusion": "success"
+    },
+    {
+      "id": 48480295434,
+      "name": "Vendor Integrity & GPU",
+      "jobs": [
+        {
+          "id": 148925927444,
+          "name": "integrity",
+          "conclusion": "success"
+        },
+        {
+          "id": 148925970807,
+          "name": "Windows CPU/GPU compiler separation",
+          "conclusion": "success"
+        },
+        {
+          "id": 148925970845,
+          "name": "Linux CPU/GPU compiler separation",
+          "conclusion": "success"
+        }
+      ],
+      "conclusion": "success"
+    }
+  ],
+  "workflow_count": 7,
+  "job_count": 15,
+  "log_review": "All 15 job logs reviewed; all jobs succeeded. Counts include repeated test invocations. Ignored tests are not passes.",
+  "test_tuple_order": [
+    "passed",
+    "failed",
+    "ignored"
+  ],
+  "exports": [
+    {
+      "name": "ABT-UI-Icons.ttf",
+      "bytes": 16920,
+      "chunks": 6,
+      "sha256": "ac2231ef8e7cf59cf511418935bbeb232f073eaff583479aa2d493723c5735e4",
+      "all_four_byte_identical": true
+    },
+    {
+      "name": "iced_graphics-vcs.json",
+      "bytes": 102,
+      "chunks": 1,
+      "sha256": "4bca36b34172471a2179a6d9acc5e2749c26a284110777f369691b70d69b8dde",
+      "all_four_byte_identical": true
+    },
+    {
+      "name": "iced_graphics-original-manifest.toml",
+      "bytes": 2663,
+      "chunks": 1,
+      "sha256": "10fb7ed20a980c74ccbdded78cacebf43ef330d06265f62de9c18497dbd35218",
+      "all_four_byte_identical": true
+    },
+    {
+      "name": "iced_graphics-original-source.rs",
+      "bytes": 11530,
+      "chunks": 4,
+      "sha256": "7f0f1df4f0a3c8ed5203eccf8ad2b423694f197bde98fd8cb0949a7035de68e4",
+      "all_four_byte_identical": true
+    },
+    {
+      "name": "iced_tiny_skia-vcs.json",
+      "bytes": 103,
+      "chunks": 1,
+      "sha256": "7fb6abad585de7d8016fde92047d24574cdfc2a29bb57491e8839671cf894efb",
+      "all_four_byte_identical": true
+    },
+    {
+      "name": "iced_tiny_skia-original-manifest.toml",
+      "bytes": 2563,
+      "chunks": 1,
+      "sha256": "8f83ee815aec2f69de81634fe5d8399f5ac069857fe676dc157506aea42b39fb",
+      "all_four_byte_identical": true
+    },
+    {
+      "name": "iced_tiny_skia-original-source.rs",
+      "bytes": 13136,
+      "chunks": 5,
+      "sha256": "7e92fe50c473b57a433cb82fd9a866b0a5be11c2b79844c82fe26d816011a486",
+      "all_four_byte_identical": true
+    },
+    {
+      "name": "iced_wgpu-vcs.json",
+      "bytes": 98,
+      "chunks": 1,
+      "sha256": "8da515f9f39d8b237c09dd08bebc16f5b0c908189e3ed5e69273973e51078cf9",
+      "all_four_byte_identical": true
+    },
+    {
+      "name": "iced_wgpu-original-manifest.toml",
+      "bytes": 2815,
+      "chunks": 1,
+      "sha256": "25b9c6ee060874ed93645f49d1ec0e8056378a187ebb5660c97b8cef71380675",
+      "all_four_byte_identical": true
+    },
+    {
+      "name": "iced_wgpu-original-source.rs",
+      "bytes": 31123,
+      "chunks": 11,
+      "sha256": "2ad3d675d4eea6732d0f2433ec6457b4335d6da57b2b8b31fd8b4195f45df0f6",
+      "all_four_byte_identical": true
+    },
+    {
+      "name": "vendor-icon-provenance.json",
+      "bytes": 21968,
+      "chunks": 8,
+      "sha256": "4ad10ca095dfeaf9c9ea135c54f567d1f0b30b8b804c56141ac2f059a9abd777",
+      "all_four_byte_identical": true,
+      "git_blob": "982848b7e6df9b28660f01ea4f43902dcc83474f"
+    },
+    {
+      "name": "Cargo.lock",
+      "bytes": 146828,
+      "chunks": 49,
+      "sha256": "982f589e909363f90e2fb65506f854254fbf95fb5c9c7fc5cd2b13b00556d8d3",
+      "all_four_byte_identical": true
+    },
+    {
+      "name": "Cargo.toml",
+      "bytes": 1877,
+      "chunks": 1,
+      "sha256": "4cfbd68d2f94fc2b4d90a36e172e5ddabd9aed0a1c55e6e683323e8574cf94b9",
+      "all_four_byte_identical": true
+    }
+  ],
+  "export_verification": "Decoded numbered base64 chunks, verified contiguous counts and lengths, recomputed SHA-256 independently (abc known vector self-test), compared all 13 exports byte-for-byte across both preflights and candidates. Prior evidence identities retained except expanded vendor provenance.",
+  "graph": {
+    "package_count": 579,
+    "added": 0,
+    "missing": 0,
+    "changed": 0,
+    "planned_registry_to_path": [
+      "iced_graphics",
+      "iced_tiny_skia",
+      "iced_wgpu"
+    ],
+    "metadata": [
+      {
+        "platform": "all-targets",
+        "nodes": 579,
+        "sha256": "938c7c5fcb3a10855dc730a4e80b39d3e4926984a28e9159a3a9962a69923c94"
+      },
+      {
+        "platform": "x86_64-pc-windows-msvc",
+        "nodes": 357,
+        "sha256": "f6dbad9eb7dd80ec51cd2e7a72fd5b5c2c342806854ee88e73536f6d4e95059d"
+      },
+      {
+        "platform": "x86_64-unknown-linux-gnu",
+        "nodes": 413,
+        "sha256": "aa5d424f46ab065ba5c07f0c571b21a732c775bd2c16cd6ee6932db64e7ea3d8"
+      }
+    ]
+  },
+  "strict_policy": {
+    "both_os_exit_codes": {
+      "cargo audit --deny warnings": 0,
+      "cargo deny --locked check": 0,
+      "cargo deny --locked --workspace --all-features check": 0
+    }
+  },
+  "notice_verification": {
+    "marker": "ABT-ICON-HISTORICAL-NOTICES-PASS 6 d5c5bae1cdf4ff793e2804ecf10104b04f11af01",
+    "marker_all_four_icon_jobs": true,
+    "provenance_git_blob": "f6cd39d89b168b0308b43d0abeec2fbe9cf7af2d",
+    "tiny_skia_marker_all_four": true,
+    "files": [
+      "LUCIDE-ISC.txt",
+      "FEATHER-MIT.txt",
+      "ICED-MIT.txt",
+      "FEATHER-FORK-MIT-2017.txt",
+      "FEATHERITY-ISC-2020.txt",
+      "LUCIDE-ISC-2020.txt"
+    ],
+    "windows_inno_compression_log_files": [
+      "README.md",
+      "provenance.json",
+      "LUCIDE-ISC.txt",
+      "FEATHER-MIT.txt",
+      "ICED-MIT.txt",
+      "FEATHER-FORK-MIT-2017.txt",
+      "FEATHERITY-ISC-2020.txt",
+      "LUCIDE-ISC-2020.txt"
+    ],
+    "code_review": {
+      "candidate_script": "experiments/t094c6-icons/candidate-ci.py:599-650",
+      "verifier": "scripts/verify-development-packages.py:38-174",
+      "candidate_blob": "f72cc66b916b4a829cb45d5800e1754480e08397",
+      "verifier_blob": "b7b6833015146742ef42129ce17bff4511222c6d",
+      "method": "Candidate copies exact pinned notice bytes, extends expected inventory and Inno file list, checks archive entry hashes and actual silent-install payload against expected hashes, then checks staging notice bytes. All package and installer markers pass."
+    },
+    "scope": "CI source/log verification, not independent downloaded package execution. Artifact API returned zero for candidate run."
+  },
+  "packages": [
+    {
+      "name": "AI-Book-Translator-0.9.5-win-x64-portable.zip",
+      "sha256": "bb0135c86a528703e090ca8225df57167d32200a6393fe98019250d36bea1c6e",
+      "inventory_entries": 30,
+      "ci_verified": true
+    },
+    {
+      "name": "AI-Book-Translator-0.9.5-win-x64-setup.exe",
+      "sha256": "93365f7cfad6c4f2599a86ca021d0f965517ba280e4f0afd747cb255de68a15e",
+      "inventory_entries": 30,
+      "ci_verified": true
+    },
+    {
+      "name": "AI-Book-Translator-0.9.5-linux-headless-x86_64.tar.gz",
+      "sha256": "caee12e79d47bebd421938b0f0b9e503c4c4a93a52bff478b4dc6e5b927b116c",
+      "inventory_entries": 30,
+      "ci_verified": true
+    },
+    {
+      "name": "AI-Book-Translator-0.9.5-linux-desktop-x86_64.tar.gz",
+      "sha256": "6bc9fddbe2c1ab03ce1d3a0f345153ea119624d2fc64def9b8cde6e44ebf9960",
+      "inventory_entries": 31,
+      "ci_verified": true
+    }
+  ],
+  "binaries": [
+    {
+      "os": "Windows",
+      "configuration": "cpu",
+      "bytes": 12709888,
+      "sha256": "1442ea68e525f6a8ba17a6c0e56ed5132d0f875e31782f7e8acbcc3d460d5035",
+      "new_and_fira_present_original_absent": true
+    },
+    {
+      "os": "Windows",
+      "configuration": "gpu",
+      "bytes": 19554816,
+      "sha256": "4034f7026d7b25acadba752a28f03335715988d33aced5330cad160c9c4bb9c2",
+      "new_and_fira_present_original_absent": true
+    },
+    {
+      "os": "Linux",
+      "configuration": "cpu",
+      "bytes": 26129272,
+      "sha256": "1b63a029f2f4711771a71861accdcb83431e824a6d1c11aebdb0c26e2d875233",
+      "new_and_fira_present_original_absent": true
+    },
+    {
+      "os": "Linux",
+      "configuration": "gpu",
+      "bytes": 34273968,
+      "sha256": "8d9df2f8f78d3935bc8bbce7fe76da37e910e79638badf67658a389cca9ef40c",
+      "new_and_fira_present_original_absent": true
+    }
+  ],
+  "renderer": {
+    "legacy_per_unit_both_os": "success",
+    "cpu_gpu_probe_both_os": "success",
+    "rasterizations_per_configuration": 35,
+    "total_rasterizations": 140,
+    "old_font_absent_and_new_and_fira_present": "success",
+    "wayland_private_desktop_frame": "success",
+    "hardware_gpu_visual_ime_uat": "pending"
+  },
+  "human_decision": {
+    "status": "pending_explicit_human_acceptance",
+    "reviewed_head": "3fbd4b5a8d79845f9edcfd1a14d0dc76022c2eaf",
+    "technical_acceptance": true,
+    "exact_publisher_revision_proven": false,
+    "archive_declared_revision": "0ecf60664df7b8ac7d7aef5f7279d5323027f693",
+    "content_equivalent_release": "df71aa93b9750b20f45dcc4b2137c6c15488e3ee",
+    "historical_attribution_ci_verified": true,
+    "reviewer": null,
+    "decision": null,
+    "approval_date": null,
+    "scope": "T007 isolated staging only; no merge, release or waiver of T008.",
+    "promotion_allowed": false
+  },
+  "remaining": [
+    "Explicit human decision accepting or rejecting alternative source-equivalence evidence and reviewed historical attribution",
+    "T007 isolated permanent integration and fresh exact-head/proposed-merge gates",
+    "T008 actual operator visual/IME/accessibility/hardware GPU UAT and applicable full distribution notice/human release review"
+  ]
+}

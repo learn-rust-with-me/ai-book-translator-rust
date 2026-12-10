@@ -1,0 +1,44 @@
+# Tasks — T094C.6
+
+- [x] T001 Establish isolated source base and pin exact seven source SVG/metadata/license blobs.
+- [x] T002 Implement deterministic Rust generator and five positive/negative tests; independent SFNT validator.
+- [x] T003 Implement disposable candidate patch/actual Cargo resolver, graph/metadata and policy gates.
+- [x] T004 Implement actual package notice/installer proof, CPU/GPU executable identity and renderer shaping/raster fixture, private Wayland smoke, exact-byte exports.
+- [x] T005 Execute and inspect both OS candidate matrix jobs; fix compile/format/runtime failures without weakening checks. Technical acceptance at 8920ec5.
+- [ ] T006 Compare exported bytes and reviewed graph, source/notice inventory and original-font absence; independent provenance and attribution review.
+- [ ] T007 If accepted, stage minimal permanent vendor/lock and reviewed guard migration in a new integration candidate, revalidate all required workflows.
+- [ ] T008 Actual Windows/Linux operator UAT, full applicable native/registry notice review and independent human review; T057 only after all gates.
+
+- [x] T005A Diagnose both failed jobs and independently reassemble/hash Linux font export, 5/5 generator tests PASS; fix checkout byte pin and raw license retrieval blocker with explicit provisional notice evidence.
+- [ ] T005B Confirm both fresh preflights produce exact 16920-byte reference font and Cargo-resolved identical 579-package candidate locks; review actual archived revision/notice provenance, then full candidate technical jobs and original security gates.
+- [x] T005B.1 Both OS generated same font (5/5 each, exact six export chunks and SHA agree), SFNT/provenance pass. Both actual Cargo updates report three replacements, but strict graph comparison rejects. Full jobs skipped.
+- [x] T005B.2 Record both-OS archive provenance and source/notice review. Add exact Cargo lock export before guard and per-field diagnostic without relaxing comparison.
+- [ ] T005B.3 Inspect actual changed fields and verify candidate graph; resolve tiny-skia archive revision attribution before promotion. Run and accept complete technical matrix.
+- [x] T005B.3a Independently rehash both actual rejected locks and identify exact seven windows-sys edge downgrades; evidence t005b3-48461910393.json.
+- [x] T005B.3b Implement conservative resolver and exact baseline-seed fallback with Cargo unlocked/locked validation, all-target and explicit OS metadata comparisons, negative controls. Acceptance pending actual CI.
+- [ ] T005B.3c Inspect both fresh preflights, exact raw lock/metadata evidence and full candidate matrix; do not promote unless actual graph, technical CI and notice gates accepted.
+- [x] T005B.3d Run 48462527671: both preflights pass; 13 exports independently rehashed and byte-identical across all four jobs. Exact graph/metadata, strict security, actual package log checks and CPU binary identity pass on both OS. See `security/evidence/t006-48462527671.json`. Renderer technical acceptance and archive notice still open.
+- [x] T006.1a Inspect both candidate failure logs (148866919341, 148866919363); identify legacy dependency search mismatch against per-unit Cargo library directories. Implement exact Cargo artifact-based response-file linking and real legacy/split-layout regression with negative control; no weakened checks.
+- [x] T006.1b Accept fresh exact-head preflights (both layout markers per OS) and full candidate jobs; CPU/GPU compiler renderer and 35 glyph-size rasterizations for each configuration, old font absence, package and Linux Wayland smoke. Remediate further failures if present.
+- [ ] T006.2 Complete independent tiny-skia exact archive notice and attribution review; preserve promotion block until reviewed. T007 permanent integration staging only after T005/T006 accepted.
+- [x] T006.2a Recheck exact-head 8920ec5: 3/3 workflows, 8/8 jobs and 13 exports independently rehashed from all four icon jobs.
+- [x] T006.2b Find public release commit df71aa9; compare all 11 original Rust sources, original manifest and retained MIT notice, preserve distinct unresolved archive SHA. Implement strict content guard and negative controls.
+- [ ] T006.2c Accept fresh exact-head guard CI on both OS; obtain human acceptance of alternate release-content evidence or exact publisher proof; complete attribution review. T006 and T007 remain blocked until accepted.
+- [x] T006.2c.1 At 9e5e666 both preflights pass actual source-equivalence guard and negative controls. Baseline Rust/Security workflows PASS; full candidates were running at observation; do not mark full acceptance.
+- [x] T006.2c.2 Reverify current 7 artwork and 7 metadata upstream blobs; establish exact full-tree Feather fork ancestry and retrieve original MIT and two historical ISC notices. Pin all six notices and package/installer inventory in the isolated experiment.
+- [x] T006.2c.3 Latest technical exact-head matrix accepted (7 workflows, 15 jobs); explicit owner approval recorded.
+- [x] T006.2c.3a Final technical acceptance at 3fbd4b5: all seven workflows and 15 jobs pass, 13 exact exports independently rehashed, six notice packaging/installer, graph, strict security, CPU/GPU renderer, native Crossfont and Wayland verified. Evidence `security/evidence/t0062c3-48480295446.json`.
+- [x] T006.2c.3b Explicit project-owner acceptance of Tiny-Skia source-content equivalence and historical attribution at 3fbd4b5 recorded in security/evidence/t007-human-acceptance.json; T007 isolated staging only, no merge/release or T008 waiver.
+- [x] T007A.1 Record explicit approval, preserve historical evidence, create separate integration branch, implement exact materialization exporter and permanent vendor verification/projection guard.
+- [x] T007A.2 Validate both source export jobs: corrected 48488603832 PASS, all 106 files and exact deterministic source ZIP independently rehashed and identical. Exact Git blobs verified; no synthetic lock.
+- [x] T007B Atomic import of verified Cargo lock/manifest, vendor source/font/notices, package wiring and narrow migration of existing hard-coded lock/manifest and embedded font guards. Run exact-head full CI on committed sources and independent candidate renderer probes.
+- [ ] T007C Full integration acceptance, reviewed proposed-merge CI; no merge/master/release. T008 real operator visual/IME/accessibility/hardware GPU UAT and distribution/independent human release review remain required.
+- [x] T007A.2a Diagnose 48488233996: both jobs PASS but source handoff has three CRLF-only differences; reject exact handoff. Canonical Git blob input fix; rerun both OS. Evidence security/evidence/t007a-materialization-48488233996.json.
+- [x] T007B.1 Implement atomic import of 92 reviewed vendor files, real Cargo lock/root manifest, six notices, actual package and installer wiring, migrated exact baseline/provenance/metadata/embedded-font guards and committed renderer workflow. See `security/evidence/t007b-materialization-and-import.json`.
+- [x] T007B.2 Nghiệm thu full committed exact-head CI on Windows/Linux; diagnose and remediate any actual regression, including renderer/metadata/security/package/native gates. No acceptance based solely on materialization success.
+- [x] T007B.2a Review all 13 workflows and 20 jobs at d63df93; 8 workflow/13 job PASS, five workflow/seven job FAIL from one metadata feature-scope mismatch. Independently verify lock/manifest exact transitions and record committed renderer/security/package evidence in `security/evidence/t007b2-d63df93-ci.json`.
+- [x] T007B.2b Implement separate default/all-features metadata verification, real wrong-scope negative control, explicit GPU scope separation and exact fingerprint mismatch diagnostics; add shared guard path triggers for full committed CI.
+- [x] T007B.2c Accept fresh exact-head all 13 workflows and all jobs including ABT-T007-METADATA-SCOPE-SEPARATION-PASS and actual default-scope rejection, legacy GUI/TTC/Crossfont/Wayland/scoped license negative controls. Only then prepare T007C; T008 gates unchanged.
+- [x] T007B.2c acceptance evidence: all 13 exact-head workflows and 20 jobs at 0d05066 pass. Seven formerly failing jobs prove actual default/all-features negative control and 551/579 scope separation. Full renderer, TTC, Crossfont, Wayland, license controls, native and package CI pass. See `security/evidence/t007b2c-0d05066-ci.json`.
+- [ ] T007C.1 Freeze current integration and master SHA; perform complete tree/commit review (master compare response capped at 300 entries), review PR #5 ancestry without modifying it, select isolated proposed-merge validation target. Run required exact-head/proposed-merge CI without changing master or releasing.
+- [ ] T007C.2 Record proposed-merge CI and any differences or blockers; require T008 real operator UAT and complete distribution/independent release review before any separately authorized release decision.

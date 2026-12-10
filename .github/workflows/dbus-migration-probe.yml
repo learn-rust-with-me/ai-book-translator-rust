@@ -1,0 +1,69 @@
+name: Linux native Secret Service migration regression
+on:
+  push:
+    paths: ['scripts/verify-committed-icon-vendor.py', '.github/workflows/dbus-migration-probe.yml', 'scripts/secret-service-migration-smoke.sh', 'scripts/fixtures/secret_service_probe.rs', 'crates/security-core/**', 'Cargo.lock']
+  pull_request:
+    paths: ['scripts/verify-committed-icon-vendor.py', '.github/workflows/dbus-migration-probe.yml', 'scripts/secret-service-migration-smoke.sh', 'scripts/fixtures/secret_service_probe.rs', 'crates/security-core/**', 'Cargo.lock']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux-keyring:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check out exact pre-migration baseline for backward compatibility
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: a310b2f96b9ac037b2dbc57ae7ae73171eb9bd37
+          path: abt-keyring-baseline
+          persist-credentials: false
+      - run: rustup update stable && rustup default stable
+      - run: rustup component add rustfmt clippy
+      - run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev gnome-keyring libsecret-tools dbus-x11
+      - name: Verify reviewed committed dependency graph
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo metadata --locked --format-version 1 --filter-platform x86_64-unknown-linux-gnu > "$RUNNER_TEMP/abt-keyring-meta.json"
+          python3 - <<'PY'
+          import json,os,pathlib,tomllib
+          m=json.loads((pathlib.Path(os.environ['RUNNER_TEMP'])/'abt-keyring-meta.json').read_text())
+          packages={p['id']:p for p in m['packages']}
+          core=[n for n in m['resolve']['nodes'] if packages[n['id']]['name']=='security-core']
+          assert len(core)==1
+          direct={packages[d['pkg']]['name'] for d in core[0]['deps']}
+          assert {'keyring-core','dbus-secret-service-keyring-store'}<=direct
+          assert 'keyring' not in direct
+          lock=tomllib.loads(pathlib.Path('Cargo.lock').read_text())['package']
+          for name,version in [('keyring-core','1.0.1'),('dbus-secret-service-keyring-store','1.0.1'),('zbus','6.6.0'),('rfd','0.18.0'),('mundy','0.2.3'),('lru','0.18.5'),('serde','1.0.228'),('serde_core','1.0.228'),('serde_derive','1.0.228'),('libsqlite3-sys','0.40.0'),('lopdf','0.45.0'),('pdfium-render','0.9.7')]:
+              assert [p['version'] for p in lock if p['name']==name]==[version],name
+          assert not any(p['name'] in ('paste','ravif','rav1e','secret-service','chrono','metal','ashpd','zbus_names','zvariant','zvariant_derive') for p in lock)
+          print('ABT-COMMITTED-SECRET-GRAPH-PASS',len(lock))
+          PY
+          cargo fmt -p security-core -- --check
+      - name: Build separate old and new synthetic credential fixture binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          for root in abt-keyring-baseline .; do
+            mkdir -p "$root/crates/security-core/examples"
+            dest="$root/crates/security-core/examples/abt_secret_service_probe.rs"
+            test ! -e "$dest"
+            cp scripts/fixtures/secret_service_probe.rs "$dest"
+            rustfmt --edition 2021 "$dest"
+          done
+          cargo build --manifest-path abt-keyring-baseline/Cargo.toml -p security-core --example abt_secret_service_probe --target-dir "$RUNNER_TEMP/abt-secret-target" --locked
+          cp "$RUNNER_TEMP/abt-secret-target/debug/examples/abt_secret_service_probe" "$RUNNER_TEMP/abt-secret-old"
+          cargo clippy -p security-core --all-targets --locked -- -D warnings
+          cargo test -p security-core --locked
+          cargo build -p security-core --example abt_secret_service_probe --target-dir "$RUNNER_TEMP/abt-secret-target" --locked
+          cp "$RUNNER_TEMP/abt-secret-target/debug/examples/abt_secret_service_probe" "$RUNNER_TEMP/abt-secret-new"
+      - name: Verify real old and new credential compatibility on isolated GNOME Secret Service
+        shell: bash
+        run: bash scripts/secret-service-migration-smoke.sh "$RUNNER_TEMP/abt-secret-old" "$RUNNER_TEMP/abt-secret-new"
+      - name: Confirm committed source and lock remain unchanged
+        run: git diff --exit-code -- Cargo.lock crates/security-core/Cargo.toml crates/security-core/src/lib.rs

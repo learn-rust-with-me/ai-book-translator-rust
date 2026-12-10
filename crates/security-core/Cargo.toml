@@ -1,0 +1,16 @@
+[package]
+publish = false
+name = "security-core"
+version = "0.9.5"
+edition = "2021"
+[dependencies]
+anyhow = "1"
+url = "2"
+zeroize = "1"
+[target.'cfg(windows)'.dependencies]
+keyring = {version = "=3.6.3", features = ["windows-native"]}
+[target.'cfg(target_os = "linux")'.dependencies]
+keyring-core = { version = "=1.0.1", default-features = false }
+dbus-secret-service-keyring-store = { version = "=1.0.1", default-features = false, features = ["crypto-rust"] }
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = {version = "=3.6.3", features = ["apple-native"]}

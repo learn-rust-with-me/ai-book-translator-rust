@@ -1,0 +1,221 @@
+name: Committed vendor integrity and native GPU checks
+on:
+  push:
+    paths: ['scripts/verify-committed-icon-vendor.py', '.github/workflows/vendor-integrity.yml', 'vendor/cryoglyph/**', 'vendor/gpu-allocator/**', 'vendor/mundy/**', 'vendor/cosmic-text-font-probe/**', 'vendor/fontdb-ttc-probe/**', 'vendor/iced_winit-font-probe/**', 'vendor/gui-font-provenance.json', 'scripts/verify-committed-gui-vendor.py', '.gitattributes', 'Cargo.toml', 'Cargo.lock', 'desktop/Cargo.toml']
+  pull_request:
+    paths: ['scripts/verify-committed-icon-vendor.py', '.github/workflows/vendor-integrity.yml', 'vendor/cryoglyph/**', 'vendor/gpu-allocator/**', 'vendor/mundy/**', 'vendor/cosmic-text-font-probe/**', 'vendor/fontdb-ttc-probe/**', 'vendor/iced_winit-font-probe/**', 'vendor/gui-font-provenance.json', 'scripts/verify-committed-gui-vendor.py', '.gitattributes', 'Cargo.toml', 'Cargo.lock', 'desktop/Cargo.toml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integrity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify committed GUI font vendor bytes and reject tampering
+        run: python3 scripts/verify-committed-gui-vendor.py
+      - name: Verify vendored source, license bytes and lock identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, pathlib, shutil, tempfile, tomllib
+          root = pathlib.Path('vendor/cryoglyph')
+          data = json.loads((root / 'ABT-PROVENANCE.json').read_text())
+          assert data['schema'] == 1 and data['crate'] == 'cryoglyph' and data['version'] == '0.1.0'
+          assert data['registry_archive_sha256'] == '08bc795bdbccdbd461736fb163930a009da6597b226d6f6fce33e7a8eb6ec519'
+          assert data['upstream_commit'] == 'bb8f59f9f075267f44448e271c867b1278bfd849'
+          expected_names = {
+              '.cargo_vcs_info.json', 'Cargo.toml', 'Cargo.toml.orig',
+              'LICENSE-APACHE', 'LICENSE-MIT', 'LICENSE-ZLIB', 'README.md',
+              'src/cache.rs', 'src/error.rs', 'src/lib.rs', 'src/shader.wgsl',
+              'src/text_atlas.rs', 'src/text_render.rs', 'src/viewport.rs'
+          }
+          assert set(data['files']) == expected_names
+          def verify(directory):
+              paths = list(directory.rglob('*'))
+              if any(p.is_symlink() for p in paths):
+                  raise ValueError('unexpected symlink')
+              actual = {p.relative_to(directory).as_posix() for p in paths if p.is_file()}
+              if actual != expected_names | {'ABT-PROVENANCE.json'}:
+                  raise ValueError('vendor file inventory mismatch')
+              for name, digest in data['files'].items():
+                  if hashlib.sha256((directory / name).read_bytes()).hexdigest() != digest:
+                      raise ValueError('vendor digest mismatch: ' + name)
+          verify(root)
+          with tempfile.TemporaryDirectory() as tmp:
+              fixture = pathlib.Path(tmp) / 'copy'
+              shutil.copytree(root, fixture)
+              (fixture / 'src/lib.rs').write_bytes(b'tampered')
+              try:
+                  verify(fixture)
+              except ValueError:
+                  pass
+              else:
+                  raise AssertionError('tampered file was accepted')
+          manifest = tomllib.loads((root / 'Cargo.toml').read_text())
+          assert manifest['package']['license'] == 'MIT OR Apache-2.0 OR Zlib'
+          assert manifest['dependencies']['lru']['version'] == '=0.18.5'
+          assert manifest['dependencies']['lru']['default-features'] is False
+          assert not any(k in manifest for k in ('example', 'bench', 'dev-dependencies'))
+          workspace = tomllib.loads(pathlib.Path('Cargo.toml').read_text())
+          assert workspace['patch']['crates-io']['cryoglyph']['path'] == 'vendor/cryoglyph'
+          assert 'vendor/cryoglyph' in workspace['workspace']['exclude']
+          packages = tomllib.loads(pathlib.Path('Cargo.lock').read_text())['package']
+          assert [p['version'] for p in packages if p['name'] == 'lru'] == ['0.18.5']
+          cryo = [p for p in packages if p['name'] == 'cryoglyph']
+          assert len(cryo) == 1 and cryo[0]['version'] == '0.1.0' and 'source' not in cryo[0]
+          for name in ('paste', 'ravif', 'rav1e', 'metal'):
+              assert not any(p['name'] == name for p in packages), name
+          for name in ('serde', 'serde_core', 'serde_derive'):
+              assert [p['version'] for p in packages if p['name'] == name] == ['1.0.228']
+          root = pathlib.Path('vendor/gpu-allocator')
+          allocator = json.loads((root / 'ABT-PROVENANCE.json').read_text())
+          assert allocator['schema'] == 1 and allocator['crate'] == 'gpu-allocator' and allocator['version'] == '0.27.0'
+          assert allocator['registry_archive_sha256'] == 'c151a2a5ef800297b4e79efa4f4bec035c5f51d5ae587287c9b952bdf734cacd'
+          assert allocator['upstream_commit'] == 'a1aee6d8b1b65ac4cb1189daa240e397b312dac9'
+          assert allocator['license_expression'] == 'MIT OR Apache-2.0'
+          expected_names = set([".cargo_vcs_info.json","Cargo.toml","Cargo.toml.orig","LICENSE-APACHE","LICENSE-MIT","README.md","src/allocator/dedicated_block_allocator/mod.rs","src/allocator/dedicated_block_allocator/visualizer.rs","src/allocator/free_list_allocator/mod.rs","src/allocator/free_list_allocator/visualizer.rs","src/allocator/mod.rs","src/d3d12/mod.rs","src/d3d12/visualizer.rs","src/lib.rs","src/metal/mod.rs","src/result.rs","src/visualizer/allocation_reports.rs","src/visualizer/memory_chunks.rs","src/visualizer/mod.rs","src/vulkan/mod.rs","src/vulkan/visualizer.rs"])
+          assert set(allocator['files']) == expected_names
+          data = allocator
+          verify(root)
+          with tempfile.TemporaryDirectory() as tmp:
+              fixture = pathlib.Path(tmp) / 'copy'
+              shutil.copytree(root, fixture)
+              (fixture / 'src/lib.rs').write_bytes(b'tampered')
+              try:
+                  verify(fixture)
+              except ValueError:
+                  pass
+              else:
+                  raise AssertionError('tampered allocator was accepted')
+          manifest = tomllib.loads((root / 'Cargo.toml').read_text())
+          assert manifest['package']['license'] == 'MIT OR Apache-2.0'
+          assert manifest['target']['cfg(windows)']['dependencies']['windows']['version'] == '=0.58.0'
+          assert not any(k in manifest for k in ('example','bench','dev-dependencies'))
+          assert workspace['patch']['crates-io']['gpu-allocator']['path'] == 'vendor/gpu-allocator'
+          assert 'vendor/gpu-allocator' in workspace['workspace']['exclude']
+          alloc = [p for p in packages if p['name']=='gpu-allocator']
+          assert len(alloc)==1 and alloc[0]['version']=='0.27.0' and 'source' not in alloc[0]
+          assert 'windows 0.58.0' in alloc[0]['dependencies']
+          assert 'windows 0.58.0' in next(p for p in packages if p['name']=='wgpu-hal')['dependencies']
+          print('ABT-COMMITTED-ALLOCATOR-INTEGRITY-PASS: 21 reviewed files, tamper rejection and DX12 edge')
+          root = pathlib.Path('vendor/mundy')
+          data = json.loads((root / 'ABT-PROVENANCE.json').read_text())
+          assert data['schema'] == 1 and data['crate'] == 'mundy' and data['version'] == '0.2.3'
+          assert data['registry_archive_sha256'] == 'f32eb0db40f2df2bcfb05c93b8f73938d4c26ce9ac8881f1df0c8d3296921a73'
+          assert data['upstream_commit'] == '608fe75c6a5eb82b14ac4539455c00ce01e774fb'
+          assert data['license_expression'] == 'Apache-2.0'
+          expected_names = set([".cargo_vcs_info.json","Cargo.toml","Cargo.toml.orig","build.rs","changelog.md","examples/readme.md","license.txt","readme.md","src/android/MundyBackgroundThread.java","src/android/MundySupport.java","src/android/mod.rs","src/android/result.rs","src/android/subscription.rs","src/android/support.rs","src/async_rt.rs","src/callback.rs","src/callback_utils.rs","src/color.rs","src/doc/caveats.md","src/fallback.rs","src/freedesktop/mod.rs","src/impls.rs","src/interest.rs","src/lib.rs","src/macos/main_thread.rs","src/macos/mod.rs","src/macos/observer.rs","src/macos/preference.rs","src/stream_utils/dedup.rs","src/stream_utils/either.rs","src/stream_utils/mod.rs","src/stream_utils/scan.rs","src/stream_utils/unfold_state.rs","src/web/accent_color.rs","src/web/bool.rs","src/web/drop_on_main_thread.rs","src/web/event_listener.rs","src/web/mod.rs","src/web/multi_value.rs","src/windows/hook.rs","src/windows/main_thread.rs","src/windows/mod.rs"])
+          assert set(data['files']) == expected_names
+          assert data['files']['Cargo.toml'] == '7e3f84c91c977bcfc1fec92a6e9edfc7d35bfe88428e2d99499152cd26e9d397'
+          assert data['files']['src/freedesktop/mod.rs'] == '3eeaff4102b1b6fdaf49c9297cfcb0ba455e2da5ac7a800dc95e61291358b9bc'
+          assert data['files']['license.txt'] == 'cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30'
+          verify(root)
+          with tempfile.TemporaryDirectory() as tmp:
+              fixture = pathlib.Path(tmp) / 'copy'
+              shutil.copytree(root, fixture)
+              (fixture / 'src/freedesktop/mod.rs').write_bytes(b'tampered')
+              try:
+                  verify(fixture)
+              except ValueError:
+                  pass
+              else:
+                  raise AssertionError('tampered mundy was accepted')
+          manifest = tomllib.loads((root / 'Cargo.toml').read_text())
+          assert manifest['package']['license'] == 'Apache-2.0'
+          zbus = manifest['target']['cfg(target_os = "linux")']['dependencies']['zbus']
+          assert zbus['version'] == '=6.6.0' and not zbus['default-features'] and zbus['features'] == ['proxy']
+          assert 'zbus/default-rt' in manifest['features']['async-io']
+          assert workspace['patch']['crates-io']['mundy']['path'] == 'vendor/mundy'
+          assert 'vendor/mundy' in workspace['workspace']['exclude']
+          mundy = [p for p in packages if p['name']=='mundy']
+          assert len(mundy)==1 and mundy[0]['version']=='0.2.3' and 'source' not in mundy[0]
+          assert [p['version'] for p in packages if p['name']=='zbus']==['6.6.0']
+          assert [p['version'] for p in packages if p['name']=='rfd']==['0.18.0']
+          for name in ('ashpd','zbus_names','zvariant','zvariant_derive','chrono','secret-service'):
+              assert not any(p['name']==name for p in packages),name
+          backend = next(p for p in packages if p['name']=='ai-book-translator')
+          assert 'skrifa 0.44.0' in backend['dependencies']
+          assert 'ttf-parser' not in backend['dependencies']
+          assert workspace['dependencies']['skrifa'] == '=0.44.0'
+          assert 'ttf-parser' not in workspace['dependencies']
+          assert '0.44.0' in [p['version'] for p in packages if p['name']=='skrifa']
+          print('ABT-COMMITTED-PDF-FONT-PARSER-PASS: skrifa direct edge, no direct ttf-parser')
+          print('ABT-COMMITTED-MUNDY-INTEGRITY-PASS: 42 reviewed files, tamper rejection and zbus 6')
+          print('ABT-COMMITTED-VENDOR-INTEGRITY-PASS: all 14 reviewed files, tamper rejection, lru pin and dependency invariants')
+          PY
+  gpu-check:
+    needs: integrity
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install Linux desktop build requirements
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev libxkbcommon-dev libwayland-dev libx11-dev libfontconfig1-dev libfreetype6-dev libgtk-3-dev
+      - run: rustup update stable
+      - run: rustup default stable
+      - name: Verify committed full GUI dependency graph
+        shell: bash
+        run: |
+          cargo metadata --locked --format-version 1 > "$RUNNER_TEMP/abt-committed-gui-meta.json"
+          cargo metadata --locked --all-features --format-version 1 > "$RUNNER_TEMP/abt-committed-gui-meta-all-features.json"
+          python scripts/verify-committed-gui-vendor.py "$RUNNER_TEMP/abt-committed-gui-meta.json" "$RUNNER_TEMP/abt-committed-gui-meta-all-features.json"
+      - name: Compile default CPU workspace and capture actual compiler artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo check --workspace --all-targets --locked --message-format=json > cpu-build.jsonl
+      - name: Compile opt-in GPU desktop and capture actual compiler artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo check -p translator-desktop --features gpu-native --all-targets --locked --message-format=json > gpu-build.jsonl
+      - name: Enforce actual CPU and GPU compiler-unit separation
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,os,pathlib
+          def units(file):
+              records=[json.loads(line) for line in pathlib.Path(file).read_text(encoding='utf-8').splitlines() if line.strip()]
+              assert any(r.get('reason')=='build-finished' and r.get('success') is True for r in records),file
+              result={}
+              for r in records:
+                  if r.get('reason')!='compiler-artifact': continue
+                  name=r['target']['name'].replace('-','_')
+                  result.setdefault(name,set()).update(r.get('features',[]))
+              assert result and 'translator_desktop' in result,file
+              return result
+          cpu=units('cpu-build.jsonl')
+          gpu=units('gpu-build.jsonl')
+          banned={'paste','ravif','rav1e','metal','ttf_parser','owned_ttf_parser','ab_glyph','ab_glyph_rasterizer'}
+          gpu_units={'iced_wgpu','wgpu','wgpu_hal','cryoglyph'}
+          for mode,graph in [('cpu',cpu),('gpu',gpu)]:
+              assert 'iced_tiny_skia' in graph,(mode,'software renderer lost')
+              assert not banned & graph.keys(),(mode,banned & graph.keys())
+              print('ABT-COMPILER-RENDERER-UNITS',mode,sorted(set(graph) & (gpu_units|{'iced_tiny_skia','gpu_allocator'})))
+          assert not (gpu_units|{'gpu_allocator'}) & cpu.keys(),('default CPU compiled GPU units',sorted((gpu_units|{'gpu_allocator'}) & cpu.keys()))
+          assert 'gpu-native' not in cpu['translator_desktop']
+          assert gpu_units<=gpu.keys(),('missing GPU units',gpu_units-gpu.keys())
+          assert 'gpu-native' in gpu['translator_desktop']
+          assert {'wgsl','vulkan','gles'}<=gpu['wgpu'],gpu['wgpu']
+          assert not {'metal','default','webgpu'} & gpu['wgpu'],gpu['wgpu']
+          assert 'metal' not in gpu['wgpu_hal'],gpu['wgpu_hal']
+          if os.environ.get('RUNNER_OS')=='Windows':
+              assert 'dx12' in gpu['wgpu_hal'] and 'gpu_allocator' in gpu, gpu['wgpu_hal']
+              assert 'd3d12' in gpu['gpu_allocator'],gpu['gpu_allocator']
+          print('ABT-COMPILER-CPU-GPU-SEPARATION-PASS')
+          PY
+      - name: Ensure Cargo.lock was not rewritten
+        run: git diff --exit-code -- Cargo.lock

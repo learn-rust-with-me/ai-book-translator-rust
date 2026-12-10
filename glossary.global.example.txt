@@ -1,0 +1,6 @@
+# UTF-8. Shared terminology snapshot for each selected book.
+thread = luồng
+process = tiến trình
+memory = bộ nhớ
+system call = lời gọi hệ thống
+concurrency = tính đồng thời

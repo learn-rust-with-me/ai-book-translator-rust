@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "run_id": 48461910393,
+  "source_head": "695be0f8e4bd7511fd99a60e0e4581b05a2bc303",
+  "linux_job": 148864097873,
+  "windows_job": 148864097238,
+  "rejected_cargo_lock": {
+    "bytes": 146828,
+    "sha256": "0713afb177071f35802f090133458580301eeb3ea003c7dc26a8cb28636d21ca",
+    "git_blob": "69f2e16600c89c8c854f7a672bb8d4bf0e1fb920",
+    "chunks_per_os": 49,
+    "independent_rehash": true,
+    "exact_bytes_equal": true
+  },
+  "baseline_count": 579,
+  "candidate_count": 579,
+  "expected_path_transitions": [
+    "iced_graphics@0.14.0",
+    "iced_tiny_skia@0.14.1",
+    "iced_wgpu@0.14.0"
+  ],
+  "unexpected_edges": [
+    {
+      "name": "errno",
+      "version": "0.3.15",
+      "dependency": "windows-sys",
+      "from": "0.61.2",
+      "to": "0.52.0"
+    },
+    {
+      "name": "quinn-udp",
+      "version": "0.5.16",
+      "dependency": "windows-sys",
+      "from": "0.61.2",
+      "to": "0.52.0"
+    },
+    {
+      "name": "rustix",
+      "version": "1.1.6",
+      "dependency": "windows-sys",
+      "from": "0.61.2",
+      "to": "0.52.0"
+    },
+    {
+      "name": "socket2",
+      "version": "0.6.5",
+      "dependency": "windows-sys",
+      "from": "0.61.2",
+      "to": "0.60.2"
+    },
+    {
+      "name": "tempfile",
+      "version": "3.27.0",
+      "dependency": "windows-sys",
+      "from": "0.61.2",
+      "to": "0.52.0"
+    },
+    {
+      "name": "uds_windows",
+      "version": "1.2.1",
+      "dependency": "windows-sys",
+      "from": "0.61.2",
+      "to": "0.60.2"
+    },
+    {
+      "name": "winapi-util",
+      "version": "0.1.11",
+      "dependency": "windows-sys",
+      "from": "0.61.2",
+      "to": "0.52.0"
+    }
+  ],
+  "independent_line_diff": "Only the three pinned source/checksum removals and seven dependency edge substitutions; every other package block identical.",
+  "result": "REJECTED; candidate jobs skipped"
+}

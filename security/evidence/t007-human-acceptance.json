@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "decision": "accepted",
+  "date": "2026-12-10",
+  "decision_source": "Explicit project-owner approval in current ChatGPT conversation; no cryptographic signature or GitHub review claimed.",
+  "reviewed_technical_head": "3fbd4b5a8d79845f9edcfd1a14d0dc76022c2eaf",
+  "documentation_base": "6a87603dec7d80eccd0d252a035defdb22a85932",
+  "reviewed_workflow_ids": [
+    48480295446,
+    48480295505,
+    48480295485,
+    48480295481,
+    48480295510,
+    48480295436,
+    48480295434
+  ],
+  "technical_evidence": "security/evidence/t0062c3-48480295446.json",
+  "archive_declared_revision": "0ecf60664df7b8ac7d7aef5f7279d5323027f693",
+  "verified_content_equivalent_revision": "df71aa93b9750b20f45dcc4b2137c6c15488e3ee",
+  "exact_publisher_revision_proven": false,
+  "source_content_equivalence_accepted": true,
+  "historical_attribution_accepted": true,
+  "scope": "T007 isolated integration candidate only",
+  "branch": "integration/t007-permanent-icon-vendor",
+  "master_merge_authorized": false,
+  "release_authorized": false,
+  "t008_gates_preserved": true,
+  "independent_release_review_pending": true,
+  "statement": "Tôi phê duyệt Human Acceptance T006.2c.3 tại commit 3fbd4b5, chấp nhận Tiny-Skia source-content equivalence và historical attribution. Hãy ghi nhận quyết định của tôi và triển khai T007 trên nhánh tích hợp riêng. Không merge master hoặc release; giữ nguyên các gate T008."
+}

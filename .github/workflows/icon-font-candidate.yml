@@ -1,0 +1,58 @@
+name: T094C.6 deterministic icon font candidate (read-only)
+on:
+  push:
+    branches: ['experiment/t094c6-deterministic-icons']
+    paths: ['experiments/t094c6-icons/**', '.github/workflows/icon-font-candidate.yml', 'Cargo.toml', 'Cargo.lock', 'deny.toml', '.gitattributes']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preflight:
+    if: github.ref == 'refs/heads/experiment/t094c6-deterministic-icons'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: rustup update stable
+      - run: rustup default stable
+      - name: Generate and verify exact font and Cargo graph before expensive builds
+        run: python -u -I experiments/t094c6-icons/candidate-ci.py --prepare-only
+      - name: Preserve tracked baseline
+        if: always()
+        run: git diff --exit-code
+  candidate:
+    needs: preflight
+    if: github.ref == 'refs/heads/experiment/t094c6-deterministic-icons'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libdbus-1-dev libxkbcommon-dev libwayland-dev libx11-dev libfontconfig1-dev libfreetype6-dev libgtk-3-dev fonts-dejavu-core fonts-dejavu-extra fontconfig weston wayland-utils dbus
+      - run: rustup update stable
+      - run: rustup default stable
+      - run: rustup component add rustfmt clippy
+      - if: runner.os == 'Windows'
+        run: rustup target add x86_64-pc-windows-msvc
+      - name: Install pinned dependency policy tools
+        run: cargo install --locked cargo-audit --version 0.23.0
+      - run: cargo install --locked cargo-deny --version 0.22.3
+      - name: Generate font, resolve exact candidate graph, strict security, package and render
+        run: python -u -I experiments/t094c6-icons/candidate-ci.py
+      - name: Preserve tracked baseline
+        if: always()
+        run: git diff --exit-code

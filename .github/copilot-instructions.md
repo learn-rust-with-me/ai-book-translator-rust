@@ -1,0 +1,1 @@
+Follow the repository's AGENTS.md and SECURITY.md. Read security/SECURITY-RULES.md and security-rules.json. Do not weaken auth, consent, leases, PDF limits or TLS. Keep secrets out of source and logs. Add negative security tests for changed trust boundaries; distinguish written tests from tests actually run. Preserve the independent Iced design framework.

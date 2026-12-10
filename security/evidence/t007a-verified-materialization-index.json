@@ -1,0 +1,539 @@
+{
+  "approval": "security/evidence/t007-human-acceptance.json",
+  "files": {
+    ".gitattributes": {
+      "bytes": 762,
+      "git_blob": "53bf5ae25092d8da8cf482f4f33a0d9b71339a1c",
+      "sha256": "4a45aab092feebae7ad7cf7951cf04dfe921f9b72a3cb22ecab7687f34e0231e"
+    },
+    "Cargo.lock": {
+      "bytes": 146828,
+      "git_blob": "ae7aed1c2622d1ddb15f511473d44c7f08fab0aa",
+      "sha256": "982f589e909363f90e2fb65506f854254fbf95fb5c9c7fc5cd2b13b00556d8d3"
+    },
+    "Cargo.toml": {
+      "bytes": 1877,
+      "git_blob": "de26fc2c8460dd4de1bd2c1e99826ba167b1e6f9",
+      "sha256": "4cfbd68d2f94fc2b4d90a36e172e5ddabd9aed0a1c55e6e683323e8574cf94b9"
+    },
+    "deploy/windows/installer.iss": {
+      "bytes": 3779,
+      "git_blob": "b660c98bb3a5bbdab38d7e9efaa253e051f01512",
+      "sha256": "d9a504cf5b4fd82f2a2ef17e61357537ba8f1e394fcaf8633ad02cb2c5faf544"
+    },
+    "scripts/verify-development-packages.py": {
+      "bytes": 8731,
+      "git_blob": "9a7026349892eb6a7fdcf7b43cd41e5615944e7e",
+      "sha256": "24da5adadfb98b6410a37a40b0544ef90cb4c6823cba6f44b4f0bf2863dfe584"
+    },
+    "third-party-notices/abt-ui-icons/FEATHER-FORK-MIT-2017.txt": {
+      "bytes": 1081,
+      "git_blob": "b869713b76ff3102aec0fb570d694e60ee82ff30",
+      "sha256": "afcab584f9ecaf796069d8b3cd2a02e3135d89743a2cf17def2e7935dad91e5d"
+    },
+    "third-party-notices/abt-ui-icons/FEATHER-MIT.txt": {
+      "bytes": 1082,
+      "git_blob": "1f4f4336baff1185dc78ae9e78cac46628dcc869",
+      "sha256": "308028e93fcf84972523cdf6e616f73168546b4953895f516d01287f16fe7bee"
+    },
+    "third-party-notices/abt-ui-icons/FEATHERITY-ISC-2020.txt": {
+      "bytes": 755,
+      "git_blob": "d9d31bd1ade74bc79ad332c38bbcf35687298df9",
+      "sha256": "fb61a2be7ef33c01da752a181e844cbc533188e2463fc83119b5010bde403b59"
+    },
+    "third-party-notices/abt-ui-icons/ICED-MIT.txt": {
+      "bytes": 1073,
+      "git_blob": "f1148e26eac8202a1c2a170b41aa766d7dbb0c8d",
+      "sha256": "fc9086ba4eba4b77e4c603906362742bc3715ffa2c7810c6074fe7780d3a0398"
+    },
+    "third-party-notices/abt-ui-icons/LUCIDE-ISC-2020.txt": {
+      "bytes": 751,
+      "git_blob": "66cc022075c703876c0506bc40290cf4015e3a29",
+      "sha256": "f8d8098717f8527d1911064c99076536e18404624ded74ffaa33a393deec4d69"
+    },
+    "third-party-notices/abt-ui-icons/LUCIDE-ISC.txt": {
+      "bytes": 880,
+      "git_blob": "325e8ff0aae2dde3134c1ceed780a11d7bd8f544",
+      "sha256": "1e7290b35280a048667bbf0ebabac1c7fd52a75300e8b2946ac165715997f2bc"
+    },
+    "third-party-notices/abt-ui-icons/README.md": {
+      "bytes": 606,
+      "git_blob": "5ade228eeaecf7efa44792c0d66cfada1668ac33",
+      "sha256": "3212fdecf7665aa27238c8c8f56d4af15fc5b18d0b929a58e5a9b22f2406292e"
+    },
+    "third-party-notices/abt-ui-icons/provenance.json": {
+      "bytes": 4380,
+      "git_blob": "f6cd39d89b168b0308b43d0abeec2fbe9cf7af2d",
+      "sha256": "7755df204cc59f8ed79c7568981dfc51f5889c899888d1ad318baf16a279c4cc"
+    },
+    "vendor/iced_graphics-icon-probe/.cargo_vcs_info.json": {
+      "bytes": 102,
+      "git_blob": "0f2b08e90c5a083b27b3bbcd47839559e9a16245",
+      "sha256": "4bca36b34172471a2179a6d9acc5e2749c26a284110777f369691b70d69b8dde"
+    },
+    "vendor/iced_graphics-icon-probe/Cargo.toml": {
+      "bytes": 2663,
+      "git_blob": "8fa54a534b0e23ed923851d7bd40604842c30be6",
+      "sha256": "10fb7ed20a980c74ccbdded78cacebf43ef330d06265f62de9c18497dbd35218"
+    },
+    "vendor/iced_graphics-icon-probe/Cargo.toml.orig": {
+      "bytes": 1052,
+      "git_blob": "43191a5995294fe061d95a0f210bc675beb20172",
+      "sha256": "3c9c2a328c23052c443fb16df39ecc02b5b4e1de8309e0b2f19fd079424bf6ed"
+    },
+    "vendor/iced_graphics-icon-probe/LICENSE": {
+      "bytes": 1073,
+      "git_blob": "f1148e26eac8202a1c2a170b41aa766d7dbb0c8d",
+      "sha256": "fc9086ba4eba4b77e4c603906362742bc3715ffa2c7810c6074fe7780d3a0398"
+    },
+    "vendor/iced_graphics-icon-probe/fonts/ABT-UI-Icons.ttf": {
+      "bytes": 16920,
+      "git_blob": "801516290d04eb9c88563abbcf5b1f140a529211",
+      "sha256": "ac2231ef8e7cf59cf511418935bbeb232f073eaff583479aa2d493723c5735e4"
+    },
+    "vendor/iced_graphics-icon-probe/fonts/FiraSans-Regular.ttf": {
+      "bytes": 440984,
+      "git_blob": "6f806474948b2cfc5f8fb3fcea4b49e67c49031a",
+      "sha256": "3dabf3d48bf4599f95cffd92f99ea426a014d5311f52a5eb5ec3af265e97cd97"
+    },
+    "vendor/iced_graphics-icon-probe/src/antialiasing.rs": {
+      "bytes": 623,
+      "git_blob": "7631c97c07a5703c97c27b72ffeb9665baaf4fb9",
+      "sha256": "569e7367f45cce40d0a67e2dddf747bf69822ae99736c813bff260644df225fb"
+    },
+    "vendor/iced_graphics-icon-probe/src/cache.rs": {
+      "bytes": 4896,
+      "git_blob": "7db80a012ffeaa0b757e574251a36ebe7eb58e04",
+      "sha256": "66d8b75eb921a201379a7aefcc5bf069246c477dad752ac16198faa22a29e0f8"
+    },
+    "vendor/iced_graphics-icon-probe/src/color.rs": {
+      "bytes": 1075,
+      "git_blob": "92448a68ee6b1e8cfe0a9f0a20b7209053b8d449",
+      "sha256": "3e830bd63250a4a8db3243b5076ca278bb49295008201fdfe1974cdd7e207ff5"
+    },
+    "vendor/iced_graphics-icon-probe/src/compositor.rs": {
+      "bytes": 6469,
+      "git_blob": "90c7b6feb29065c7f5249a4822c75a7f4d33e57b",
+      "sha256": "b5a05188af95e929ef963f49f6e3ed2b750e71c3347efc8755caa67acdbe0ed5"
+    },
+    "vendor/iced_graphics-icon-probe/src/damage.rs": {
+      "bytes": 2220,
+      "git_blob": "8aa427983cb2566909cbe9e4c988c37d5f53d580",
+      "sha256": "fca1d12587fe148e545c0d17de855154cfcd1fb15178f13523c084736a7961fb"
+    },
+    "vendor/iced_graphics-icon-probe/src/error.rs": {
+      "bytes": 1474,
+      "git_blob": "6ea1d3a43b119a0dc5957fe4415884bf0553ea3a",
+      "sha256": "d3e5445b35b9ee0f2c6b574dab950ac78205530ff1fc59a6c979cd74cc0534cf"
+    },
+    "vendor/iced_graphics-icon-probe/src/geometry.rs": {
+      "bytes": 1163,
+      "git_blob": "b32387f89e0f11db73ac75723b1bfccd5ab05ebc",
+      "sha256": "a0b8717a494584ad74778051fe27617a3a061e9c2eeead230dd86ede8b58a9b1"
+    },
+    "vendor/iced_graphics-icon-probe/src/geometry/cache.rs": {
+      "bytes": 3645,
+      "git_blob": "e17506a30f047b7363c4ebd9c5fc3dcdb6cd6520",
+      "sha256": "716348a6a95600145ada6705d2a19b874ab012cbd79086af3581e0a58e7cc81a"
+    },
+    "vendor/iced_graphics-icon-probe/src/geometry/fill.rs": {
+      "bytes": 1796,
+      "git_blob": "b79a258269bf17c39e020fa650f2444fbef13ed1",
+      "sha256": "a18e644d579999edd6d4d5bb8d89faec6cffc79e6c1c64e92bd8cf042eb680cf"
+    },
+    "vendor/iced_graphics-icon-probe/src/geometry/frame.rs": {
+      "bytes": 9103,
+      "git_blob": "fb7aae82ec08447e5a952c470399b20738a083b3",
+      "sha256": "9b056d239b9e7b1ffcf304d5b86dbde8d4824e979bc31398a6c5bc4ef0126295"
+    },
+    "vendor/iced_graphics-icon-probe/src/geometry/path.rs": {
+      "bytes": 2253,
+      "git_blob": "e72732ff9440be65f090c181095721e6f35dcc9a",
+      "sha256": "409142445eadb818717eecd6ed38dbde24be52993eabeaa2c2f94687a5cccaf6"
+    },
+    "vendor/iced_graphics-icon-probe/src/geometry/path/arc.rs": {
+      "bytes": 1414,
+      "git_blob": "2600497f8511813ff09c015c899390ac71c58bcf",
+      "sha256": "2329e1bd04fcecf35eb397b931149cc282b449a11c62a99d3fe06a1073554341"
+    },
+    "vendor/iced_graphics-icon-probe/src/geometry/path/builder.rs": {
+      "bytes": 8386,
+      "git_blob": "1a017acb5a2f24a80abd32786162b164ffbf8315",
+      "sha256": "627e9043df25304e4fbb844fcef76914ee23a290b7f026ee056b8e64a86ab7a4"
+    },
+    "vendor/iced_graphics-icon-probe/src/geometry/stroke.rs": {
+      "bytes": 2804,
+      "git_blob": "88a5fd7b58d1fb48df2db09b95d1a9c4e080194c",
+      "sha256": "9e75ead9f7353d30f29731d11fc997bacd35d438cbe406a972bb8ca76b138580"
+    },
+    "vendor/iced_graphics-icon-probe/src/geometry/style.rs": {
+      "bytes": 473,
+      "git_blob": "de77eccc390f214f05fe33346ed0672a4bf14dec",
+      "sha256": "26003a38a450a876ec985a40acd39a8d6a93af4d7e86f5a8040aea84a5dbd468"
+    },
+    "vendor/iced_graphics-icon-probe/src/geometry/text.rs": {
+      "bytes": 7523,
+      "git_blob": "867ae4fca9370d18e3631a8dc46eb13b30fe02dc",
+      "sha256": "8ea5d201d35685dc9617175371b5b89105dd20b7f4834ccc41080acdb545488c"
+    },
+    "vendor/iced_graphics-icon-probe/src/gradient.rs": {
+      "bytes": 5728,
+      "git_blob": "542617214ac1c861c3d2aa8c0fb84c3a3a1945b5",
+      "sha256": "4cc08015777f01c87b515921ee633d2604b0fd3302db479fc1f0686a29ff3849"
+    },
+    "vendor/iced_graphics-icon-probe/src/image.rs": {
+      "bytes": 5246,
+      "git_blob": "c05d749911e765d65c652aa4f7e2c0819a6ec2d4",
+      "sha256": "e614524b91c22dc6b0390ea3d1b6baf6bd6aac989e9f68ef0ed8b79eb1dd4e3f"
+    },
+    "vendor/iced_graphics-icon-probe/src/image/storage.rs": {
+      "bytes": 775,
+      "git_blob": "4caa61410fe28573e2b31183dd5af4fdac65627e",
+      "sha256": "8557740bf78999487732e4aa036bb1c8c63985ec2e4f6e8331d5e0847d7600d0"
+    },
+    "vendor/iced_graphics-icon-probe/src/layer.rs": {
+      "bytes": 7254,
+      "git_blob": "31cfe68a5f0f4ad0e440f4f487d639bf534fae84",
+      "sha256": "7322acf93ff950c70e85795aa4021d9f9244cd3ef77abbd7cc159f94c1e03bbf"
+    },
+    "vendor/iced_graphics-icon-probe/src/lib.rs": {
+      "bytes": 1113,
+      "git_blob": "ff5f39c453ac9e0f624ef5c713bab44b3c7018f5",
+      "sha256": "2c8ec47bc7bcf1e225c873bae4cbe65d786b01041a99f0358fe5a764a2a7d84c"
+    },
+    "vendor/iced_graphics-icon-probe/src/mesh.rs": {
+      "bytes": 5781,
+      "git_blob": "9e11635461167c3de3b51038a51653cf4abd442d",
+      "sha256": "ffdded36d1d7cb86378996eb049c7747e1269e084cda60f4dac2e5f850a211ac"
+    },
+    "vendor/iced_graphics-icon-probe/src/settings.rs": {
+      "bytes": 1474,
+      "git_blob": "7432a78b057faff06ba9d4a0aa28d47ab3e85ad7",
+      "sha256": "ffb62e0c8db75a9c8c51e3931db5dfb0dce82e01004ac62a4962261d9313bd79"
+    },
+    "vendor/iced_graphics-icon-probe/src/shell.rs": {
+      "bytes": 1137,
+      "git_blob": "55004d7dc61f2c80dbfdb42f8d8de8765a831d54",
+      "sha256": "67610df10e0edb96dbd4c063e6403a133b912c43cacc305423910b12b81a185f"
+    },
+    "vendor/iced_graphics-icon-probe/src/text.rs": {
+      "bytes": 11532,
+      "git_blob": "70e9d1bda24192b2903cb243ad8112f8aee5677c",
+      "sha256": "4dca72a9688685a0377e98284ad2a54f214a7bcabf6485c414db5ddf231f99cd"
+    },
+    "vendor/iced_graphics-icon-probe/src/text/cache.rs": {
+      "bytes": 4221,
+      "git_blob": "14b06cfdff7bdcb281c9b630f6f098db2b719a66",
+      "sha256": "85c22d1116d8292395aa7f9c1c1d231e30221fd7863c71582e96d3add7b08a8f"
+    },
+    "vendor/iced_graphics-icon-probe/src/text/editor.rs": {
+      "bytes": 29504,
+      "git_blob": "416158d37bce7908f87200c4dfa10ea9456a945c",
+      "sha256": "b12c4e645a4db26c79e421a88c2127c8c20b7ff0f5a6fae9a8e050f40bf39567"
+    },
+    "vendor/iced_graphics-icon-probe/src/text/paragraph.rs": {
+      "bytes": 13709,
+      "git_blob": "99c592e72522a5b105d40de156c6cb05960dc0cb",
+      "sha256": "f8f4dacd2c0c3324e15dd9677c7e38417d04716d39fabe595bef78bde4ac46d9"
+    },
+    "vendor/iced_graphics-icon-probe/src/viewport.rs": {
+      "bytes": 1602,
+      "git_blob": "ea4cd8b2cf640242269bb9a3e4b00ecfaa656011",
+      "sha256": "3270e2a54312cd4c48ee20e1daa181725cccd7fd3d6c3e106706c2edb774acc9"
+    },
+    "vendor/iced_tiny_skia-icon-probe/.cargo_vcs_info.json": {
+      "bytes": 103,
+      "git_blob": "8de5fbdeaeb988422c09aef06d10041445db53ca",
+      "sha256": "7fb6abad585de7d8016fde92047d24574cdfc2a29bb57491e8839671cf894efb"
+    },
+    "vendor/iced_tiny_skia-icon-probe/Cargo.toml": {
+      "bytes": 2563,
+      "git_blob": "cfc39ddcd549ac18dec66a087b8c47e7052e2999",
+      "sha256": "8f83ee815aec2f69de81634fe5d8399f5ac069857fe676dc157506aea42b39fb"
+    },
+    "vendor/iced_tiny_skia-icon-probe/Cargo.toml.orig": {
+      "bytes": 897,
+      "git_blob": "a01110cabf7c164089d5e156010f476680c7e200",
+      "sha256": "f2168fa90b31032503787531415a5b0662186f2e371afcca3b051d2d16836a99"
+    },
+    "vendor/iced_tiny_skia-icon-probe/LICENSE": {
+      "bytes": 1073,
+      "git_blob": "f1148e26eac8202a1c2a170b41aa766d7dbb0c8d",
+      "sha256": "fc9086ba4eba4b77e4c603906362742bc3715ffa2c7810c6074fe7780d3a0398"
+    },
+    "vendor/iced_tiny_skia-icon-probe/src/engine.rs": {
+      "bytes": 27768,
+      "git_blob": "d23a40c4ba6bcb36c004c0baafb4f47aee2a5c93",
+      "sha256": "e127c9156b39ce8f355f81aeae2dba3417b60623ce48ceabd50367b3c3456f13"
+    },
+    "vendor/iced_tiny_skia-icon-probe/src/geometry.rs": {
+      "bytes": 14719,
+      "git_blob": "a45d95221374d8908689f655bec129938a54bf90",
+      "sha256": "8b6c53c2a31c2aa1e359ecf084900961681c117dddd14fcd829561bd917c5bbc"
+    },
+    "vendor/iced_tiny_skia-icon-probe/src/layer.rs": {
+      "bytes": 11010,
+      "git_blob": "92ef6a9b53facac627f5e84e12cdb2571ece733a",
+      "sha256": "929db2f028d20e0cb485beed28aa1c6362929f4d281cc76fafd9eab38e2715a6"
+    },
+    "vendor/iced_tiny_skia-icon-probe/src/lib.rs": {
+      "bytes": 13138,
+      "git_blob": "e799a50192b1958d272b8b869c52360fde072846",
+      "sha256": "ee8c521dd4406160e199143bbd51ad0c6147d2efd4d2ba63c33f730c8a7d9c3e"
+    },
+    "vendor/iced_tiny_skia-icon-probe/src/primitive.rs": {
+      "bytes": 1065,
+      "git_blob": "5de51047e229f87d7286c73c3e9f61c615ee50db",
+      "sha256": "fe921bf12924e7a9ae8b426bfe1cc1dd08df488010d11c375814f28b50ac5521"
+    },
+    "vendor/iced_tiny_skia-icon-probe/src/raster.rs": {
+      "bytes": 4275,
+      "git_blob": "e580419250c758c7968d3a28f58bdae8b6ee0d91",
+      "sha256": "4db53edb905af7f1945ee393934d02ea6943e358c5c7bb2059e8ecbe21e6be46"
+    },
+    "vendor/iced_tiny_skia-icon-probe/src/settings.rs": {
+      "bytes": 821,
+      "git_blob": "672c49f32d160a9a6c1616dbd4c0bf82946f2cd3",
+      "sha256": "48d1224197b9bd310090c3ecbcf4a01627158c540e5d4c88201059f19c0ef5c7"
+    },
+    "vendor/iced_tiny_skia-icon-probe/src/text.rs": {
+      "bytes": 10444,
+      "git_blob": "add4dee88656b458e842300c83424c4f6c16e760",
+      "sha256": "35a355932757ec896551a9ef2b4c8bdca4e1a9153dd176f059d6fada1c37d9cb"
+    },
+    "vendor/iced_tiny_skia-icon-probe/src/vector.rs": {
+      "bytes": 6988,
+      "git_blob": "5f157f1a92269713378d52c8d26d88b5921156af",
+      "sha256": "dd766213657c5647279f6bb1a7a99df24c2722f7bcf6feb4f27faf8a72622019"
+    },
+    "vendor/iced_tiny_skia-icon-probe/src/window.rs": {
+      "bytes": 64,
+      "git_blob": "d8d9378e162ed24e8c281422e7caee6a1cf43a3f",
+      "sha256": "e9057fd6faa34064bd1202df01c76332f896dec635f8c8d7985ec8054437fe8c"
+    },
+    "vendor/iced_tiny_skia-icon-probe/src/window/compositor.rs": {
+      "bytes": 7379,
+      "git_blob": "404948fd22b0e8ffe46d0aa4fd8caa45bb122ba9",
+      "sha256": "39c7857c67ef73994515ceb4a37aed16ff845609ce7cb89c494387770c1da46c"
+    },
+    "vendor/iced_wgpu-icon-probe/.cargo_vcs_info.json": {
+      "bytes": 98,
+      "git_blob": "1eb080784523102698dd0ddd4d87c2bd46edd8c1",
+      "sha256": "8da515f9f39d8b237c09dd08bebc16f5b0c908189e3ed5e69273973e51078cf9"
+    },
+    "vendor/iced_wgpu-icon-probe/Cargo.toml": {
+      "bytes": 2815,
+      "git_blob": "b80d3cf0e8c16ac53df82154c04e08abf1990865",
+      "sha256": "25b9c6ee060874ed93645f49d1ec0e8056378a187ebb5660c97b8cef71380675"
+    },
+    "vendor/iced_wgpu-icon-probe/Cargo.toml.orig": {
+      "bytes": 1063,
+      "git_blob": "9995823b3f2a806ff9a7421f1bdbf4d63613989e",
+      "sha256": "1e4a121045496dac54ec2b923eefdadd34fdd824ed8bcd3f7025f09240c28ca9"
+    },
+    "vendor/iced_wgpu-icon-probe/LICENSE": {
+      "bytes": 1073,
+      "git_blob": "f1148e26eac8202a1c2a170b41aa766d7dbb0c8d",
+      "sha256": "fc9086ba4eba4b77e4c603906362742bc3715ffa2c7810c6074fe7780d3a0398"
+    },
+    "vendor/iced_wgpu-icon-probe/README.md": {
+      "bytes": 1067,
+      "git_blob": "8e9602ea6230e059a7a65dd3023653bc69d80419",
+      "sha256": "71cb63fd6d0255a14ee7e2f2dc6aad9e9568f30438eb22c0fda57c519ea0dee7"
+    },
+    "vendor/iced_wgpu-icon-probe/src/buffer.rs": {
+      "bytes": 3542,
+      "git_blob": "172922da37f99d12c8c3e77130b207530aa75622",
+      "sha256": "8d78b9a190322038e2389c49a284ee6a58f7d8c32ef29227d51b5d927d2dcbb8"
+    },
+    "vendor/iced_wgpu-icon-probe/src/color.rs": {
+      "bytes": 7531,
+      "git_blob": "52fe84633c9f702dacfb1ee19262ccfa6754dbe1",
+      "sha256": "23cd76f80606b28d75b317f208cfa1b33813e3c629ad02fd5e0ba9f125fc66fa"
+    },
+    "vendor/iced_wgpu-icon-probe/src/engine.rs": {
+      "bytes": 2147,
+      "git_blob": "d86499eb6a9a47b72a40d044c5494d325dfff5b6",
+      "sha256": "ce8d9d294c2aa92f127a7cf9b97a581a9ab0711c34ac38d96eede374b3b60842"
+    },
+    "vendor/iced_wgpu-icon-probe/src/geometry.rs": {
+      "bytes": 22953,
+      "git_blob": "c1433c4541990c2fc58918b62aea1c9a61e5b053",
+      "sha256": "57cdcad6b837722021627da243f32ebeaa365512279f8b03f91b3923409d6d3c"
+    },
+    "vendor/iced_wgpu-icon-probe/src/image/atlas.rs": {
+      "bytes": 18164,
+      "git_blob": "bbd71d4e7e59aca5eedf1e9261edc5474505527d",
+      "sha256": "847adb21d9942b45fbc8af9705a0ebf4b7cd461af16d6ba8ca661ebeecf3bac2"
+    },
+    "vendor/iced_wgpu-icon-probe/src/image/atlas/allocation.rs": {
+      "bytes": 1273,
+      "git_blob": "295a7a132910fb063c5cf008f68f704932924310",
+      "sha256": "89c5b4fc10e7caadc7307a7758c9020b77892004947c96e024a64fc7230be704"
+    },
+    "vendor/iced_wgpu-icon-probe/src/image/atlas/allocator.rs": {
+      "bytes": 2794,
+      "git_blob": "263619f6ecc64cccf796962124cf666037786cf3",
+      "sha256": "fbcf74eed8d716c7d920e5b9a12f3e8c33e9a2508129d38a7db15bcef2d33220"
+    },
+    "vendor/iced_wgpu-icon-probe/src/image/atlas/entry.rs": {
+      "bytes": 552,
+      "git_blob": "7e4c92a2c777d0b00b303906df0966ffb76dcc97",
+      "sha256": "e97cccf3b74286e6d76f3b206afb3f1563a4223a10d4908dab9d1fab08d7a9c6"
+    },
+    "vendor/iced_wgpu-icon-probe/src/image/atlas/layer.rs": {
+      "bytes": 414,
+      "git_blob": "fd6788d9cf5793fe72c1b59cbaf18519f009b51d",
+      "sha256": "0f3b7fe100b308180ee51a443ef7d813a754f6c3966fbfc3a709d552989ce40c"
+    },
+    "vendor/iced_wgpu-icon-probe/src/image/cache.rs": {
+      "bytes": 18779,
+      "git_blob": "5e8059e8edd6c28bb4bb056adf0f10a2719fbdc6",
+      "sha256": "825aa022d61bbd679bc6ea63b9f010b569a016f2cbd8c703f9059c49770a3b03"
+    },
+    "vendor/iced_wgpu-icon-probe/src/image/mod.rs": {
+      "bytes": 23971,
+      "git_blob": "ba98f44321f44df615ef5132c3c26b508b2e7c3e",
+      "sha256": "9d95459954e0e901f1755a8e8525d999fd1a33853287337ae17fb70434734b83"
+    },
+    "vendor/iced_wgpu-icon-probe/src/image/null.rs": {
+      "bytes": 279,
+      "git_blob": "d0d74cfc136992e7a3ad6dab0a1bffd2fb4308ce",
+      "sha256": "be975aab629093639ff6509139b025f98dde11958e61f35be4d5f390f900c45f"
+    },
+    "vendor/iced_wgpu-icon-probe/src/image/raster.rs": {
+      "bytes": 3178,
+      "git_blob": "881e75e3dfd62a5f3b70b7c10d37df332f5f0556",
+      "sha256": "5a477223977f8b2769d9d49c52dfee08697c39dc4bca13899cad6225220db7ea"
+    },
+    "vendor/iced_wgpu-icon-probe/src/image/vector.rs": {
+      "bytes": 7239,
+      "git_blob": "0704a966ed9f467a3d5460115ca3381b272ea4a3",
+      "sha256": "434f1afd1e5688d477f7d077a25a047357e3e1631684cd7116c0b7a8afd2c019"
+    },
+    "vendor/iced_wgpu-icon-probe/src/layer.rs": {
+      "bytes": 10081,
+      "git_blob": "c61730b66978d87c937f3b2345004f0166f7e9d5",
+      "sha256": "9e4f65c4613b30a89f5984d04fe164862e0b199dffbf37ef3955a608d76b572a"
+    },
+    "vendor/iced_wgpu-icon-probe/src/lib.rs": {
+      "bytes": 31125,
+      "git_blob": "8ab93fa86294ac2e2a1dac56d3e743f13559b72f",
+      "sha256": "eebdec2b382b817057cca8b5299b3553a8fa038d5d0bbd54bbd44d5036f5025c"
+    },
+    "vendor/iced_wgpu-icon-probe/src/primitive.rs": {
+      "bytes": 7019,
+      "git_blob": "4c18bb6a011551ce858a06b7b15a0ac029e59d0b",
+      "sha256": "1546d83b048b763c0561b9256db023a7d4c2fc6d026076ae083e495d09d4f305"
+    },
+    "vendor/iced_wgpu-icon-probe/src/quad.rs": {
+      "bytes": 9961,
+      "git_blob": "31bf69cfb24444de30cbfee11fd09e793bb18785",
+      "sha256": "4cf36df46965e6cfb3392ad796890d00a3fe04971635e0b7dc3c8919eb6d9014"
+    },
+    "vendor/iced_wgpu-icon-probe/src/quad/gradient.rs": {
+      "bytes": 6461,
+      "git_blob": "6a5eed8dcd40caf70996acfe769d6a995e0f850d",
+      "sha256": "d5d8e4bda0bd280eb3bc3329eb7d2cab0e1cf9c93ec9e8620c04d9a039f28fde"
+    },
+    "vendor/iced_wgpu-icon-probe/src/quad/solid.rs": {
+      "bytes": 5419,
+      "git_blob": "7e48358ed18807eeed01b937e97efa609fa4df81",
+      "sha256": "c88f2b512d6c00aa3dfbe11be6927996523b4c9d385ae934279be907eac3d67d"
+    },
+    "vendor/iced_wgpu-icon-probe/src/settings.rs": {
+      "bytes": 2714,
+      "git_blob": "646263b7b151a6a8a6a81738acd9c6eaa71282aa",
+      "sha256": "a365aa479ec2b6e9bfbcfce2e32ec9d77350c1977fbf48c0856f496382aead33"
+    },
+    "vendor/iced_wgpu-icon-probe/src/shader/blit.wgsl": {
+      "bytes": 924,
+      "git_blob": "5e600de4fee5a4b3075eab81bbd59d8392cc5d2b",
+      "sha256": "a3ead61c77980f7c9ed5184e54b057b11b4d29ecf9bc0e57fe0721c9dcbb7a82"
+    },
+    "vendor/iced_wgpu-icon-probe/src/shader/color.wgsl": {
+      "bytes": 384,
+      "git_blob": "a80663689d024580998494ec2383331481043ebd",
+      "sha256": "ce0890df18d0b31449ca5ebb27a5add7437c57e5684ddb55445c8e6e0a7e95d7"
+    },
+    "vendor/iced_wgpu-icon-probe/src/shader/color/linear_rgb.wgsl": {
+      "bytes": 121,
+      "git_blob": "a5cf45d4fa6f203b5b7f56adf4dabd250bab62f5",
+      "sha256": "0759c36e19c10d3bc22fbccfff798d0b86549eeb3bfe75b15894b129c7979917"
+    },
+    "vendor/iced_wgpu-icon-probe/src/shader/image.wgsl": {
+      "bytes": 4661,
+      "git_blob": "3a237c36a961420d20064d806455ecedb0467f05",
+      "sha256": "2eb4b3bb31095330b3a04b5736ad18b05ed9e9c5634a87a041136e80220227af"
+    },
+    "vendor/iced_wgpu-icon-probe/src/shader/quad.wgsl": {
+      "bytes": 430,
+      "git_blob": "f8258a4ec387a069c6a01f1dbcbad0d0d70f6b45",
+      "sha256": "1d55963b477c51b193156301a80948b6885ed890dd8b48cbf982a867823c5fa8"
+    },
+    "vendor/iced_wgpu-icon-probe/src/shader/quad/gradient.wgsl": {
+      "bytes": 6158,
+      "git_blob": "7c7a6e45f03cd5de82f3ec1f679a65aa2f165643",
+      "sha256": "b1ffe24f8d3c58f913973340690674902aa2c64a9320107672bf0138267425a6"
+    },
+    "vendor/iced_wgpu-icon-probe/src/shader/quad/solid.wgsl": {
+      "bytes": 3676,
+      "git_blob": "2a07e3fa080714734d9ec4b85e9836a039346433",
+      "sha256": "3fb50f6d68cafe8e6b27740275793046ceaf2c9c9673d8a2c80037404dfa6ada"
+    },
+    "vendor/iced_wgpu-icon-probe/src/shader/triangle.wgsl": {
+      "bytes": 101,
+      "git_blob": "e4c193444da2336c4ef7490ff954f27e57c1d7b5",
+      "sha256": "bcfa1ab1a837981fed3028bb838ee42e0b8cc35ff72c7f2d0ec04ed8e860d4a6"
+    },
+    "vendor/iced_wgpu-icon-probe/src/shader/triangle/gradient.wgsl": {
+      "bytes": 3906,
+      "git_blob": "31a48026925fad5c51913853018b7da1cfcf5678",
+      "sha256": "eac4280abdeb82b4c5175829e2324befad0ce3382a2557e6614dd9e5be02cfd8"
+    },
+    "vendor/iced_wgpu-icon-probe/src/shader/triangle/solid.wgsl": {
+      "bytes": 562,
+      "git_blob": "b0d8057bfc53e263d25e6009bed8cce2f4f9c64e",
+      "sha256": "30a9f9ba7557c7514f49f76e92b481870fd828edb6c642abe09791d710bdd380"
+    },
+    "vendor/iced_wgpu-icon-probe/src/shader/vertex.wgsl": {
+      "bytes": 266,
+      "git_blob": "e6af6fc008d9e241eb948b030a5c7796a487cc21",
+      "sha256": "89d3a0e0b2ac9686a6038223c0669ff8980d08b0cea6d589237089a9b4fd12cc"
+    },
+    "vendor/iced_wgpu-icon-probe/src/text.rs": {
+      "bytes": 19836,
+      "git_blob": "16efa092c5d77d00f92cad9cbb6f1fab4f2b0635",
+      "sha256": "cd21bc068a062989a53bf471ca8c4f7cc12af69fb34968ba678d861d4cc66c70"
+    },
+    "vendor/iced_wgpu-icon-probe/src/triangle.rs": {
+      "bytes": 31135,
+      "git_blob": "fa5ecb9c3bd42c91c767ed9040791b92d71e582d",
+      "sha256": "67004c67e4f401c1e3ab0687fad2fe16805bb944b906af95de1b6545cb77de57"
+    },
+    "vendor/iced_wgpu-icon-probe/src/triangle/msaa.rs": {
+      "bytes": 12501,
+      "git_blob": "8ca4946157c581d0313f85f94c5518cd3719619a",
+      "sha256": "86c6319d50274fafcf775a759eedb0ae6fd8fc7e3f351c31688c690fd2fde3d8"
+    },
+    "vendor/iced_wgpu-icon-probe/src/window.rs": {
+      "bytes": 118,
+      "git_blob": "9545a14e5bbd70604d4ca5cf635154f30b67a1e6",
+      "sha256": "c5ad22a5dfa56dff4bdbd0a2adf5b9f9e985bae30ed4c590eaf2a32e5c42463f"
+    },
+    "vendor/iced_wgpu-icon-probe/src/window/compositor.rs": {
+      "bytes": 11962,
+      "git_blob": "f612c80ff9f312905a3591e392b7ec038c2851a6",
+      "sha256": "470130a4269e2342bb96cdae4da10c9719df468f9a4ae4a4f288ef162c2b385e"
+    },
+    "vendor/icon-probe-provenance.json": {
+      "bytes": 21968,
+      "git_blob": "982848b7e6df9b28660f01ea4f43902dcc83474f",
+      "sha256": "4ad10ca095dfeaf9c9ea135c54f567d1f0b30b8b804c56141ac2f059a9abd777"
+    }
+  },
+  "schema": 1,
+  "scope": "source materialization only; atomic import and legacy guard migration pending",
+  "source_head": "1d0af48ed4f65dd43ce04832a65530f73532e671",
+  "technical_head": "3fbd4b5a8d79845f9edcfd1a14d0dc76022c2eaf"
+}

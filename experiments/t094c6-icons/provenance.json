@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "source_repo": "lucide-icons/lucide",
+  "source_commit": "f12b0de177fbc2a6795e99be065887e72b237123",
+  "icons": [
+    {
+      "codepoint": "E800",
+      "name": "chevron-down",
+      "svg_blob": "e70d30b88399a721cd5d20d0d26756608cf8c42b",
+      "metadata_blob": "819cdc10bcd356ac69e65d4ee1ed14e11ba9fd11",
+      "contributors": [
+        "colebemis"
+      ]
+    },
+    {
+      "codepoint": "E801",
+      "name": "book-open",
+      "svg_blob": "6906352100b65a53ff9572db0e8695c89d79d61c",
+      "metadata_blob": "f3a1134d8cab41bcf2c662ecf9fbf6fdb9cad0be",
+      "contributors": [
+        "colebemis",
+        "csandman",
+        "ericfennis"
+      ]
+    },
+    {
+      "codepoint": "E802",
+      "name": "arrow-up",
+      "svg_blob": "50a81cb370d77bccdab4e91c1aeff36b763cdfbf",
+      "metadata_blob": "c3c48fec4c526dcb55413e001e5af94a161e804f",
+      "contributors": [
+        "colebemis",
+        "ericfennis"
+      ]
+    },
+    {
+      "codepoint": "E803",
+      "name": "arrow-down",
+      "svg_blob": "3244b63e3147e5e8b359f20458106bc74572d331",
+      "metadata_blob": "1ead570c10228e51908c8e9b60a4cb4931562703",
+      "contributors": [
+        "colebemis",
+        "ericfennis"
+      ]
+    },
+    {
+      "codepoint": "E804",
+      "name": "arrow-left",
+      "svg_blob": "b40bff851c85eff44f678eb7984fc6070d7ea721",
+      "metadata_blob": "d1dc1695a77c2cfa41559eab187d482cd4310483",
+      "contributors": [
+        "colebemis",
+        "ericfennis"
+      ]
+    },
+    {
+      "codepoint": "E805",
+      "name": "arrow-right",
+      "svg_blob": "433ded3fcc5f7bd2b6a59356c6ffe8eceac6b7e3",
+      "metadata_blob": "27af120f9098dbacb3ee11742eff1363fa2cd9e8",
+      "contributors": [
+        "colebemis",
+        "ericfennis"
+      ]
+    },
+    {
+      "codepoint": "F00C",
+      "name": "check",
+      "svg_blob": "5abe1527434e7b251bde0661f99af96178976d8c",
+      "metadata_blob": "6c97aef9b2bbcf6ece9b2586b8a28b57e18525e6",
+      "contributors": [
+        "colebemis"
+      ]
+    }
+  ],
+  "licenses": [
+    {
+      "name": "LUCIDE-ISC.txt",
+      "repository": "lucide-icons/lucide",
+      "ref": "f12b0de177fbc2a6795e99be065887e72b237123",
+      "path": "LICENSE",
+      "blob": "325e8ff0aae2dde3134c1ceed780a11d7bd8f544"
+    },
+    {
+      "name": "FEATHER-MIT.txt",
+      "repository": "feathericons/feather",
+      "ref": "v4.29.2",
+      "path": "LICENSE",
+      "blob": "1f4f4336baff1185dc78ae9e78cac46628dcc869"
+    },
+    {
+      "name": "ICED-MIT.txt",
+      "repository": "iced-rs/iced",
+      "ref": "0.14.0",
+      "path": "LICENSE",
+      "blob": "f1148e26eac8202a1c2a170b41aa766d7dbb0c8d"
+    },
+    {
+      "name": "FEATHER-FORK-MIT-2017.txt",
+      "repository": "feathericons/feather",
+      "ref": "b15b4a7535d83172d7dee408b4cf099b0550bdcb",
+      "path": "LICENSE",
+      "blob": "b869713b76ff3102aec0fb570d694e60ee82ff30"
+    },
+    {
+      "name": "FEATHERITY-ISC-2020.txt",
+      "repository": "lucide-icons/lucide",
+      "ref": "0345dc120859594d7703998f52578dbd61ea55a2",
+      "path": "LICENSE",
+      "blob": "d9d31bd1ade74bc79ad332c38bbcf35687298df9"
+    },
+    {
+      "name": "LUCIDE-ISC-2020.txt",
+      "repository": "lucide-icons/lucide",
+      "ref": "11c6a2e9173dc46f714f215c0704ef71bd5b79af",
+      "path": "LICENSE",
+      "blob": "66cc022075c703876c0506bc40290cf4015e3a29"
+    }
+  ],
+  "feather_ancestry": {
+    "feather_commit": "b15b4a7535d83172d7dee408b4cf099b0550bdcb",
+    "lucide_initial_commit": "433bbae4f1d4abb50a26306d6679a38ace5c8b78",
+    "identical_git_tree": "d5c5bae1cdf4ff793e2804ecf10104b04f11af01",
+    "original_mit_blob": "b869713b76ff3102aec0fb570d694e60ee82ff30",
+    "all_seven_original_svg_blobs": {
+      "chevron-down": "bda8e89f094e0a004c4f49f9405ed26677a78015",
+      "book-open": "c0a279d30b5b818d2dd36076098c517da2481f87",
+      "arrow-up": "f1ff621b675b4390cd032addd70aa473b25e0bf4",
+      "arrow-down": "708e35fc40f766f38f15ab7247740e3d9642c3ad",
+      "arrow-left": "ce06f882787f8e14ab984c301dc50f3957aaf909",
+      "arrow-right": "5c5494fe735138b32b3bda33fe1d1ef03de740e5",
+      "check": "80aaf846f219b1abc884f6b141e09b3541cc0b00"
+    },
+    "scope": "Identical complete source tree at fork; current Lucide SVGs and contributor metadata verified at pinned release. Preserve original and subsequent historical notices; no claim that modified SVGs are byte-identical to 2020 versions."
+  }
+}

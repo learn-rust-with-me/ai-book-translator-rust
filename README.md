@@ -4,8 +4,8 @@
 ## CURRENT DEVELOPMENT PLAN — bàn giao sang hội thoại mới
 
 **Cập nhật:** 2026-12-10 (Asia/Bangkok). **Version:** v0.9.5 development candidate.  
-**Checkpoint hiện hành:** `T008_WAITING_OPERATOR_UAT_AND_DISTRIBUTION_REVIEW`.  
-**Ưu tiên duy nhất tiếp theo:** **T008 — Operator UAT & Distribution Readiness (14/14 ô NOT RUN; không release)**.
+**Checkpoint hiện hành:** `T008A_PREPARED_WAITING_OPERATOR_EXECUTION`.  
+**Ưu tiên duy nhất tiếp theo:** **T008A — Execute Windows/Linux operator UAT and independent package verification (14/14 ô NOT RUN; không release)**.
 
 Mục này là nguồn trạng thái hiện hành; các checkpoint, cảnh báo chưa biên dịch và hướng dẫn bootstrap ở phần lịch sử phía dưới không phải trạng thái mới nhất. Không mặc định đọc README của master: master chưa được phép merge. Đọc trực tiếp README trên [nhánh tích hợp](https://github.com/learn-rust-with-me/ai-book-translator-rust/blob/integration/t007-permanent-icon-vendor/README.md).
 
@@ -77,6 +77,8 @@ T007C technical prerequisite đã PASS. T008 sẵn sàng bàn giao cho operator,
 - Rà soát native dependency/CVE/sandbox, toàn bộ notice phân phối, independent human code/security/release review và IdP/provider interoperability theo các gate còn tồn tại.
 - Tiny-Skia exact archive revision `0ecf60664df7b8ac7d7aef5f7279d5323027f693` vẫn chưa xác minh. Owner đã chấp nhận content-equivalent release `df71aa93b9750b20f45dcc4b2137c6c15488e3ee` và historical attribution cho T007 staging riêng, không phải legal certification, merge hay release approval.
 - Trước bất kỳ mainline merge nào, cần kiểm tra actual PR merge SHA, branch rules, exact CI và phê duyệt riêng. Không sửa PR #5, không merge master, không release, không force-push, không xóa nhánh hoặc bỏ gate T008.
+
+T008A.0 preparation completed: [operator preparation](specs/003-deterministic-icon-font/t008-operator-preparation.md) and [blank evidence matrix](security/evidence/t008-operator-preparation.json). Actual hosts, packages and native review remain unexecuted. Next: execute on frozen candidate, record sanitized evidence; T008B remains open.
 
 ### 6. Evidence và các pin kỹ thuật
 

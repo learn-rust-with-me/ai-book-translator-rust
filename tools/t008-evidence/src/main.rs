@@ -1,7 +1,10 @@
+mod sha256;
+mod host;
 use std::{env, fs, io::{self, Write}, path::Path, process::{Command, ExitCode}};
 
 const HEAD: &str = "904fe94cbcd6cdc07852601a943e3ad8c55b496e";
 const TREE: &str = "b2157293aae2eee023c58316d17a7e4082747bd6";
+const LOCK_SHA256: &str = "982f589e909363f90e2fb65506f854254fbf95fb5c9c7fc5cd2b13b00556d8d3";
 const LOCK_BLOB: &str = "ae7aed1c2622d1ddb15f511473d44c7f08fab0aa";
 
 fn git(root: &Path, args: &[&str]) -> Result<String, &'static str> {
@@ -44,6 +47,10 @@ fn preflight(root: &Path) -> Result<(), &'static str> {
     if !metadata.is_file() || metadata.file_type().is_symlink() || metadata.len() != 146828 {
         return Err("invalid lockfile");
     }
+    let bytes = fs::read(root.join("Cargo.lock")).map_err(|_| "lock read failed")?;
+    if bytes.len() != 146828 || sha256::hex(&bytes) != LOCK_SHA256 {
+        return Err("Cargo.lock SHA-256 mismatch");
+    }
     validate(
         &git(root, &["rev-parse", "HEAD"])?,
         &git(root, &["rev-parse", "HEAD^{tree}"])?,
@@ -66,7 +73,7 @@ fn report(os: &str, arch: &str) -> Result<String, &'static str> {
         }
     }
     Ok(format!(
-        r#"{{"schema":1,"task":"T008A.1a","status":"PREFLIGHT_VERIFIED_ONLY","candidate_sha":"{HEAD}","candidate_tree":"{TREE}","lock_git_blob":"{LOCK_BLOB}","os":"{os}","arch":"{arch}","desktop_verified":false,"physical_gpu_verified":false,"operator_matrix":[{}],"merge_authorized":false,"release_authorized":false}}"#,
+        r#"{{"schema":1,"task":"T008A.1b","status":"PREFLIGHT_VERIFIED_ONLY","candidate_sha":"{HEAD}","candidate_tree":"{TREE}","lock_git_blob":"{LOCK_BLOB}","lock_sha256":"{LOCK_SHA256}","os":"{os}","arch":"{arch}","desktop_verified":false,"physical_gpu_verified":false,"operator_matrix":[{}],"merge_authorized":false,"release_authorized":false}}"#,
         cells.join(",")
     ))
 }
@@ -78,7 +85,12 @@ fn run() -> Result<(), &'static str> {
         return Err("exactly one candidate root required");
     }
     preflight(Path::new(&root))?;
-    let evidence = report(env::consts::OS, env::consts::ARCH)?;
+    let mut evidence = report(env::consts::OS, env::consts::ARCH)?;
+    evidence.pop();
+    evidence.push_str(",\"host_observation\":");
+    evidence.push_str(&host::collect());
+    evidence.push('}');
+    preflight(Path::new(&root))?;
     writeln!(io::stdout().lock(), "{evidence}").map_err(|_| "write failed")
 }
 

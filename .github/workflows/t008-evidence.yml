@@ -37,6 +37,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "candidate rejected" }
           $record = $evidence | ConvertFrom-Json
           if ($record.status -ne "PREFLIGHT_VERIFIED_ONLY" -or $record.operator_matrix.Count -ne 14 -or @($record.operator_matrix | Where-Object status -ne "NOT_RUN").Count -ne 0 -or $record.merge_authorized -or $record.release_authorized) { throw "invalid evidence" }
+          $expected = (Get-FileHash frozen-candidate/Cargo.lock -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($record.lock_sha256 -ne $expected -or $expected -ne "982f589e909363f90e2fb65506f854254fbf95fb5c9c7fc5cd2b13b00556d8d3") { throw "SHA256 mismatch" }
+          if ($record.host_observation.physical_gpu_verified -or $record.host_observation.gpu_evidence_status -ne "OPERATOR_REQUIRED") { throw "GPU evidence incorrectly promoted" }
           cargo run --offline --quiet --manifest-path $manifest -- .
           if ($LASTEXITCODE -eq 0) { throw "wrong candidate accepted" }
           Write-Output "ABT-T008-COLLECTOR-REGRESSION-PASS"

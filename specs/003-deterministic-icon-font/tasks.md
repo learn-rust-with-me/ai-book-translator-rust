@@ -57,4 +57,6 @@
 - [ ] T008A.1 Execute preflight and 14 operator cells on actual target hosts; collect independent package verification and sanitized evidence.
 - [ ] T008B.1 Collect actual native binary inventory and applicable CVE/notice/isolation evidence; independent review remains required.
 
-- [ ] T008A.1a Accept independent Rust collector exact-head CI: candidate identity, tracked cleanliness, lock blob, privacy-minimal JSON and 14 NOT_RUN cells; implemented, CI pending. See `tools/t008-evidence/README.md`.
+- [x] T008A.1a Accept independent Rust collector exact-head CI: 3 workflows, 6 jobs, 14 collector tests at 0d168621; candidate identity, tracked cleanliness, lock blob, privacy-minimal JSON and 14 NOT_RUN cells. See `tools/t008-evidence/README.md`.
+
+- [ ] T008A.1b Independent SHA-256 and bounded OS/toolchain observations implemented; fresh CI required. GPU model/driver operator evidence remains pending; no physical UAT acceptance.

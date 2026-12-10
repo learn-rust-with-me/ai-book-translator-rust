@@ -4,8 +4,8 @@
 ## CURRENT DEVELOPMENT PLAN — bàn giao sang hội thoại mới
 
 **Cập nhật:** 2026-12-10 (Asia/Bangkok). **Version:** v0.9.5 development candidate.  
-**Checkpoint hiện hành:** `T008A1A_COLLECTOR_WAITING_EXACT_HEAD_CI`.  
-**Ưu tiên duy nhất tiếp theo:** **T008A.1a — nghiệm thu CI của [Rust Evidence Collector](tools/t008-evidence/README.md); 14/14 ô UAT NOT RUN.**
+**Checkpoint hiện hành:** `T008A1B_EXTENDED_COLLECTOR_WAITING_CI`.  
+**Ưu tiên duy nhất tiếp theo:** **T008A.1b — nghiệm thu SHA-256 và host evidence CI; 14/14 ô UAT NOT RUN.**
 
 Mục này là nguồn trạng thái hiện hành; các checkpoint, cảnh báo chưa biên dịch và hướng dẫn bootstrap ở phần lịch sử phía dưới không phải trạng thái mới nhất. Không mặc định đọc README của master: master chưa được phép merge. Đọc trực tiếp README trên [nhánh tích hợp](https://github.com/learn-rust-with-me/ai-book-translator-rust/blob/integration/t007-permanent-icon-vendor/README.md).
 
@@ -80,7 +80,7 @@ T007C technical prerequisite đã PASS. T008 sẵn sàng bàn giao cho operator,
 
 T008A.0 preparation completed: [operator preparation](specs/003-deterministic-icon-font/t008-operator-preparation.md) and [blank evidence matrix](security/evidence/t008-operator-preparation.json). Actual hosts, packages and native review remain unexecuted. Next: execute on frozen candidate, record sanitized evidence; T008B remains open.
 
-T008A.1a: independent std-only Rust collector and dedicated Windows/Linux CI implemented, acceptance pending exact-head regression results. No automatic UAT PASS. Next T008A.1b extends environment/lock evidence; package and native reviews pending.
+T008A.1a accepted at 0d168621: 3/3 workflows, 6/6 jobs, 14/14 collector tests, exact candidate positive and wrong-head negative controls. [Evidence](security/evidence/t008a1a-0d168621-ci.json). T008A.1b implements independent SHA-256 and bounded host version probes; GPU model/driver remain operator-required. Fresh exact-head CI pending. No UAT PASS; package and native reviews pending.
 
 ### 6. Evidence và các pin kỹ thuật
 

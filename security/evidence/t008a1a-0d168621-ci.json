@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "task": "T008A.1a",
+  "status": "ACCEPTED_TECHNICAL",
+  "head": "0d1686211024573fb983bef62768ec8de023e4bd",
+  "branch": "integration/t007-permanent-icon-vendor",
+  "attempt": 1,
+  "runs": [
+    {
+      "id": 48578651875,
+      "jobs": [
+        149265961050,
+        149265961748
+      ]
+    },
+    {
+      "id": 48578652242,
+      "jobs": [
+        149265962470,
+        149265963313
+      ]
+    },
+    {
+      "id": 48578651967,
+      "jobs": [
+        149265961375,
+        149265961896
+      ]
+    }
+  ],
+  "workflow_pass": 3,
+  "job_pass": 6,
+  "collector_test_pass": 14,
+  "collector_logs_reviewed": [
+    149265962470,
+    149265963313
+  ],
+  "negative_control": "candidate SHA mismatch",
+  "marker": "ABT-T008-COLLECTOR-REGRESSION-PASS",
+  "other_jobs_scope": "metadata conclusion only",
+  "operator_uat_executed": 0,
+  "merge_authorized": false,
+  "release_authorized": false
+}

@@ -4,8 +4,8 @@
 ## CURRENT DEVELOPMENT PLAN — bàn giao sang hội thoại mới
 
 **Cập nhật:** 2026-12-11 (Asia/Bangkok). **Version:** v0.9.5 development candidate.  
-**Checkpoint hiện hành:** `T008A2A_WAITING_STANDALONE_DENY_CI`.  
-**Ưu tiên duy nhất tiếp theo:** **T008A.2a — nghiệm thu standalone Cargo Deny sau sửa lỗi tham số CI; 14/14 UAT và 4/4 package NOT RUN.**
+**Checkpoint hiện hành:** `T008A2B_WAITING_ACTUAL_PACKAGE_CI`.  
+**Ưu tiên duy nhất tiếp theo:** **T008A.2b — nghiệm thu CI build/kiểm tra package thực tế trên hosted Windows/Linux; 14/14 UAT và 4/4 operator package NOT RUN.**
 
 Mục này là nguồn trạng thái hiện hành; các checkpoint, cảnh báo chưa biên dịch và hướng dẫn bootstrap ở phần lịch sử phía dưới không phải trạng thái mới nhất. Không mặc định đọc README của master: master chưa được phép merge. Đọc trực tiếp README trên [nhánh tích hợp](https://github.com/learn-rust-with-me/ai-book-translator-rust/blob/integration/t007-permanent-icon-vendor/README.md).
 
@@ -36,7 +36,8 @@ Candidate có hai parent theo thứ tự master và T007 source đóng băng; tr
 | T007C.1 | DONE | Exhaustive Git tree/history review: 460 thay đổi, 78 commits, 106 imported blobs exact; tạo isolated proposed merge |
 | T007C.2 | DONE — technical | 13/13 workflow, 20/20 job PASS tại 904fe94 (attempt 1); 106/106 materialized Git blobs, 140 icon rasterizations, 208 Crossfont checks, security và packaging PASS. [Final evidence](security/evidence/t007c-904fe94-ci-final.json). |
 | T008A.1b | DONE — technical | d4e8779: 3/3 workflow, 6/6 job PASS; 82f3088: 2/2 workflow, 4/4 job PASS. APT retry recovered without source edits. [Final evidence](security/evidence/t008a1b-d4e8779-ci-final.json). |
-| T008A.2a | SECURITY CI REMEDIATION | 89f3c6f: 22/22 verifier tests, fixtures, Clippy, Windows fmt, standalone Audit (16 packages) và root security/build PASS; standalone Deny chưa chạy do CLI argument exit 2. Sửa cách gọi, dùng đúng policy, không waiver. [Evidence](security/evidence/t008a2a-89f3c6f-ci-review.json). |
+| T008A.2a | DONE — technical | 8ed7872: 3/3 workflows, 6/6 jobs PASS; 22/22 verifier tests, committed-lock, exact policy standalone Audit/Deny, Clippy/fmt, root security/build. [Final evidence](security/evidence/t008a2a-8ed7872-ci-final.json). |
+| T008A.2b | HARNESS IMPLEMENTED / WAITING CI | Real frozen Windows ZIP/setup, Linux headless/desktop, independent Rust verifier and isolated CI installer observation. [Spec](specs/003-deterministic-icon-font/t008-actual-package-testing.md), [preparation evidence](security/evidence/t008a2b-ci-preparation.json). Hosted real package 0/4; operator package 0/4; physical UAT 0/14. |
 | T008 | READY FOR OPERATOR / NOT RUN | UAT Windows và Linux desktop thực tế, independent package test, native security, full distribution notices và independent human review |
 | Mainline integration / release | NOT AUTHORIZED | Chỉ thực hiện khi có phê duyệt riêng sau tất cả gate; không tự merge master hoặc release |
 
@@ -88,6 +89,8 @@ T008A.2a: baseline `24730678523907a1eb0ea00dcba468227d3eb48a` verified 2/2 workf
 
 T008A.2a committed-lock review at `89f3c6f40e44448bb9c92f14ac8c15007f559931`: runs 48700375597 and 48700375728 PASS, verifier run 48700375638 FAIL only on Ubuntu job 149698161619 at cargo-deny 0.22.3 invocation (`unexpected argument '--config' found`, exit 2). Both OS 11/11 verifier tests, pinned source/lock, synthetic native archive fixtures and strict Clippy PASS; Windows fmt PASS. Standalone audit ran against 16 packages, then installed Deny successfully; no standalone Deny result, Linux fmt skipped. Correct workflow only: copy exact frozen-approved deny.toml to temporary isolated tool workspace, check byte identity/Git blob, run locked workspace/all-features deny with default config discovery, compare policy/lock unchanged and remove temporary policy. Recheck new exact-head verifier/root Rust/security CI; never waive this gate. [CI review](security/evidence/t008a2a-89f3c6f-ci-review.json). T008A.2b is conditional on technical acceptance; actual operator package checks and all 14 UAT cells remain NOT_RUN.
 
+T008A.2a final technical acceptance at `8ed787260774975d0de6f1e261f852d63546778f`: 3/3 workflows, 6/6 jobs PASS (48701246578, 48701246522, 48701246592, attempt 1), decoded all six logs. Both verifier jobs 11/11, 28 exact source pins, 15 approved registry identities and committed-lock SHA, synthetic native archive regressions, strict Clippy/fmt PASS. Standalone Audit 16 packages, Deny exact policy marker PASS on Linux; root audit 579, root Deny and Gitleaks PASS. [Final evidence](security/evidence/t008a2a-8ed7872-ci-final.json). T008A.2b now has a dedicated hosted CI harness, separately checks out frozen application and accepted verifier, actual locked builds using unchanged packagers, cross-hash and Rust static archive checks, wrong hash controls, trusted locally built Windows installer hash/installed-payload checks, isolated install/help/uninstall and external synthetic sentinel preservation, original packaging/embedded font guards. [Spec](specs/003-deterministic-icon-font/t008-actual-package-testing.md), [preparation evidence](security/evidence/t008a2b-ci-preparation.json). No executable upload or release. Recheck fresh exact-head CI and actual four metadata reports; do not count hosted checks as independent operator custody/physical UAT. Operator 4 packages and 14 cells remain NOT_RUN. No source/lock/policy or frozen ref changes.
+
 ### 6. Evidence và các pin kỹ thuật
 
 | Hồ sơ | Đường dẫn |
@@ -101,6 +104,8 @@ T008A.2a committed-lock review at `89f3c6f40e44448bb9c92f14ac8c15007f559931`: ru
 | Proposed-merge final acceptance | [t007c-904fe94-ci-final.json](security/evidence/t007c-904fe94-ci-final.json) |
 | T008A.1b CI rerun (historical) | [t008a1b-d4e8779-ci-rerun.json](security/evidence/t008a1b-d4e8779-ci-rerun.json) |
 | T008A.1b final acceptance | [t008a1b-d4e8779-ci-final.json](security/evidence/t008a1b-d4e8779-ci-final.json) |
+| T008A.2a final technical acceptance | [evidence](security/evidence/t008a2a-8ed7872-ci-final.json) |
+| T008A.2b real package CI preparation | [spec](specs/003-deterministic-icon-font/t008-actual-package-testing.md), [evidence](security/evidence/t008a2b-ci-preparation.json) |
 | T008A.2a committed-lock CI review | [evidence](security/evidence/t008a2a-89f3c6f-ci-review.json) |
 | T008A.2a lock reconciliation | [evidence](security/evidence/t008a2a-lock-reconciliation.json) |
 | T008A.2a implementation | [spec](specs/003-deterministic-icon-font/t008-package-verifier.md), [evidence](security/evidence/t008a2a-implementation.json) |

@@ -1,6 +1,6 @@
 # T008A.2a — Independent Package Verifier specification
 
-Status: LOCK MATERIALIZED / STANDALONE DENY CI REMEDIATION; acceptance pending. Frozen application candidate 904fe94, tree b2157293aae2eee023c58316d17a7e4082747bd6 remains unchanged.
+Status: ACCEPTED_TECHNICAL at 8ed7872; T008A.2b actual package CI pending. Frozen application candidate 904fe94, tree b2157293aae2eee023c58316d17a7e4082747bd6 remains unchanged.
 
 ## User story and requirements
 - PV-01 independently hash complete ZIP/TAR.GZ bytes before parsing; require externally trusted expected package and binary digests. No implicit trust of package-provided checksum.
@@ -26,3 +26,6 @@ The original resolver stage is completed: four matching exports at dffd799 and 6
 
 
 Committed-lock CI at 89f3c6f: both verifier jobs passed all 11 unit tests and synthetic/native archive fixtures, strict Clippy; Windows fmt passed. Linux standalone Audit ran (16 packages), but Deny 0.22.3 rejected command argument placement, before checking the policy. The workflow now requires an exact frozen-approved temporary policy copy in the isolated workspace and performs locked workspace/all-features Deny. No policy edits or skips; fresh exact-head CI must confirm actual success. See [CI review](../../security/evidence/t008a2a-89f3c6f-ci-review.json).
+
+
+Final technical acceptance at 8ed787260774975d0de6f1e261f852d63546778f: 3/3 workflows and 6/6 jobs PASS, actual standalone Audit/Deny exact-policy marker, locked scope, strict Clippy and fmt on both OS, all required synthetic regressions. [Evidence](../../security/evidence/t008a2a-8ed7872-ci-final.json). Subsequent real package testing is defined in [T008A.2b](t008-actual-package-testing.md); actual operator and physical UAT remain separate.

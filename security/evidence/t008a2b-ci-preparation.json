@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "task": "T008A.2b hosted actual package CI preparation",
+  "status": "HARNESS_IMPLEMENTED_WAITING_CI",
+  "date": "2026-12-11",
+  "accepted_verifier_head": "8ed787260774975d0de6f1e261f852d63546778f",
+  "accepted_verifier_evidence": "security/evidence/t008a2a-8ed7872-ci-final.json",
+  "frozen_candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+  "frozen_tree": "b2157293aae2eee023c58316d17a7e4082747bd6",
+  "workflow": ".github/workflows/t008-real-packages.yml",
+  "harness": "tools/t008-package-acceptance/ci.py",
+  "prior_packaging_artifact_count": 0,
+  "hosted_package_matrix": [
+    {
+      "kind": "windows-portable",
+      "status": "NOT_RUN",
+      "size": null,
+      "sha256": null,
+      "evidence": []
+    },
+    {
+      "kind": "windows-installer",
+      "status": "NOT_RUN",
+      "size": null,
+      "sha256": null,
+      "evidence": []
+    },
+    {
+      "kind": "linux-headless",
+      "status": "NOT_RUN",
+      "size": null,
+      "sha256": null,
+      "evidence": []
+    },
+    {
+      "kind": "linux-desktop",
+      "status": "NOT_RUN",
+      "size": null,
+      "sha256": null,
+      "evidence": []
+    }
+  ],
+  "operator_packages": {
+    "total": 4,
+    "not_run": 4
+  },
+  "operator_uat": {
+    "total": 14,
+    "not_run": 14
+  },
+  "review": {
+    "scope": "New CI-only harness and workflow plus acceptance/spec/evidence documentation; existing runtime, frozen candidate, Rust verifier source, locks, policy and packagers unchanged",
+    "positive": "Four actual package reports, original package checks, setup payload/help/uninstall/sentinel and independent digest comparisons required",
+    "negative": "Report validation mutations, wrong archive/binary hashes and altered installed notice; fail-closed with no waiver",
+    "residual_risk": "Same-runner build and verification, generated uninstaller observational hashes, unsigned local trusted installer, disposable hosted VM not a formal sandbox or separate operator host. No untrusted installer execution, no package upload. Full native/registry notices, parser review, physical UAT, independent operator, human review remain."
+  },
+  "actual_ci_executed": false,
+  "master_merge_authorized": false,
+  "release_authorized": false
+}

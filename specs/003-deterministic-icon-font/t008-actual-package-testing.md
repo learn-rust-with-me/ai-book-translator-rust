@@ -1,0 +1,29 @@
+# T008A.2b — Actual independent development package testing
+
+Status: IMPLEMENTED CI HARNESS / WAITING EXACT-HEAD RESULTS. No real package or physical UAT result claimed by this commit.
+
+## Scope and invariants
+
+- Frozen application SHA 904fe94cbcd6cdc07852601a943e3ad8c55b496e, tree b2157293aae2eee023c58316d17a7e4082747bd6, root Cargo.lock SHA-256 982f589e909363f90e2fb65506f854254fbf95fb5c9c7fc5cd2b13b00556d8d3.
+- Accepted independent Rust verifier SHA 8ed787260774975d0de6f1e261f852d63546778f, tree f2b3094cf17a8a293f9a25b2e7406169fc504c43, tool lock SHA-256 e8a489f9ad90cf1e42398f76575994e797e18ade45b16ef9895cdc34187c9858. [Acceptance evidence](../../security/evidence/t008a2a-8ed7872-ci-final.json).
+- Keep all existing workflows, packagers, policy, application and verifier runtime source unchanged. No bootstrap, package upload, release, provider calls, secrets, real books, or public tunnel.
+
+## Requirements and plan
+
+| ID | Required behavior |
+|---|---|
+| RP-01 | Hosted disposable Windows/Linux runners only. Separate exact frozen source and accepted verifier checkouts, clean tracked state, exact tree/lock preflight, independent registry/pin checks and locked verifier rebuild/tests. Record exact harness SHA and run/attempt. |
+| RP-02 | Execute unmodified frozen build scripts with native prerequisites and trusted runner Inno Setup already installed. Build Windows ZIP/setup and Linux headless/desktop TAR.GZ. Preserve headless observation before desktop build. Never auto-download installer compiler or native DLL. |
+| RP-03 | Capture expected package hashes from trusted local packager output (Linux checksum sidecar) and build-side files, compare hashlib and native SHA-256 tool, copy package into private temporary directory and independently recompute with Rust. Expected executable hashes come from target/release files, not archive entries. |
+| RP-04 | Require actual Rust archive verification reports: 30 Windows portable files, 30 Linux headless files, 31 Linux desktop files; exact notice pins and bounded archive checks. Wrong archive/binary digest controls must fail closed on actual bytes. |
+| RP-05 | Verify locally built Windows setup digest before execution. Run only this trusted candidate setup in disposable Windows hosted VM, private destination, silent/per-user flags, reduced environment, no public distribution. Require Rust installed-payload report for 32 files; binary expected hashes from original build. Generated uninstaller pair hashes are post-install observations only, not pre-install authenticity. Reject altered notice and wrong expected executable digest; restore notice; run installed CLI help; uninstall verified generated uninstaller and verify removal and preservation of separate synthetic sentinel. |
+| RP-06 | Run unchanged legacy package, negative-control, CLI-help and embedded ABT/Fira/six-notice guards on real frozen builds (desktop font guards only for desktop). Validate report schema and deny authorization/UAT claims. Fail on unexpected metadata, command errors, changes to source/lock or missing required evidence. |
+| RP-07 | Log only bounded metadata reports: hashes, counts, filenames, toolchain/OS versions, source/verifier/harness SHA and attempt. Never upload package files or publish release. Mark actual hosted package CI separately from operator package and 14 physical UAT cells. |
+
+## Evidence and acceptance
+
+Workflow `.github/workflows/t008-real-packages.yml` executes on the integration branch. CI helper `tools/t008-package-acceptance/ci.py` is orchestration only, not application runtime. Both jobs must pass on exact harness SHA, and logs must contain exactly four valid `ABT-T008-REAL-PACKAGE-EVIDENCE` observations with correct candidate/verifier/attempt and positive/negative controls, both mode and tracked-clean markers, legacy inventory/CLI-help markers, both applicable embedded font markers, Windows actual install/uninstall observation and unchanged locks. Root Rust/security workflows on new harness SHA must also pass. Review changed paths and preserve old failure evidence; do not weaken safety limits to obtain PASS.
+
+Hosted verification uses a second implementation and build-side hashes, but occurs on the same disposable runner as the build. It does not establish separate operator custody, cross-machine reproducibility, cryptographic publisher authenticity, full installer container parsing, physical GPU or full application UAT. Setup hash-only and observed installed payload are not an installer signature or static container proof. Generated uninstaller hashes are observational. Hosted VM plus private directory/reduced environment is not a formal OS sandbox or network isolation proof. The real operator matrix stays unchanged until actual independent operator checks. All 14 physical cells, native/security/distribution/IdP/human review and separate merge/release approval remain mandatory. No new advisory exceptions.
+
+Next: inspect exact-head hosted CI logs and preserve actual hashes/results in evidence; if failure, correct harness/verifier only after review and rerun relevant gates, never modify frozen candidate. Then perform independent operator package checks on clean target hosts using actual local builds and trusted hashes. Do not upload unsigned executables.

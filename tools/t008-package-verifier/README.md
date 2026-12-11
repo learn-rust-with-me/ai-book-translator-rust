@@ -10,7 +10,7 @@ Use a trusted independently acquired digest of the complete package plus indepen
 
 ## Build and invocation
 
-The separate lock was materialized from four byte-identical actual Cargo resolver exports from Windows/Linux, with 15 reviewed registry identities. CI now requires the exact committed lock (SHA-256 e8a489f9ad90cf1e42398f76575994e797e18ade45b16ef9895cdc34187c9858) and locked metadata, rejects dependency identities/checksums outside the frozen baseline, and runs the locked tests. Final committed-lock CI acceptance is still required before operator use. Never substitute this lock for the application lock. No application dependencies or policy exceptions change.
+The separate lock was materialized from four byte-identical actual Cargo resolver exports from Windows/Linux, with 15 reviewed registry identities. CI now requires the exact committed lock (SHA-256 e8a489f9ad90cf1e42398f76575994e797e18ade45b16ef9895cdc34187c9858) and locked metadata, rejects dependency identities/checksums outside the frozen baseline, and runs the locked tests. Final committed-lock technical CI accepted at 8ed787260774975d0de6f1e261f852d63546778f; see ../../security/evidence/t008a2a-8ed7872-ci-final.json. Actual package and physical operator validation remain required. Never substitute this lock for the application lock. No application dependencies or policy exceptions change.
 
 From repository root after separate lock acceptance:
 
@@ -27,3 +27,6 @@ Invoke the built executable with the following positional arguments (all hashes 
 Success is a JSON observation with one of STATIC_ARCHIVE_VERIFIED_ONLY, INSTALLER_HASH_ONLY, STATIC_INSTALLED_PAYLOAD_ONLY. Failure is nonzero with fixed sanitized diagnostic; no private path or raw payload logged. No observation grants merge/release authorization or sets any operator UAT cell to PASS. Full native notice coverage, embedded font identity checks, signature/provenance, actual install/uninstall, physical GPU, security/human review remain separate.
 
 CI uses synthetic (non-runnable) binary bytes, independently generated fixture archives and native Windows/Linux archive creation. It never publishes binaries or installs the synthetic fixture. The Python helper is CI-only; no Python runtime requirement for the verifier.
+
+
+T008A.2a technical acceptance at `8ed787260774975d0de6f1e261f852d63546778f`: all applicable locked CI, strict security and regression checks PASS. See [final evidence](../../security/evidence/t008a2a-8ed7872-ci-final.json). [T008A.2b hosted real package testing](../../specs/003-deterministic-icon-font/t008-actual-package-testing.md) uses this immutable accepted verifier checkout, separate frozen application build and no public package upload. Operator execution remains separate.

@@ -59,7 +59,8 @@
 
 - [x] T008A.1a Accept independent Rust collector exact-head CI: 3 workflows, 6 jobs, 14 collector tests at 0d168621; candidate identity, tracked cleanliness, lock blob, privacy-minimal JSON and 14 NOT_RUN cells. See `tools/t008-evidence/README.md`.
 
-- [ ] T008A.1b Independent SHA-256 and bounded OS/toolchain observations implemented; fresh CI required. GPU model/driver operator evidence remains pending; no physical UAT acceptance.
+- [x] T008A.1b Independent SHA-256 and bounded OS/toolchain observations implemented and technically accepted; GPU model/driver operator evidence remains pending; no physical UAT acceptance.
 
 - [x] T008A.1b-rerun Diagnose original Ubuntu APT failure, run failed job retry at exact head `d4e877938f092ee63f1da57df4133152b91dd9dd`, verify actual dependency installation succeeds at attempt 2. No workflow or application change. Collector 14/14 each OS and strict security pass. 2/3 workflow PASS, 5/6 job PASS, 1 Rust workflow/job RUNNING (attempt 2). [Evidence](../../security/evidence/t008a1b-d4e8779-ci-rerun.json).
-- [ ] T008A.1b-final Inspect final Ubuntu job 149688838823 of run 48586029281 attempt 2; require locked formatting, check, strict Clippy, tests and build, with all three workflow conclusions successful. Keep T008A.1b unchecked until accepted.
+- [x] T008A.1b-final Accept technical head `d4e877938f092ee63f1da57df4133152b91dd9dd`: 3/3 workflows and 6/6 jobs PASS, original Rust attempt 2 with 83 Linux/82 Windows workspace tests, 14 collector tests per OS and strict security. Documentation head `82f308823084118419d7bae41933adc0786fa423` independently passed both Rust/Security workflows (4/4 jobs). Evidence `security/evidence/t008a1b-d4e8779-ci-final.json`; no source correction needed. T008A actual UAT and all four independent package records remain NOT_RUN.
+- [ ] T008A-next Execute operator preflight against frozen candidate, independent package checks, actual Windows/Linux desktop UAT and sanitized GPU/driver evidence; retain T008B and separate merge/release approval gates.

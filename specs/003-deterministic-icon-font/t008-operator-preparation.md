@@ -48,3 +48,8 @@ Start with security/NATIVE-LICENSE-REVIEW.md and existing T094C.4/5 evidence. Bu
 ## 4. Evidence and decision
 
 Copy the [blank evidence matrix](../../security/evidence/t008-operator-preparation.json) to a new local observation file; retain NOT_RUN until actual execution. For each test record platform, exact SHA, status PASS/FAIL/BLOCKED, commands, observed result, sanitized evidence references and operator/date. Store package digests and native inventory separately. No real book content, tokens, private paths or unsanitized logs. Review all 14 cells plus independent package, native security, complete notices, IdP/provider interoperability and human review before requesting separate merge/release approval. Refreeze and rerun exact-head CI after source changes. This preparation is not an execution result.
+
+
+## T008A.2b.2 — Hosted package prerequisite accepted
+
+Hosted package CI at `247f978a2bae61057b5f1f02663afaaa1474a552` passed all four real development packages. See [final CI evidence](../../security/evidence/t008a2b-247f978-ci-final.json) and the [independent operator package runbook](t008-independent-operator-packages.md) for exact verifier checkout, local per-build hash acquisition, isolated target execution and the operator evidence contract. Hosted checks do not fill the operator matrix, and no executable artifact was uploaded. Use locally built or independently trusted copies only, not the historical CI digests as expected digests for a new build. All four independent packages and 14 actual UAT cells remain NOT_RUN. Native and release-blocking reviews remain required.

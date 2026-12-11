@@ -1,6 +1,6 @@
 # T008A.2b — Actual independent development package testing
 
-Status: PARTIAL HOSTED PASS at bfa06ea (Linux 2/4); WINDOWS HANDLE IDENTITY REMEDIATION. Final exact-head acceptance pending; operator/physical UAT NOT_RUN.
+Status: T008A.2b.1 ACCEPTED_HOSTED_TECHNICAL at 247f978 (4/4 actual packages). T008A.2b.2 independent operator testing READY / NOT_RUN; physical UAT NOT_RUN.
 
 ## Scope and invariants
 
@@ -37,3 +37,8 @@ Initial actual package CI at ebb6acb42f888f507daed523bd2dec6e9cf42a03 failed bot
 ## RP-03b — Platform-correct handle identity
 
 At bfa06ea Linux real packages and snapshot regressions passed (five Cargo output observations with two links). Windows failed the snapshot selftest with Cargo output changed before package build. Exact mismatched metadata field was not logged. Avoid comparing Windows CRT fstat identity fields with path lstat identity fields. Query open Windows handles using GetFileInformationByHandle, require a nonzero file index, native size/link count/time/attributes, compare independently reopened handles, preserve path metadata before/after, compare source and independent regular snapshot hashes and require distinct snapshot file identity. Keep POSIX device/inode equality, existing no-link/reparse checks for ordinary inputs, bounded copy, approved paths and frozen pins. Require regression for hardlinked alias equality, distinct copy and size mutation on both OS; no new acceptance until exact-head logs confirm. Historical Linux package observations are in [CI review](../../security/evidence/t008a2b-bfa06ea-ci-review.json); do not combine separate SHAs as final acceptance.
+
+
+## Final hosted acceptance and operator handoff
+
+Exact harness 247f978a2bae61057b5f1f02663afaaa1474a552, attempt 1: 3/3 workflows, 6/6 jobs PASS, all four actual reports validated, Windows and POSIX native handle regressions PASS, eight real link-count-2 build snapshots, digest/notice/inventory and original legacy checks PASS. Windows installer installed 32 verified files, actual CLI help/uninstall and synthetic external sentinel PASS. Inno compiler banner 6.7.1; raw FileVersion 0.0.0.0 retained with limitation. No artifact upload. Linux archive hashes differ from prior run despite matching executable hashes; do not claim reproducibility. [Final evidence](../../security/evidence/t008a2b-247f978-ci-final.json). Proceed to [independent operator packages](t008-independent-operator-packages.md); separate operator custody, execution, physical UAT and all remaining native/security/distribution/human gates are not waived. No automatic merge/release.

@@ -1,0 +1,440 @@
+{
+  "schema": 1,
+  "task": "T008A.2b.1 final hosted real package acceptance",
+  "status": "ACCEPTED_HOSTED_TECHNICAL",
+  "date": "2026-12-11",
+  "technical_head": "247f978a2bae61057b5f1f02663afaaa1474a552",
+  "technical_tree": "4c35408e864ad9982d8ba15a613d1cd3366c88d6",
+  "branch": "integration/t007-permanent-icon-vendor",
+  "frozen_candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+  "frozen_tree": "b2157293aae2eee023c58316d17a7e4082747bd6",
+  "accepted_verifier": "8ed787260774975d0de6f1e261f852d63546778f",
+  "accepted_verifier_tree": "f2b3094cf17a8a293f9a25b2e7406169fc504c43",
+  "master": "3b4b54ef90cd16ca46dd31fe813fd8fe8564f9ff",
+  "pr5": {
+    "head": "784c0f2a89648747fb2613ddecf6f28fa3193eeb",
+    "state": "open",
+    "draft": true,
+    "merged": false
+  },
+  "counts": {
+    "workflows": 3,
+    "workflow_pass": 3,
+    "jobs": 6,
+    "job_pass": 6,
+    "job_fail": 0
+  },
+  "workflows": [
+    {
+      "id": 48713861880,
+      "head_sha": "247f978a2bae61057b5f1f02663afaaa1474a552",
+      "attempt": 1,
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 149743473553,
+          "os": "Linux",
+          "conclusion": "success"
+        },
+        {
+          "id": 149743474438,
+          "os": "Windows",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 48713861878,
+      "head_sha": "247f978a2bae61057b5f1f02663afaaa1474a552",
+      "attempt": 1,
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 149743473376,
+          "os": "Linux",
+          "conclusion": "success"
+        },
+        {
+          "id": 149743473725,
+          "os": "Windows",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 48713861870,
+      "head_sha": "247f978a2bae61057b5f1f02663afaaa1474a552",
+      "attempt": 1,
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 149743473391,
+          "name": "dependency-policy",
+          "conclusion": "success"
+        },
+        {
+          "id": 149743473668,
+          "name": "secret-scan",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ],
+  "log_review": {
+    "all_six_decoded_logs_reviewed": true,
+    "exact_checkout_all": true,
+    "error_markers": 0,
+    "linux": {
+      "job": 149743473553,
+      "handle_identity_marker": "posix-device-inode",
+      "snapshot_regression": "PASS",
+      "snapshot_observations": [
+        {
+          "name": "abt-package-verifier",
+          "link_count": 2,
+          "size": 7890240,
+          "sha256": "293fd41ee6bb3630efadcfaa4612c5d1de510d4accb616aa740f4f6bc66c8b2d"
+        },
+        {
+          "name": "ai-book-translator",
+          "link_count": 2,
+          "size": 19005024,
+          "sha256": "157e3cddeb2d0d477f395a88e72801fa8134c919c97c7ab021867a0d99d83d9e"
+        },
+        {
+          "name": "abt-package-verifier",
+          "link_count": 2,
+          "size": 7890240,
+          "sha256": "293fd41ee6bb3630efadcfaa4612c5d1de510d4accb616aa740f4f6bc66c8b2d"
+        },
+        {
+          "name": "ai-book-translator",
+          "link_count": 2,
+          "size": 18985880,
+          "sha256": "4a0471b598ed4f530ef26deac9cd4dac0ed9a86fe55d63378a5eb5f54bf0cf12"
+        },
+        {
+          "name": "translator-desktop",
+          "link_count": 2,
+          "size": 26129272,
+          "sha256": "1b63a029f2f4711771a71861accdcb83431e824a6d1c11aebdb0c26e2d875233"
+        }
+      ],
+      "verifier_tests": 11,
+      "report_schema_negative_controls": 8,
+      "actual_digest_negative_controls": 4,
+      "legacy_inventory_and_cli_help": "PASS",
+      "embedded_fonts_and_six_notices": "PASS",
+      "tracked_clean": "PASS",
+      "combined_test_result_lines": {
+        "passed": 151,
+        "failed": 0,
+        "ignored": 10
+      }
+    },
+    "windows": {
+      "job": 149743474438,
+      "handle_identity_marker": "windows-volume-file-index",
+      "snapshot_regression": "PASS",
+      "snapshot_observations": [
+        {
+          "name": "abt-package-verifier.exe",
+          "link_count": 2,
+          "size": 681984,
+          "sha256": "2ef5ba35910f94653f88f3a510c1c8187512a612d1b529664d1e3df166846bd1"
+        },
+        {
+          "name": "ai-book-translator.exe",
+          "link_count": 2,
+          "size": 11444736,
+          "sha256": "b10f2ec44a12d4c78957532abddeb91df7d61d9b8ba23e366f5f66c7e83583f5"
+        },
+        {
+          "name": "translator-desktop.exe",
+          "link_count": 2,
+          "size": 12709888,
+          "sha256": "6f7b7a396653ed34fcca9ed26a70950b678baad794753dab8bdbd2fcf249f0e4"
+        }
+      ],
+      "verifier_tests": 11,
+      "report_schema_negative_controls": 8,
+      "actual_archive_and_installer_hash_controls": 3,
+      "installed_payload_negative_controls": 2,
+      "legacy_inventory_and_cli_help": "PASS",
+      "embedded_fonts_and_six_notices": "PASS",
+      "tracked_clean": "PASS",
+      "combined_test_result_lines": {
+        "passed": 93,
+        "failed": 0,
+        "ignored": 5
+      }
+    },
+    "application": {
+      "linux": {
+        "passed": 83,
+        "failed": 0,
+        "ignored": 5
+      },
+      "windows": {
+        "passed": 82,
+        "failed": 0,
+        "ignored": 5
+      }
+    },
+    "security": {
+      "audit": "PASS (579 dependencies)",
+      "deny": "PASS default and GPU",
+      "gitleaks": "no leaks found",
+      "exact_vendor_license": "PASS",
+      "policy_unchanged": true
+    }
+  },
+  "actual_hosted_package_reports": [
+    {
+      "architecture": "x86_64",
+      "artifact_name": "AI-Book-Translator-0.9.5-linux-headless-x86_64.tar.gz",
+      "binary_hashes_from_build_output": {
+        "ai-book-translator": "157e3cddeb2d0d477f395a88e72801fa8134c919c97c7ab021867a0d99d83d9e"
+      },
+      "candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+      "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "embedded_fonts": "NOT_APPLICABLE",
+      "harness_sha": "247f978a2bae61057b5f1f02663afaaa1474a552",
+      "hash_crosscheck": "hashlib and platform tool, copied package rechecked by Rust",
+      "kind": "linux-headless",
+      "legacy_package_and_cli_checks": "PASS",
+      "merge_authorized": false,
+      "operator_package_status": "NOT_RUN",
+      "operator_uat_executed": 0,
+      "os_release": "7.0.0-1020-azure",
+      "os_version": "#21-Ubuntu SMP PREEMPT Tue Oct 27 22:34:38 UTC 2026",
+      "release_authorized": false,
+      "run_attempt": 1,
+      "run_id": 48713861880,
+      "runner_os": "Linux",
+      "rust_report": {
+        "archive_sha256": "af6ecf4e119a4775b2b6fbe60fbd16fecaec08661ac07195081da00b032268a2",
+        "candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+        "file_count": 30,
+        "kind": "linux-headless",
+        "merge_authorized": false,
+        "operator_uat_executed": 0,
+        "release_authorized": false,
+        "schema": 1,
+        "status": "STATIC_ARCHIVE_VERIFIED_ONLY"
+      },
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "schema": 1,
+      "scope": "HOSTED_CI_REAL_PACKAGE_ONLY",
+      "sha256": "af6ecf4e119a4775b2b6fbe60fbd16fecaec08661ac07195081da00b032268a2",
+      "size": 6315506,
+      "trusted_cargo_output_snapshot": "fixed build path, independent regular copy, source identity and hash checked",
+      "verifier_sha": "8ed787260774975d0de6f1e261f852d63546778f"
+    },
+    {
+      "architecture": "x86_64",
+      "artifact_name": "AI-Book-Translator-0.9.5-linux-desktop-x86_64.tar.gz",
+      "binary_hashes_from_build_output": {
+        "ai-book-translator": "4a0471b598ed4f530ef26deac9cd4dac0ed9a86fe55d63378a5eb5f54bf0cf12",
+        "translator-desktop": "1b63a029f2f4711771a71861accdcb83431e824a6d1c11aebdb0c26e2d875233"
+      },
+      "candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+      "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "embedded_fonts": "PASS",
+      "harness_sha": "247f978a2bae61057b5f1f02663afaaa1474a552",
+      "hash_crosscheck": "hashlib and platform tool, copied package rechecked by Rust",
+      "kind": "linux-desktop",
+      "legacy_package_and_cli_checks": "PASS",
+      "merge_authorized": false,
+      "operator_package_status": "NOT_RUN",
+      "operator_uat_executed": 0,
+      "os_release": "7.0.0-1020-azure",
+      "os_version": "#21-Ubuntu SMP PREEMPT Tue Oct 27 22:34:38 UTC 2026",
+      "release_authorized": false,
+      "run_attempt": 1,
+      "run_id": 48713861880,
+      "runner_os": "Linux",
+      "rust_report": {
+        "archive_sha256": "b8ce3de9317817504b679616b7c1dc6eb5f96bbb10f85631bf462c347a6d5e94",
+        "candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+        "file_count": 31,
+        "kind": "linux-desktop",
+        "merge_authorized": false,
+        "operator_uat_executed": 0,
+        "release_authorized": false,
+        "schema": 1,
+        "status": "STATIC_ARCHIVE_VERIFIED_ONLY"
+      },
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "schema": 1,
+      "scope": "HOSTED_CI_REAL_PACKAGE_ONLY",
+      "sha256": "b8ce3de9317817504b679616b7c1dc6eb5f96bbb10f85631bf462c347a6d5e94",
+      "size": 15224311,
+      "trusted_cargo_output_snapshot": "fixed build path, independent regular copy, source identity and hash checked",
+      "verifier_sha": "8ed787260774975d0de6f1e261f852d63546778f"
+    },
+    {
+      "architecture": "AMD64",
+      "artifact_name": "AI-Book-Translator-0.9.5-win-x64-portable.zip",
+      "binary_hashes_from_build_output": {
+        "ai-book-translator.exe": "b10f2ec44a12d4c78957532abddeb91df7d61d9b8ba23e366f5f66c7e83583f5",
+        "translator-desktop.exe": "6f7b7a396653ed34fcca9ed26a70950b678baad794753dab8bdbd2fcf249f0e4"
+      },
+      "candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+      "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "embedded_fonts": "PASS",
+      "harness_sha": "247f978a2bae61057b5f1f02663afaaa1474a552",
+      "hash_crosscheck": "hashlib and platform tool, copied package rechecked by Rust",
+      "kind": "windows-portable",
+      "legacy_package_and_cli_checks": "PASS",
+      "merge_authorized": false,
+      "operator_package_status": "NOT_RUN",
+      "operator_uat_executed": 0,
+      "os_release": "2025Server",
+      "os_version": "10.0.26100",
+      "release_authorized": false,
+      "run_attempt": 1,
+      "run_id": 48713861880,
+      "runner_os": "Windows",
+      "rust_report": {
+        "archive_sha256": "e4ef239495d795f2adf1d82db725192beef9a6551e0e573bc911a667d50a4baa",
+        "candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+        "file_count": 30,
+        "kind": "windows-portable",
+        "merge_authorized": false,
+        "operator_uat_executed": 0,
+        "release_authorized": false,
+        "schema": 1,
+        "status": "STATIC_ARCHIVE_VERIFIED_ONLY"
+      },
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "schema": 1,
+      "scope": "HOSTED_CI_REAL_PACKAGE_ONLY",
+      "sha256": "e4ef239495d795f2adf1d82db725192beef9a6551e0e573bc911a667d50a4baa",
+      "size": 10630352,
+      "trusted_cargo_output_snapshot": "fixed build path, independent regular copy, source identity and hash checked",
+      "verifier_sha": "8ed787260774975d0de6f1e261f852d63546778f"
+    },
+    {
+      "architecture": "AMD64",
+      "artifact_name": "AI-Book-Translator-0.9.5-win-x64-setup.exe",
+      "binary_hashes_from_build_output": {
+        "ai-book-translator.exe": "b10f2ec44a12d4c78957532abddeb91df7d61d9b8ba23e366f5f66c7e83583f5",
+        "translator-desktop.exe": "6f7b7a396653ed34fcca9ed26a70950b678baad794753dab8bdbd2fcf249f0e4"
+      },
+      "candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+      "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "embedded_fonts": "PASS",
+      "harness_sha": "247f978a2bae61057b5f1f02663afaaa1474a552",
+      "hash_crosscheck": "hashlib and platform tool, copied package rechecked by Rust",
+      "installed_payload": {
+        "cli_help": "PASS",
+        "generated_hash_origin": "post-install observation, not pre-install provenance",
+        "generated_uninstaller_dat_sha256": "d8344e8fd041bc195629b48af935e521502f1e383332ab8b7dc914f03ae759f6",
+        "generated_uninstaller_sha256": "93e80b8b82975da768914bb3d2c4988551e4b4232050c728d9d9782a1fe9b2b3",
+        "report": {
+          "archive_sha256": null,
+          "candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+          "file_count": 32,
+          "kind": "installed-payload",
+          "merge_authorized": false,
+          "operator_uat_executed": 0,
+          "release_authorized": false,
+          "schema": 1,
+          "status": "STATIC_INSTALLED_PAYLOAD_ONLY"
+        },
+        "synthetic_external_data_preserved": true,
+        "uninstall": "PASS"
+      },
+      "installer_compiler_version": "0.0.0.0",
+      "installer_container_parsed": false,
+      "installer_signature_verified": false,
+      "kind": "windows-installer",
+      "legacy_package_and_cli_checks": "PASS",
+      "merge_authorized": false,
+      "operator_package_status": "NOT_RUN",
+      "operator_uat_executed": 0,
+      "os_release": "2025Server",
+      "os_version": "10.0.26100",
+      "release_authorized": false,
+      "run_attempt": 1,
+      "run_id": 48713861880,
+      "runner_os": "Windows",
+      "rust_report": {
+        "archive_sha256": "1d5d43afbd2ef6eed9e14155d57c2345241a311f8faba7ece64264d9d385cbd6",
+        "candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+        "file_count": 0,
+        "kind": "installer-hash",
+        "merge_authorized": false,
+        "operator_uat_executed": 0,
+        "release_authorized": false,
+        "schema": 1,
+        "status": "INSTALLER_HASH_ONLY"
+      },
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "schema": 1,
+      "scope": "HOSTED_CI_REAL_PACKAGE_ONLY",
+      "sha256": "1d5d43afbd2ef6eed9e14155d57c2345241a311f8faba7ece64264d9d385cbd6",
+      "size": 9275500,
+      "trusted_cargo_output_snapshot": "fixed build path, independent regular copy, source identity and hash checked",
+      "verifier_sha": "8ed787260774975d0de6f1e261f852d63546778f"
+    }
+  ],
+  "report_validation": "All four raw JSON reports validated for exact identities, schema, digests, file counts, build-side snapshot hashes, flags, expected names and applicable legacy/negative markers. Installer report corroborated with separate 30-file legacy payload, actual installed 32-file Rust report, CLI, uninstall, synthetic sentinel and compiler banner.",
+  "installer_compiler": {
+    "reported_file_version": "0.0.0.0",
+    "observed_compiler_banner": "Compiler engine version: Inno Setup 6.7.1",
+    "note": "The PE FileVersion observation is 0.0.0.0, not the compiler engine version; the actual compiler banner supplies the engine version. Preserve raw report; capture engine version in future operator evidence. No binary signature or full container parse."
+  },
+  "cross_build_observation": [
+    {
+      "kind": "linux-headless",
+      "previous_head": "bfa06eaeb3a5ec84ff9017cbcebe7df4fdde0200",
+      "previous_sha256": "7c7e2ee236ff5e67ceae7dd146cdbb4ad4cb6a107bafbb58eaae31cd1e64785c",
+      "current_sha256": "af6ecf4e119a4775b2b6fbe60fbd16fecaec08661ac07195081da00b032268a2",
+      "archive_bytes_identical": false,
+      "build_binary_hashes_identical": true
+    },
+    {
+      "kind": "linux-desktop",
+      "previous_head": "bfa06eaeb3a5ec84ff9017cbcebe7df4fdde0200",
+      "previous_sha256": "f655208a24064bbf92762c914f3ba342e97954efcb8332cc91bff3f321d2862d",
+      "current_sha256": "b8ce3de9317817504b679616b7c1dc6eb5f96bbb10f85631bf462c347a6d5e94",
+      "archive_bytes_identical": false,
+      "build_binary_hashes_identical": true
+    }
+  ],
+  "hosted_packages": {
+    "total": 4,
+    "pass": 4,
+    "fail": 0
+  },
+  "artifact_count": 0,
+  "operator_packages": {
+    "total": 4,
+    "not_run": 4
+  },
+  "operator_uat": {
+    "total": 14,
+    "not_run": 14
+  },
+  "historical_failures": [
+    "security/evidence/t008a2b-ebb6acb-ci-review.json",
+    "security/evidence/t008a2b-bfa06ea-ci-review.json"
+  ],
+  "accepted_technical": true,
+  "t008a2b1_accepted_hosted": true,
+  "t008a2b2_operator_ready": true,
+  "t008_accepted": false,
+  "master_merge_authorized": false,
+  "release_authorized": false,
+  "limits": [
+    "Same-runner independent implementation verification does not establish independent operator custody or physical UAT. No downloadable package artifacts.",
+    "Installer hash only plus actual installed-directory observation; generated uninstaller hashes observed after install, not pre-install provenance; no signature or static container proof.",
+    "Compiler PE FileVersion 0.0.0.0; engine version 6.7.1 verified from banner, compiler authenticity remains a separate trusted-tool requirement.",
+    "Linux package archive digests differ from prior build while reported executable digests match; no byte-reproducibility claim. Use each independent build's trusted hashes.",
+    "Exact original Windows lstat/fstat mismatching field was not logged. New native handle regression and actual builds PASS.",
+    "Remaining physical GPU/desktop UAT, independent operator package testing, native security and notices, Tiny-Skia identity, IdP/provider and independent human review remain required.",
+    "Node.js 20 checkout deprecation warning remains. No policy, dependency, source or workflow edits needed in this acceptance commit."
+  ]
+}

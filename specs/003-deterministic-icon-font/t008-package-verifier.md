@@ -1,6 +1,6 @@
 # T008A.2a — Independent Package Verifier specification
 
-Status: LOCK MATERIALIZED / WAITING COMMITTED-LOCK CI ACCEPTANCE. Frozen application candidate 904fe94, tree b2157293aae2eee023c58316d17a7e4082747bd6 remains unchanged.
+Status: LOCK MATERIALIZED / STANDALONE DENY CI REMEDIATION; acceptance pending. Frozen application candidate 904fe94, tree b2157293aae2eee023c58316d17a7e4082747bd6 remains unchanged.
 
 ## User story and requirements
 - PV-01 independently hash complete ZIP/TAR.GZ bytes before parsing; require externally trusted expected package and binary digests. No implicit trust of package-provided checksum.
@@ -23,3 +23,6 @@ T008A.2a requires both verifier jobs and all applicable existing exact-head work
 
 
 The original resolver stage is completed: four matching exports at dffd799 and 6386a66, 3520 bytes, 15 approved registry identities. After materialization, CI requires exact committed lock SHA-256 e8a489f9ad90cf1e42398f76575994e797e18ade45b16ef9895cdc34187c9858 and locked metadata; no bootstrap fallback. See [lock reconciliation](../../security/evidence/t008a2a-lock-reconciliation.json). The two corrected Clippy lints still require fresh exact-head CI.
+
+
+Committed-lock CI at 89f3c6f: both verifier jobs passed all 11 unit tests and synthetic/native archive fixtures, strict Clippy; Windows fmt passed. Linux standalone Audit ran (16 packages), but Deny 0.22.3 rejected command argument placement, before checking the policy. The workflow now requires an exact frozen-approved temporary policy copy in the isolated workspace and performs locked workspace/all-features Deny. No policy edits or skips; fresh exact-head CI must confirm actual success. See [CI review](../../security/evidence/t008a2a-89f3c6f-ci-review.json).

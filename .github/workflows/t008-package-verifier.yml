@@ -47,7 +47,22 @@ jobs:
           cargo install --locked cargo-audit
           cargo audit --file tools/t008-package-verifier/Cargo.lock --deny warnings
           cargo install --locked cargo-deny --version 0.22.3
-          cargo deny --manifest-path tools/t008-package-verifier/Cargo.toml --locked check --config deny.toml
+          # Cargo-deny 0.22.3 rejects --config in this command position.
+          # Use the default policy discovery from the isolated workspace itself.
+          cmp -- deny.toml frozen-candidate/deny.toml
+          test "$(git hash-object --no-filters deny.toml)" = 83392a98b08dd7dfde895bea330c40988fdbb012
+          policy=tools/t008-package-verifier/deny.toml
+          test ! -e "$policy" && test ! -L "$policy"
+          cp -- deny.toml "$policy"
+          trap 'rm -f -- "$policy"' EXIT
+          cmp -- deny.toml "$policy"
+          (
+            cd tools/t008-package-verifier
+            cargo deny --locked --workspace --all-features check
+          )
+          cmp -- deny.toml "$policy"
+          echo 'ABT-T008-VERIFIER-EXACT-POLICY-DENY-PASS'
+          test "$(sha256sum tools/t008-package-verifier/Cargo.lock | cut -d' ' -f1)" = e8a489f9ad90cf1e42398f76575994e797e18ade45b16ef9895cdc34187c9858
       - name: Check source formatting
         working-directory: tools/t008-package-verifier
         run: cargo fmt --all -- --check

@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "task": "T008A.2a",
+  "status": "IMPLEMENTED_WAITING_CI_AND_TOOL_LOCK",
+  "date": "2026-12-11",
+  "baseline_head": "24730678523907a1eb0ea00dcba468227d3eb48a",
+  "baseline_runs": [
+    {
+      "id": 48698801634,
+      "attempt": 1,
+      "conclusion": "success",
+      "jobs": [
+        149692817808,
+        149692818560
+      ]
+    },
+    {
+      "id": 48698801625,
+      "attempt": 1,
+      "conclusion": "success",
+      "jobs": [
+        149692817523,
+        149692817995
+      ]
+    }
+  ],
+  "baseline_log_review": {
+    "windows_tests": 82,
+    "linux_tests": 83,
+    "ignored_each": 5,
+    "strict_security": "PASS",
+    "exact_head": true
+  },
+  "frozen_candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+  "source_pins": 28,
+  "source_pin_method": "Decoded exact Git blob bytes, checked Git blob ID and length against full frozen tree; SHA-256 computed independently, explicit CRLF alternatives only for checkout-convertible files. CI rechecks using git cat-file and hashlib.",
+  "direct_dependency_versions": {
+    "flate2": "1.1.11",
+    "crc32fast": "1.5.6",
+    "sha2": "0.10.9"
+  },
+  "tool_lock": "Not fabricated or committed; real resolver and cross-OS comparison pending.",
+  "local_validation": "Rust toolchain unavailable; static review only; no tests claimed.",
+  "operator_uat_not_run": 14,
+  "independent_package_not_run": 4,
+  "master_merge_authorized": false,
+  "release_authorized": false,
+  "limitations": [
+    "Strict ZIP32/GNU/POSIX tar subset, bounded compressed memory, not a general parser or sandbox.",
+    "Installer hash only; isolated installed-directory check does not parse installer or replace actual install/uninstall.",
+    "Expected hashes must come from independent trusted source; provenance/authenticity and full native/registry notices remain separate.",
+    "Synthetic CI fixtures do not constitute actual packaging or operator UAT.",
+    "Independent lock acceptance, exact-head CI and parser review pending."
+  ]
+}

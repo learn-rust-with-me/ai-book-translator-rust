@@ -1,0 +1,65 @@
+name: T008 Independent Package Verifier
+on:
+  push:
+    branches: [integration/t007-permanent-icon-vendor]
+    paths:
+      - 'tools/t008-package-verifier/**'
+      - '.github/workflows/t008-package-verifier.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verifier:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Checkout frozen candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 904fe94cbcd6cdc07852601a943e3ad8c55b496e
+          path: frozen-candidate
+          persist-credentials: false
+      - name: Resolve separate lock and verify reviewed registry subset
+        run: python -I tools/t008-package-verifier/ci.py resolve frozen-candidate
+      - name: Rust regression tests
+        working-directory: tools/t008-package-verifier
+        run: cargo test --locked
+      - name: Build verifier
+        working-directory: tools/t008-package-verifier
+        run: cargo build --locked
+      - name: Synthetic archives and native format compatibility
+        run: python -I tools/t008-package-verifier/ci.py fixtures frozen-candidate
+      - name: Strict verifier Clippy
+        working-directory: tools/t008-package-verifier
+        run: cargo clippy --all-targets --locked -- -D warnings
+      - name: Audit isolated verifier lock
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo install --locked cargo-audit
+          cargo audit --file tools/t008-package-verifier/Cargo.lock --deny warnings
+          cargo install --locked cargo-deny --version 0.22.3
+          cargo deny --manifest-path tools/t008-package-verifier/Cargo.toml --locked check --config deny.toml
+      - name: Check source formatting
+        working-directory: tools/t008-package-verifier
+        run: cargo fmt --all -- --check
+      - name: Preserve tracked files and export formatted source for review if needed
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --exit-code
+          tmp="$(mktemp -d)"
+          cp -R tools/t008-package-verifier/src "$tmp/"
+          cp tools/t008-package-verifier/Cargo.toml "$tmp/"
+          cargo fmt --manifest-path "$tmp/Cargo.toml" --all
+          python -I -c 'import base64,pathlib,sys; p=pathlib.Path(sys.argv[1]); [print("ABT-T008-VERIFIER-FORMATTED", f.name, base64.b64encode(f.read_bytes()).decode()) for f in sorted((p/"src").glob("*.rs"))]' "$tmp"
+          git diff --exit-code

@@ -1,0 +1,12 @@
+[package]
+name = "abt-package-verifier"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+flate2 = { version = "=1.1.11", default-features = false, features = ["rust_backend"] }
+crc32fast = "=1.5.6"
+sha2 = "=0.10.9"

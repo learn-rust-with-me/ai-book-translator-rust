@@ -164,7 +164,8 @@ pub fn zip(bytes: &[u8], inv: &mut Inventory) -> Result<()> {
                 if compressed as u64 != size {
                     return Err("ZIP stored size mismatch");
                 }
-                inv.consume(&entry, &mut &data[..], Some(crc))?;
+                let mut stored = data;
+                inv.consume(&entry, &mut stored, Some(crc))?;
             }
             8 => {
                 let mut decoder = DeflateDecoder::new(data);
@@ -251,7 +252,7 @@ pub fn tgz(bytes: &[u8], inv: &mut Inventory) -> Result<()> {
             .sum();
         let mode = octal(&header[100..108])?;
         let size = octal(&header[124..136])?;
-        let posix = &header[257..265] == b"ustar\00000";
+        let posix = &header[257..265] == b"ustar\x0000";
         let gnu = &header[257..265] == b"ustar  \0";
         if sum != octal(&header[148..156])?
             || (!posix && !gnu)
@@ -348,7 +349,7 @@ mod tests {
         h[124..136].copy_from_slice(format!("{:011o}\0", payload.len()).as_bytes());
         h[148..156].fill(b' ');
         h[156] = ty;
-        h[257..265].copy_from_slice(b"ustar\00000");
+        h[257..265].copy_from_slice(b"ustar\x0000");
         let sum: u32 = h.iter().map(|b| u32::from(*b)).sum();
         h[148..156].copy_from_slice(format!("{sum:06o}\0 ").as_bytes());
         let mut encoder = GzEncoder::new(Vec::new(), Compression::default());

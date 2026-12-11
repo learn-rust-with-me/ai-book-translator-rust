@@ -67,7 +67,8 @@ fn walk(root: &Path, prefix: &str, inv: &mut Inventory) -> Result<()> {
         let meta = safe_metadata(&path)?;
         if meta.is_dir() {
             let entry = inv.begin(&name, true, 0, false)?;
-            inv.consume(&entry, &mut &[][..], Some(0))?;
+            let mut empty: &[u8] = &[];
+            inv.consume(&entry, &mut empty, Some(0))?;
             walk(&path, &name, inv)?;
         } else if meta.is_file() {
             let entry = inv.begin(&name, false, meta.len(), false)?;

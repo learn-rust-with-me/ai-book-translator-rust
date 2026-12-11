@@ -26,6 +26,12 @@ jobs:
           ref: 904fe94cbcd6cdc07852601a943e3ad8c55b496e
           path: frozen-candidate
           persist-credentials: false
+      - name: Checkout accepted verifier core for byte comparison
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 8ed787260774975d0de6f1e261f852d63546778f
+          path: accepted-verifier
+          persist-credentials: false
       - name: Resolve separate lock and verify reviewed registry subset
         run: python -I tools/t008-package-verifier/ci.py resolve frozen-candidate
       - name: Rust regression tests
@@ -36,6 +42,8 @@ jobs:
         run: cargo build --locked
       - name: Synthetic archives and native format compatibility
         run: python -I tools/t008-package-verifier/ci.py fixtures frozen-candidate
+      - name: Operator custody synthetic positive and negative controls
+        run: python -I tools/t008-package-verifier/operator_ci.py frozen-candidate accepted-verifier
       - name: Strict verifier Clippy
         working-directory: tools/t008-package-verifier
         run: cargo clippy --all-targets --locked -- -D warnings

@@ -208,27 +208,31 @@ fn regular(path: &Path, limit: u64, trusted_build: bool) -> Result<fs::Metadata>
     Ok(meta)
 }
 
+fn common_metadata_matches(before: &fs::Metadata, after: &fs::Metadata) -> bool {
+    before.len() == after.len() && before.modified().ok() == after.modified().ok()
+}
+
+#[cfg(unix)]
 fn unchanged(before: &fs::Metadata, after: &fs::Metadata) -> bool {
-    if before.len() != after.len() || before.modified().ok() != after.modified().ok() {
-        return false;
-    }
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt;
-        if before.dev() != after.dev()
-            || before.ino() != after.ino()
-            || before.nlink() != after.nlink()
-        {
-            return false;
-        }
-    }
-    true
+    use std::os::unix::fs::MetadataExt;
+    common_metadata_matches(before, after)
+        && before.dev() == after.dev()
+        && before.ino() == after.ino()
+        && before.nlink() == after.nlink()
+}
+
+#[cfg(not(unix))]
+fn unchanged(before: &fs::Metadata, after: &fs::Metadata) -> bool {
+    common_metadata_matches(before, after)
 }
 
 fn scan(path: &Path, limit: u64, trusted_build: bool) -> Result<(u64, String)> {
     let before = regular(path, limit, trusted_build)?;
     let mut file = fs::File::open(path).map_err(|_| "open failed")?;
-    if !unchanged(&before, &file.metadata().map_err(|_| "handle metadata failed")?) {
+    if !unchanged(
+        &before,
+        &file.metadata().map_err(|_| "handle metadata failed")?,
+    ) {
         return Err("file changed before read");
     }
     let mut sha = Sha256::new();
@@ -244,7 +248,10 @@ fn scan(path: &Path, limit: u64, trusted_build: bool) -> Result<(u64, String)> {
         sha.update(&buffer[..n]);
     }
     if size != before.len()
-        || !unchanged(&before, &file.metadata().map_err(|_| "handle metadata failed")?)
+        || !unchanged(
+            &before,
+            &file.metadata().map_err(|_| "handle metadata failed")?,
+        )
         || !unchanged(&before, &regular(path, limit, trusted_build)?)
     {
         return Err("file changed during read");
@@ -255,7 +262,10 @@ fn scan(path: &Path, limit: u64, trusted_build: bool) -> Result<(u64, String)> {
 fn bytes(path: &Path, limit: u64) -> Result<Vec<u8>> {
     let before = regular(path, limit, false)?;
     let mut file = fs::File::open(path).map_err(|_| "open failed")?;
-    if !unchanged(&before, &file.metadata().map_err(|_| "handle metadata failed")?) {
+    if !unchanged(
+        &before,
+        &file.metadata().map_err(|_| "handle metadata failed")?,
+    ) {
         return Err("file changed before read");
     }
     let mut data = Vec::new();
@@ -264,7 +274,10 @@ fn bytes(path: &Path, limit: u64) -> Result<Vec<u8>> {
         .read_to_end(&mut data)
         .map_err(|_| "read failed")?;
     if data.len() as u64 != before.len()
-        || !unchanged(&before, &file.metadata().map_err(|_| "handle metadata failed")?)
+        || !unchanged(
+            &before,
+            &file.metadata().map_err(|_| "handle metadata failed")?,
+        )
         || !unchanged(&before, &regular(path, limit, false)?)
     {
         return Err("file changed during read");
@@ -276,7 +289,12 @@ fn git(root: &Path, args: &[&str]) -> Result<String> {
     // Only fixed read-only Git commands in a trusted operator checkout.
     let output = Command::new("git")
         .arg("--no-optional-locks")
-        .args(["-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false"])
+        .args([
+            "-c",
+            "core.fsmonitor=false",
+            "-c",
+            "core.untrackedCache=false",
+        ])
         .args(args)
         .current_dir(root)
         .output()
@@ -297,7 +315,12 @@ fn preflight(root: &Path) -> Result<()> {
         || git(root, &["rev-parse", "HEAD^{tree}"])? != TREE
         || !git(
             root,
-            &["status", "--porcelain=v1", "--untracked-files=no", "--ignore-submodules=none"],
+            &[
+                "status",
+                "--porcelain=v1",
+                "--untracked-files=no",
+                "--ignore-submodules=none",
+            ],
         )?
         .is_empty()
         || scan(&root.join("Cargo.lock"), 146828, false)? != (146828, LOCK.to_owned())
@@ -320,14 +343,12 @@ fn capture(kind: Package, root: &Path, record_path: &Path) -> Result<Record> {
     let desktop = desktop_path
         .map(|path| scan(&root.join(path), MAX_ENTRY, true).map(|(_, sha)| sha))
         .transpose()?;
-    let (size, archive) = scan(
-        &root.join("dist").join(kind.filename()),
-        MAX_ARCHIVE,
-        false,
-    )?;
+    let (size, archive) = scan(&root.join("dist").join(kind.filename()), MAX_ARCHIVE, false)?;
     if !kind.windows() {
         let sidecar = bytes(
-            &root.join("dist").join(format!("{}.sha256", kind.filename())),
+            &root
+                .join("dist")
+                .join(format!("{}.sha256", kind.filename())),
             MAX_RECORD,
         )?;
         if sidecar != format!("{archive}  dist/{}\n", kind.filename()).as_bytes() {
@@ -416,8 +437,17 @@ fn inspect(record: &Record, path: &Path) -> Result<(usize, usize)> {
     Ok((count, controls))
 }
 
-fn observation(record: &Record, record_hash: &str, status: &str, count: usize, controls: usize) -> String {
-    let desktop = record.desktop.as_ref().map_or("null".to_owned(), |hash| format!("\"{hash}\""));
+fn observation(
+    record: &Record,
+    record_hash: &str,
+    status: &str,
+    count: usize,
+    controls: usize,
+) -> String {
+    let desktop = record
+        .desktop
+        .as_ref()
+        .map_or("null".to_owned(), |hash| format!("\"{hash}\""));
     format!(
         "{{\"schema\":1,\"scope\":\"OPERATOR_TOOL_OBSERVATION_ONLY\",\"status\":\"{status}\",\"candidate\":\"{CANDIDATE}\",\"verifier_core\":\"{VERIFIER}\",\"kind\":\"{}\",\"package_name\":\"{}\",\"record_sha256\":\"{record_hash}\",\"size\":{},\"package_sha256\":\"{}\",\"cli_sha256\":\"{}\",\"desktop_sha256\":{desktop},\"file_count\":{count},\"negative_controls\":{controls},\"os\":\"{}\",\"architecture\":\"{}\",\"operator_package_status\":\"NOT_RUN\",\"operator_uat_executed\":0,\"merge_authorized\":false,\"release_authorized\":false}}",
         record.kind.name(),
@@ -483,13 +513,22 @@ mod tests {
             size: 3,
             archive: digest(b"abc"),
             cli: digest(b"cli"),
-            desktop: if kind == Package::Headless { None } else { Some(digest(b"gui")) },
+            desktop: if kind == Package::Headless {
+                None
+            } else {
+                Some(digest(b"gui"))
+            },
         }
     }
 
     #[test]
     fn canonical_records_roundtrip() {
-        for kind in [Package::Headless, Package::Desktop, Package::WindowsZip, Package::WindowsSetup] {
+        for kind in [
+            Package::Headless,
+            Package::Desktop,
+            Package::WindowsZip,
+            Package::WindowsSetup,
+        ] {
             let record = sample(kind);
             assert_eq!(Record::parse(record.encode().as_bytes()).unwrap(), record);
         }
@@ -504,7 +543,10 @@ mod tests {
             valid.replace("size=3", "size=536870913"),
             valid.replace("size=3", "size=03"),
             valid.replace("kind=linux-headless", "kind=installed-payload"),
-            valid.replace("desktop_sha256=-", &format!("desktop_sha256={}", digest(b"x"))),
+            valid.replace(
+                "desktop_sha256=-",
+                &format!("desktop_sha256={}", digest(b"x")),
+            ),
             valid.replace('\n', "\r\n"),
             format!("{valid}extra=field\n"),
             valid.trim_end().to_owned(),
@@ -530,7 +572,13 @@ mod tests {
     #[test]
     fn no_automatic_acceptance() {
         let record = sample(Package::Desktop);
-        let report = observation(&record, &digest(record.encode().as_bytes()), "STATIC_ARCHIVE_VERIFIED_ONLY", 31, 2);
+        let report = observation(
+            &record,
+            &digest(record.encode().as_bytes()),
+            "STATIC_ARCHIVE_VERIFIED_ONLY",
+            31,
+            2,
+        );
         assert!(report.contains("\"operator_package_status\":\"NOT_RUN\""));
         assert!(report.contains("\"operator_uat_executed\":0"));
         assert!(report.contains("\"merge_authorized\":false"));

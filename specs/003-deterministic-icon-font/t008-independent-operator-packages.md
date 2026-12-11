@@ -93,3 +93,8 @@ This is documentation prepared at handoff, not locally executed or tested as a s
 ## 6. Optional Rust custody companion (T008A.2b.2)
 
 Use [operator package companion](../../tools/t008-package-verifier/OPERATOR.md) only after its exact-head CI acceptance. It reuses the accepted verifier core, adds strict build-side digest capture and target-side record/hash/inventory inspection, no new dependency and no automatic install/build. Capture each package immediately after its corresponding local build; independently record/cross-check native hashes and retain the record SHA-256 in trusted custody. Run inspect against the copied package using that independently acquired SHA-256. Preserve its metadata-only JSON alongside the original independent verifier/host observations and actual extraction/install/uninstall/desktop execution logs. The installed Windows payload still uses the accepted verifier separately. On Windows explicitly establish ordinary single-link input copies before execution; the companion cannot verify NTFS link count via stable safe Rust. No operator or UAT cell is accepted by the tool alone. No real package/operator execution claimed by this implementation commit.
+
+
+### Companion CI remediation status
+
+Initial companion CI at `b14810bddfa91b56cd4fdc88c3396aba37891554` passed synthetic custody regression on both OS but failed Windows Clippy and Linux Rustfmt. See [CI review](../../security/evidence/t008a2b2-b14810b-ci-review.json). The minimal correction preserves metadata checks and applies the reconciled CI-generated formatting. Fresh exact-head acceptance is required before companion use. The original accepted verifier at 8ed7872 and manual runbook remain unchanged. No operator records or physical UAT have been executed.

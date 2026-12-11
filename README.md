@@ -4,8 +4,8 @@
 ## CURRENT DEVELOPMENT PLAN — bàn giao sang hội thoại mới
 
 **Cập nhật:** 2026-12-11 (Asia/Bangkok). **Version:** v0.9.5 development candidate.  
-**Checkpoint hiện hành:** `T008A2B2_WAITING_OPERATOR_TOOL_CI`.  
-**Ưu tiên duy nhất tiếp theo:** **T008A.2b.2 — nghiệm thu Rust operator custody companion CI; hosted CI 4/4 PASS, 4/4 operator package và 14/14 UAT NOT RUN.**
+**Checkpoint hiện hành:** `T008A2B2_WAITING_OPERATOR_TOOL_LINT_FMT_CI`.  
+**Ưu tiên duy nhất tiếp theo:** **T008A.2b.2 — nghiệm thu companion sau sửa Windows Clippy/Rustfmt; hosted CI 4/4 PASS, 4/4 operator package và 14/14 UAT NOT RUN.**
 
 Mục này là nguồn trạng thái hiện hành; các checkpoint, cảnh báo chưa biên dịch và hướng dẫn bootstrap ở phần lịch sử phía dưới không phải trạng thái mới nhất. Không mặc định đọc README của master: master chưa được phép merge. Đọc trực tiếp README trên [nhánh tích hợp](https://github.com/learn-rust-with-me/ai-book-translator-rust/blob/integration/t007-permanent-icon-vendor/README.md).
 
@@ -38,7 +38,7 @@ Candidate có hai parent theo thứ tự master và T007 source đóng băng; tr
 | T008A.1b | DONE — technical | d4e8779: 3/3 workflow, 6/6 job PASS; 82f3088: 2/2 workflow, 4/4 job PASS. APT retry recovered without source edits. [Final evidence](security/evidence/t008a1b-d4e8779-ci-final.json). |
 | T008A.2a | DONE — technical | 8ed7872: 3/3 workflows, 6/6 jobs PASS; 22/22 verifier tests, committed-lock, exact policy standalone Audit/Deny, Clippy/fmt, root security/build. [Final evidence](security/evidence/t008a2a-8ed7872-ci-final.json). |
 | T008A.2b.1 | DONE — hosted technical | 247f978: 3/3 workflows, 6/6 jobs, 4/4 actual packages PASS. Native handle regression both OS; installer payload 32/32, uninstall and sentinel PASS. [Final evidence](security/evidence/t008a2b-247f978-ci-final.json). |
-| T008A.2b.2 | OPERATOR TOOL IMPLEMENTED / WAITING CI | Rust custody companion: preflight, per-build record, trusted record SHA-256, target static inspection; shared accepted parser, no new dependency. [Guide](tools/t008-package-verifier/OPERATOR.md), [evidence](security/evidence/t008a2b2-operator-tool-preparation.json). Operator packages 0/4; physical UAT 0/14. |
+| T008A.2b.2 | LINT/FMT REMEDIATION / WAITING CI | b14810b: 2/3 workflows, 4/6 jobs PASS; 26 tests each OS, all four synthetic custody kinds and standalone Linux Audit/Deny PASS. Windows needless_bool, Linux Rustfmt failure; formatting reconciled and metadata predicate refactored without removing checks. [CI review](security/evidence/t008a2b2-b14810b-ci-review.json). Operator packages 0/4; physical UAT 0/14. |
 | T008 | READY FOR OPERATOR / NOT RUN | UAT Windows và Linux desktop thực tế, independent package test, native security, full distribution notices và independent human review |
 | Mainline integration / release | NOT AUTHORIZED | Chỉ thực hiện khi có phê duyệt riêng sau tất cả gate; không tự merge master hoặc release |
 
@@ -100,6 +100,8 @@ T008A.2b.1 final hosted technical acceptance at `247f978a2bae61057b5f1f02663afaa
 
 T008A.2b.2 baseline documentation head `6c00493b8dfbd1dd6714d4ece57e091bd2e68b78`: 2/2 workflows, 4/4 jobs PASS (48716628423, 48716628396, attempt 1), reviewed logs, root 82 Windows/83 Linux tests, 5 ignored each, strict security PASS. Add separate Rust `abt-operator-packages` binary in existing verifier workspace (same lock, shared archive/inventory code; original verifier default retained). Read-only exact frozen preflight, fixed per-build digest capture into exclusive canonical bounded record, externally trusted record SHA-256 and target static inspection with digest negative controls. No automatic package execution/extraction or build; installed payload remains original accepted verifier/manual isolation. Add CI synthetic custody regression and byte comparison of accepted core/lock; preserve all existing gates and run fresh exact-head CI. Windows link-count limitation requires independent single-link verification before extraction/execution. [Guide](tools/t008-package-verifier/OPERATOR.md), [preparation evidence](security/evidence/t008a2b2-operator-tool-preparation.json). Real independent operator packages 0/4, physical UAT 0/14. Do not use companion as accepted tool until its own CI passes; no package upload or merge/release.
 
+T008A.2b.2 initial exact-head `b14810bddfa91b56cd4fdc88c3396aba37891554` review (48726642305, 48726642311, 48726642276, attempt 1): 2/3 workflows, 4/6 jobs PASS; all six logs reviewed. Both verifier jobs passed 15 companion tests (11 shared + 4 companion-specific), 11 original verifier tests, 28 pins, 15 registry identities, exact committed lock, accepted core/lock byte comparison, native format fixtures and all synthetic custody positive/negative controls. Windows job 149785632907 failed Strict Clippy at operator.rs:212 (`needless_bool`, because Unix-only identity block is compiled out); formatting skipped. Linux job 149785633241 passed Strict Clippy and standalone Audit (16 packages)/Deny with exact policy marker, then failed Rustfmt on operator.rs only. Apply matching Windows/Linux actual Rustfmt export of operator.rs (19696 bytes, reconciled against original ignoring only formatting/trailing delimiters); rewrite unchanged metadata predicate as common length/modified equality plus Unix device/inode/link-count equality, using cfg-specific functions. Windows retains exactly the existing size/time checks and documented independent NTFS single-link requirement. No lint suppression, no new dependencies, original verifier/parser/inventory/pins/locks and all workflows/policies unchanged. [CI review](security/evidence/t008a2b2-b14810b-ci-review.json). Require fresh exact-head 3 workflows/6 jobs PASS including both fmt/Clippy, standalone Audit/Deny and custody fixtures; do not label companion accepted until then. Original accepted verifier and manual operator runbook remain available; do not infer physical tests. Operator packages 0/4, UAT 0/14.
+
 ### 6. Evidence và các pin kỹ thuật
 
 | Hồ sơ | Đường dẫn |
@@ -115,6 +117,7 @@ T008A.2b.2 baseline documentation head `6c00493b8dfbd1dd6714d4ece57e091bd2e68b78
 | T008A.1b final acceptance | [t008a1b-d4e8779-ci-final.json](security/evidence/t008a1b-d4e8779-ci-final.json) |
 | T008A.2a final technical acceptance | [evidence](security/evidence/t008a2a-8ed7872-ci-final.json) |
 | T008A.2b.1 hosted real package final acceptance | [evidence](security/evidence/t008a2b-247f978-ci-final.json) |
+| T008A.2b.2 initial CI review / lint-format remediation | [evidence](security/evidence/t008a2b2-b14810b-ci-review.json) |
 | T008A.2b.2 operator custody tool implementation | [guide](tools/t008-package-verifier/OPERATOR.md), [evidence](security/evidence/t008a2b2-operator-tool-preparation.json) |
 | T008A.2b.2 independent operator handoff | [runbook](specs/003-deterministic-icon-font/t008-independent-operator-packages.md) |
 | T008A.2b Linux reports / Windows identity review | [evidence](security/evidence/t008a2b-bfa06ea-ci-review.json) |

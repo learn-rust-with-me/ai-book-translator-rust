@@ -1,6 +1,6 @@
 # T008A.2b.2 — Operator package custody companion
 
-Status: IMPLEMENTED / WAITING EXACT-HEAD CI. This is a local Rust CLI for trusted operator-controlled builds, not an installer, not an automated UAT or signature verification tool. It shares the reviewed archive and inventory source of the independent verifier, uses the same committed lock and no new dependencies. Do not use until companion CI acceptance is recorded in the repository README.
+Status: LINT/FORMAT REMEDIATION / WAITING EXACT-HEAD CI. This is a local Rust CLI for trusted operator-controlled builds, not an installer, not an automated UAT or signature verification tool. It shares the reviewed archive and inventory source of the independent verifier, uses the same committed lock and no new dependencies. Do not use until companion CI acceptance is recorded in the repository README.
 
 ## Quick procedure
 
@@ -23,3 +23,8 @@ Use the resulting local executable (with .exe on Windows) or cargo run --locked 
 ## Boundaries
 
 The canonical record is strictly ordered and bounded to 4096 bytes, with no arbitrary strings/paths; only 4 fixed package kinds and filenames. Build-side hashes stream in 64 KiB blocks, archive inspection retains the existing 512 MiB compressed/expanded and 256 MiB individual-file limits; use a provisioned test host. The operator must independently establish a trusted toolchain/source-to-binary relationship, actual isolation and no concurrent mutation. Metadata/hash checks are not an OS sandbox or proof of Windows file identity under races. Git commands are fixed read-only trusted local calls; no raw subprocess output or paths are exported. No automatic build/installer execution, native downloads, artifact publication, provider calls, secrets, or new dependency graph. A partial write on I/O error is not a valid record; use a new filename after investigating. No installed-payload, physical desktop, GPU or native distribution acceptance is implied by static inspection.
+
+
+## Initial CI review
+
+At b14810b both platforms passed 26 tests and custody synthetic fixtures. Linux standalone Audit/Deny passed. Windows strict Clippy rejected a boolean guard after the Unix-only branch was removed by cfg; Linux fmt rejected operator.rs. The corrected source uses the reconciled matching CI rustfmt export and equivalent cfg-specific metadata predicates. All length/time comparisons and Unix device/inode/link-count comparisons remain. No lint suppression, no new dependency or policy changes. [CI review](../../security/evidence/t008a2b2-b14810b-ci-review.json). Do not use the companion as accepted until the corrected exact-head CI passes. Windows ordinary input hardlink checks remain an independent operator responsibility.

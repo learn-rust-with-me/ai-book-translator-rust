@@ -1,0 +1,382 @@
+{
+  "schema": 1,
+  "task": "T008A.2b.1 trusted snapshot CI review and Windows handle remediation",
+  "status": "PARTIAL_HOSTED_PASS_WINDOWS_REMEDIATION",
+  "date": "2026-12-11",
+  "technical_head": "bfa06eaeb3a5ec84ff9017cbcebe7df4fdde0200",
+  "technical_tree": "133e5d648fce08a4dcf8341c3e1fadad025a307b",
+  "branch": "integration/t007-permanent-icon-vendor",
+  "frozen_candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+  "accepted_verifier": "8ed787260774975d0de6f1e261f852d63546778f",
+  "master": "3b4b54ef90cd16ca46dd31fe813fd8fe8564f9ff",
+  "pr5": {
+    "head": "784c0f2a89648747fb2613ddecf6f28fa3193eeb",
+    "state": "open",
+    "draft": true,
+    "merged": false
+  },
+  "counts": {
+    "workflows": 3,
+    "workflow_pass": 2,
+    "workflow_fail": 1,
+    "jobs": 6,
+    "job_pass": 5,
+    "job_fail": 1
+  },
+  "workflows": [
+    {
+      "id": 48705806696,
+      "head_sha": "bfa06eaeb3a5ec84ff9017cbcebe7df4fdde0200",
+      "attempt": 1,
+      "conclusion": "failure",
+      "jobs": [
+        {
+          "id": 149716547642,
+          "os": "Linux",
+          "conclusion": "success"
+        },
+        {
+          "id": 149716548248,
+          "os": "Windows",
+          "conclusion": "failure"
+        }
+      ]
+    },
+    {
+      "id": 48705806698,
+      "head_sha": "bfa06eaeb3a5ec84ff9017cbcebe7df4fdde0200",
+      "attempt": 1,
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 149716547529,
+          "os": "Linux",
+          "conclusion": "success"
+        },
+        {
+          "id": 149716548001,
+          "os": "Windows",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 48705806769,
+      "head_sha": "bfa06eaeb3a5ec84ff9017cbcebe7df4fdde0200",
+      "attempt": 1,
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 149716548286,
+          "name": "secret-scan",
+          "conclusion": "success"
+        },
+        {
+          "id": 149716548633,
+          "name": "dependency-policy",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ],
+  "log_review": {
+    "all_six_decoded_logs_reviewed": true,
+    "exact_checkout_all": true,
+    "linux": {
+      "job": 149716547642,
+      "snapshot_regression": "PASS",
+      "snapshot_observations": [
+        {
+          "name": "abt-package-verifier",
+          "links": 2,
+          "size": 7890240,
+          "sha256": "293fd41ee6bb3630efadcfaa4612c5d1de510d4accb616aa740f4f6bc66c8b2d"
+        },
+        {
+          "name": "ai-book-translator",
+          "links": 2,
+          "size": 19005024,
+          "sha256": "157e3cddeb2d0d477f395a88e72801fa8134c919c97c7ab021867a0d99d83d9e"
+        },
+        {
+          "name": "abt-package-verifier",
+          "links": 2,
+          "size": 7890240,
+          "sha256": "293fd41ee6bb3630efadcfaa4612c5d1de510d4accb616aa740f4f6bc66c8b2d"
+        },
+        {
+          "name": "ai-book-translator",
+          "links": 2,
+          "size": 18985880,
+          "sha256": "4a0471b598ed4f530ef26deac9cd4dac0ed9a86fe55d63378a5eb5f54bf0cf12"
+        },
+        {
+          "name": "translator-desktop",
+          "links": 2,
+          "size": 26129272,
+          "sha256": "1b63a029f2f4711771a71861accdcb83431e824a6d1c11aebdb0c26e2d875233"
+        }
+      ],
+      "report_negative_controls": 8,
+      "archive_wrong_hash_controls": 4,
+      "legacy_inventory_negative_controls": "PASS",
+      "legacy_cli_help": "PASS",
+      "embedded_fonts_and_six_notices": "PASS",
+      "tracked_clean": "PASS",
+      "report_validation": "identity, schema, scope, hashes, inventories, flags and independent snapshot/log markers cross-checked",
+      "combined_test_result_lines": {
+        "passed": 151,
+        "failed": 0,
+        "ignored": 10
+      }
+    },
+    "windows": {
+      "job": 149716548248,
+      "failed_step": "Exact source and verifier preflight",
+      "error": "Cargo output changed",
+      "exit_code": 1,
+      "packager_started": false,
+      "actual_reports": 0,
+      "tracked_clean": "PASS"
+    },
+    "application": {
+      "linux": {
+        "passed": 83,
+        "failed": 0,
+        "ignored": 5
+      },
+      "windows": {
+        "passed": 82,
+        "failed": 0,
+        "ignored": 5
+      }
+    },
+    "security": {
+      "audit": "PASS 579 packages",
+      "deny": "PASS",
+      "gitleaks": "no leaks found",
+      "exact_vendor_license": "PASS"
+    }
+  },
+  "actual_hosted_package_reports": [
+    {
+      "architecture": "x86_64",
+      "artifact_name": "AI-Book-Translator-0.9.5-linux-headless-x86_64.tar.gz",
+      "binary_hashes_from_build_output": {
+        "ai-book-translator": "157e3cddeb2d0d477f395a88e72801fa8134c919c97c7ab021867a0d99d83d9e"
+      },
+      "candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+      "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "embedded_fonts": "NOT_APPLICABLE",
+      "harness_sha": "bfa06eaeb3a5ec84ff9017cbcebe7df4fdde0200",
+      "hash_crosscheck": "hashlib and platform tool, copied package rechecked by Rust",
+      "kind": "linux-headless",
+      "legacy_package_and_cli_checks": "PASS",
+      "merge_authorized": false,
+      "operator_package_status": "NOT_RUN",
+      "operator_uat_executed": 0,
+      "os_release": "7.0.0-1018-aws",
+      "os_version": "#19-Ubuntu SMP PREEMPT Tue Nov 10 20:30:58 UTC 2026",
+      "release_authorized": false,
+      "run_attempt": 1,
+      "run_id": 48705806696,
+      "runner_os": "Linux",
+      "rust_report": {
+        "archive_sha256": "7c7e2ee236ff5e67ceae7dd146cdbb4ad4cb6a107bafbb58eaae31cd1e64785c",
+        "candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+        "file_count": 30,
+        "kind": "linux-headless",
+        "merge_authorized": false,
+        "operator_uat_executed": 0,
+        "release_authorized": false,
+        "schema": 1,
+        "status": "STATIC_ARCHIVE_VERIFIED_ONLY"
+      },
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "schema": 1,
+      "scope": "HOSTED_CI_REAL_PACKAGE_ONLY",
+      "sha256": "7c7e2ee236ff5e67ceae7dd146cdbb4ad4cb6a107bafbb58eaae31cd1e64785c",
+      "size": 6317984,
+      "trusted_cargo_output_snapshot": "fixed build path, independent regular copy, source identity and hash checked",
+      "verifier_sha": "8ed787260774975d0de6f1e261f852d63546778f"
+    },
+    {
+      "architecture": "x86_64",
+      "artifact_name": "AI-Book-Translator-0.9.5-linux-desktop-x86_64.tar.gz",
+      "binary_hashes_from_build_output": {
+        "ai-book-translator": "4a0471b598ed4f530ef26deac9cd4dac0ed9a86fe55d63378a5eb5f54bf0cf12",
+        "translator-desktop": "1b63a029f2f4711771a71861accdcb83431e824a6d1c11aebdb0c26e2d875233"
+      },
+      "candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+      "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+      "embedded_fonts": "PASS",
+      "harness_sha": "bfa06eaeb3a5ec84ff9017cbcebe7df4fdde0200",
+      "hash_crosscheck": "hashlib and platform tool, copied package rechecked by Rust",
+      "kind": "linux-desktop",
+      "legacy_package_and_cli_checks": "PASS",
+      "merge_authorized": false,
+      "operator_package_status": "NOT_RUN",
+      "operator_uat_executed": 0,
+      "os_release": "7.0.0-1018-aws",
+      "os_version": "#19-Ubuntu SMP PREEMPT Tue Nov 10 20:30:58 UTC 2026",
+      "release_authorized": false,
+      "run_attempt": 1,
+      "run_id": 48705806696,
+      "runner_os": "Linux",
+      "rust_report": {
+        "archive_sha256": "f655208a24064bbf92762c914f3ba342e97954efcb8332cc91bff3f321d2862d",
+        "candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+        "file_count": 31,
+        "kind": "linux-desktop",
+        "merge_authorized": false,
+        "operator_uat_executed": 0,
+        "release_authorized": false,
+        "schema": 1,
+        "status": "STATIC_ARCHIVE_VERIFIED_ONLY"
+      },
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "schema": 1,
+      "scope": "HOSTED_CI_REAL_PACKAGE_ONLY",
+      "sha256": "f655208a24064bbf92762c914f3ba342e97954efcb8332cc91bff3f321d2862d",
+      "size": 15222206,
+      "trusted_cargo_output_snapshot": "fixed build path, independent regular copy, source identity and hash checked",
+      "verifier_sha": "8ed787260774975d0de6f1e261f852d63546778f"
+    }
+  ],
+  "hosted_package_matrix": [
+    {
+      "kind": "linux-headless",
+      "status": "PASS_AT_REVIEWED_HEAD",
+      "report": {
+        "architecture": "x86_64",
+        "artifact_name": "AI-Book-Translator-0.9.5-linux-headless-x86_64.tar.gz",
+        "binary_hashes_from_build_output": {
+          "ai-book-translator": "157e3cddeb2d0d477f395a88e72801fa8134c919c97c7ab021867a0d99d83d9e"
+        },
+        "candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+        "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+        "embedded_fonts": "NOT_APPLICABLE",
+        "harness_sha": "bfa06eaeb3a5ec84ff9017cbcebe7df4fdde0200",
+        "hash_crosscheck": "hashlib and platform tool, copied package rechecked by Rust",
+        "kind": "linux-headless",
+        "legacy_package_and_cli_checks": "PASS",
+        "merge_authorized": false,
+        "operator_package_status": "NOT_RUN",
+        "operator_uat_executed": 0,
+        "os_release": "7.0.0-1018-aws",
+        "os_version": "#19-Ubuntu SMP PREEMPT Tue Nov 10 20:30:58 UTC 2026",
+        "release_authorized": false,
+        "run_attempt": 1,
+        "run_id": 48705806696,
+        "runner_os": "Linux",
+        "rust_report": {
+          "archive_sha256": "7c7e2ee236ff5e67ceae7dd146cdbb4ad4cb6a107bafbb58eaae31cd1e64785c",
+          "candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+          "file_count": 30,
+          "kind": "linux-headless",
+          "merge_authorized": false,
+          "operator_uat_executed": 0,
+          "release_authorized": false,
+          "schema": 1,
+          "status": "STATIC_ARCHIVE_VERIFIED_ONLY"
+        },
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "schema": 1,
+        "scope": "HOSTED_CI_REAL_PACKAGE_ONLY",
+        "sha256": "7c7e2ee236ff5e67ceae7dd146cdbb4ad4cb6a107bafbb58eaae31cd1e64785c",
+        "size": 6317984,
+        "trusted_cargo_output_snapshot": "fixed build path, independent regular copy, source identity and hash checked",
+        "verifier_sha": "8ed787260774975d0de6f1e261f852d63546778f"
+      }
+    },
+    {
+      "kind": "linux-desktop",
+      "status": "PASS_AT_REVIEWED_HEAD",
+      "report": {
+        "architecture": "x86_64",
+        "artifact_name": "AI-Book-Translator-0.9.5-linux-desktop-x86_64.tar.gz",
+        "binary_hashes_from_build_output": {
+          "ai-book-translator": "4a0471b598ed4f530ef26deac9cd4dac0ed9a86fe55d63378a5eb5f54bf0cf12",
+          "translator-desktop": "1b63a029f2f4711771a71861accdcb83431e824a6d1c11aebdb0c26e2d875233"
+        },
+        "candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+        "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+        "embedded_fonts": "PASS",
+        "harness_sha": "bfa06eaeb3a5ec84ff9017cbcebe7df4fdde0200",
+        "hash_crosscheck": "hashlib and platform tool, copied package rechecked by Rust",
+        "kind": "linux-desktop",
+        "legacy_package_and_cli_checks": "PASS",
+        "merge_authorized": false,
+        "operator_package_status": "NOT_RUN",
+        "operator_uat_executed": 0,
+        "os_release": "7.0.0-1018-aws",
+        "os_version": "#19-Ubuntu SMP PREEMPT Tue Nov 10 20:30:58 UTC 2026",
+        "release_authorized": false,
+        "run_attempt": 1,
+        "run_id": 48705806696,
+        "runner_os": "Linux",
+        "rust_report": {
+          "archive_sha256": "f655208a24064bbf92762c914f3ba342e97954efcb8332cc91bff3f321d2862d",
+          "candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+          "file_count": 31,
+          "kind": "linux-desktop",
+          "merge_authorized": false,
+          "operator_uat_executed": 0,
+          "release_authorized": false,
+          "schema": 1,
+          "status": "STATIC_ARCHIVE_VERIFIED_ONLY"
+        },
+        "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+        "schema": 1,
+        "scope": "HOSTED_CI_REAL_PACKAGE_ONLY",
+        "sha256": "f655208a24064bbf92762c914f3ba342e97954efcb8332cc91bff3f321d2862d",
+        "size": 15222206,
+        "trusted_cargo_output_snapshot": "fixed build path, independent regular copy, source identity and hash checked",
+        "verifier_sha": "8ed787260774975d0de6f1e261f852d63546778f"
+      }
+    },
+    {
+      "kind": "windows-portable",
+      "status": "NOT_RUN",
+      "report": null
+    },
+    {
+      "kind": "windows-installer",
+      "status": "NOT_RUN",
+      "report": null
+    }
+  ],
+  "diagnosis": {
+    "confirmed": "Linux actual Cargo outputs have link count 2 and private snapshots pass. Windows failed preflight in snapshot regression with generic Cargo output changed before any packager.",
+    "hypothesis": "Old cross-API lstat vs fstat identity fields can differ on Windows. Specific mismatching field and exact initial ebb6acb rejected attribute were not logged."
+  },
+  "remediation": {
+    "path": "tools/t008-package-acceptance/ci.py",
+    "method": "Native Windows handle identity, POSIX existing identity, same-API comparison via reopened handles, path metadata and size/link checks, bounded source-handle hash/native/destination hash, distinct private snapshot file ID; regression alias/copy/size mutation",
+    "ordinary_input_links_unchanged": true,
+    "rust_verifier_source_unchanged": true,
+    "fresh_ci_required": true
+  },
+  "hosted_packages": {
+    "total": 4,
+    "pass_at_reviewed_head": 2,
+    "not_run": 2
+  },
+  "operator_packages": {
+    "total": 4,
+    "not_run": 4
+  },
+  "operator_uat": {
+    "total": 14,
+    "not_run": 14
+  },
+  "accepted_technical": false,
+  "master_merge_authorized": false,
+  "release_authorized": false,
+  "limits": [
+    "Historical Linux success applies to bfa06ea only; all four real reports and applicable gates at new harness SHA required.",
+    "Windows native metadata fix is not yet tested on Windows at this commit.",
+    "No independent operator custody, physical GPU or UAT; no actual Windows installer result yet.",
+    "Existing native security, Tiny-Skia exact archive revision, signature/distribution and independent human gates remain."
+  ]
+}

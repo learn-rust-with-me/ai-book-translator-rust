@@ -1,6 +1,6 @@
 # T008A.2b — Actual independent development package testing
 
-Status: HARNESS REMEDIATION / WAITING TRUSTED BUILD SNAPSHOT CI. No real package or physical UAT result claimed.
+Status: PARTIAL HOSTED PASS at bfa06ea (Linux 2/4); WINDOWS HANDLE IDENTITY REMEDIATION. Final exact-head acceptance pending; operator/physical UAT NOT_RUN.
 
 ## Scope and invariants
 
@@ -32,3 +32,8 @@ Next: inspect exact-head hosted CI logs and preserve actual hashes/results in ev
 ## RP-03a — Trusted Cargo output snapshot boundary
 
 Initial actual package CI at ebb6acb42f888f507daed523bd2dec6e9cf42a03 failed both platform jobs immediately after preflight with unsafe file or size; no packager invocation or package reports. Cargo's possible final-output hardlinks are the leading hypothesis, exact rejected attribute not previously logged. A new private snapshot is permitted only for six fixed Cargo output paths in already exact-checked source/verifier checkouts. Reject symlink/reparse/special files and unsafe directory chain, bound source size, verify metadata identity around exclusive bounded copy, independently compare Python/native hashes on source and single-link snapshot. Only the independent verifier snapshot is invoked. This is not a general permission to process linked inputs; all ordinary file and Rust archive/installed payload controls are unchanged. Preflight regression must exercise actual filesystem hardlinks, strict ordinary-input rejection, allowlist, independent copy and ordinary copy; on Unix also reject a symlink at an approved output path. Real snapshot markers record source link count, size and hash. No separate operator acceptance or sandbox claim. [CI review](../../security/evidence/t008a2b-ebb6acb-ci-review.json).
+
+
+## RP-03b — Platform-correct handle identity
+
+At bfa06ea Linux real packages and snapshot regressions passed (five Cargo output observations with two links). Windows failed the snapshot selftest with Cargo output changed before package build. Exact mismatched metadata field was not logged. Avoid comparing Windows CRT fstat identity fields with path lstat identity fields. Query open Windows handles using GetFileInformationByHandle, require a nonzero file index, native size/link count/time/attributes, compare independently reopened handles, preserve path metadata before/after, compare source and independent regular snapshot hashes and require distinct snapshot file identity. Keep POSIX device/inode equality, existing no-link/reparse checks for ordinary inputs, bounded copy, approved paths and frozen pins. Require regression for hardlinked alias equality, distinct copy and size mutation on both OS; no new acceptance until exact-head logs confirm. Historical Linux package observations are in [CI review](../../security/evidence/t008a2b-bfa06ea-ci-review.json); do not combine separate SHAs as final acceptance.

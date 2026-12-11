@@ -116,6 +116,66 @@ def identity(s):
     return (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns, s.st_nlink)
 
 
+def handle_identity(file):
+    # Windows CRT fstat and path lstat need not expose the same identifiers.
+    # Do not discard identity fields: query the native open handle instead.
+    s = os.fstat(file.fileno())
+    require(stat.S_ISREG(s.st_mode), "unsafe open file type")
+    if os.name != "nt":
+        return identity(s), s.st_size, s.st_nlink
+    import ctypes
+    from ctypes import wintypes
+    import msvcrt
+
+    class FileInformation(ctypes.Structure):
+        _fields_ = [
+            ("attributes", wintypes.DWORD),
+            ("creation", wintypes.FILETIME),
+            ("access", wintypes.FILETIME),
+            ("write", wintypes.FILETIME),
+            ("volume", wintypes.DWORD),
+            ("size_high", wintypes.DWORD),
+            ("size_low", wintypes.DWORD),
+            ("links", wintypes.DWORD),
+            ("index_high", wintypes.DWORD),
+            ("index_low", wintypes.DWORD),
+        ]
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    query = kernel.GetFileInformationByHandle
+    query.argtypes = [wintypes.HANDLE, ctypes.POINTER(FileInformation)]
+    query.restype = wintypes.BOOL
+    info = FileInformation()
+    require(bool(query(msvcrt.get_osfhandle(file.fileno()), ctypes.byref(info))),
+            "Windows handle identity unavailable")
+    require(not (info.attributes & (0x10 | 0x400)), "unsafe open file type")
+    index = (info.index_high << 32) | info.index_low
+    size = (info.size_high << 32) | info.size_low
+    require(index != 0 and info.links >= 1 and 0 < size <= MAX_FILE,
+            "invalid Windows handle metadata")
+    stamp = (info.volume, index, size, info.links,
+             info.write.dwHighDateTime, info.write.dwLowDateTime,
+             info.creation.dwHighDateTime, info.creation.dwLowDateTime,
+             info.attributes)
+    return stamp, size, info.links
+
+
+def checked_open_identity(path, file, before):
+    opened = handle_identity(file)
+    require(opened[1:] == (before.st_size, before.st_nlink),
+            "Cargo output handle size or link count mismatch")
+    require(identity(regular_metadata(path)) == identity(before),
+            "Cargo output path metadata changed")
+    if os.name != "nt":
+        require(opened[0] == identity(before), "Cargo output path/handle mismatch")
+    # Reopened path and held handle use the same native identity API.
+    with path.open("rb") as check:
+        require(handle_identity(check) == opened, "Cargo output handle identity mismatch")
+    require(identity(regular_metadata(path)) == identity(before),
+            "Cargo output path metadata changed")
+    return opened
+
+
 def snapshot_cargo_output(checkout, relative, folder, emit=True):
     # Only fixed output paths below a freshly verified, trusted checkout.
     # Do not use for archive members, installer compiler or operator input.
@@ -127,26 +187,35 @@ def snapshot_cargo_output(checkout, relative, folder, emit=True):
             directory_metadata(checkout / parent)
     before = regular_metadata(source)
     require(before.st_nlink >= 1, "invalid Cargo output link count")
-    expected = file_sha(source)
-    require(native_hash(source) == expected, "independent Cargo output hash disagreement")
     directory_metadata(folder)
     dest = folder / source.name
     # Exclusive creation and bounded copy; never link or execute the original.
     with source.open("rb") as src, dest.open("xb") as dst:
-        require(identity(os.fstat(src.fileno())) == identity(before), "Cargo output changed")
+        opened = checked_open_identity(source, src, before)
+        source_hash = hashlib.sha256()
         remaining = before.st_size
         while remaining:
             chunk = src.read(min(remaining, 1024 * 1024))
             require(bool(chunk), "truncated Cargo output")
+            source_hash.update(chunk)
             dst.write(chunk)
             remaining -= len(chunk)
         require(src.read(1) == b"", "Cargo output grew")
-        require(identity(os.fstat(src.fileno())) == identity(before), "Cargo output changed")
+        expected = source_hash.hexdigest()
+        require(checked_open_identity(source, src, before) == opened,
+                "Cargo output changed during copy")
+        require(native_hash(source) == expected, "independent Cargo output hash disagreement")
+        require(checked_open_identity(source, src, before) == opened,
+                "Cargo output changed during hash")
     if os.name != "nt":
         dest.chmod(0o700)
-    require(identity(source.lstat()) == identity(before)
+    require(identity(regular_metadata(source)) == identity(before)
             and safe_file(dest) == before.st_size
             and cross_hash(dest) == expected, "Cargo snapshot integrity mismatch")
+    with source.open("rb") as src, dest.open("rb") as copy:
+        require(checked_open_identity(source, src, before) == opened
+                and handle_identity(copy)[0][:2] != opened[0][:2],
+                "Cargo snapshot final identity mismatch")
     if emit:
         print("ABT-T008-TRUSTED-CARGO-SNAPSHOT-PASS", source.name,
               before.st_nlink, before.st_size, expected, flush=True)
@@ -175,6 +244,11 @@ def snapshot_selftest():
         alias = root / "linked-input.zip"
         os.link(source, alias)
         require(source.lstat().st_nlink >= 2, "hardlink fixture not created")
+        before = regular_metadata(source)
+        with source.open("rb") as original, alias.open("rb") as linked:
+            original_id = checked_open_identity(source, original, before)
+            require(handle_identity(linked) == original_id, "hardlink handle identity mismatch")
+            require(original_id[2] >= 2, "native link count mismatch")
         rejects(lambda: safe_file(alias), "unsafe file link count")
         rejects(lambda: safe_file(source), "unsafe file link count")
         rejects(lambda: snapshot_cargo_output(root, "linked-input.zip", folder, False),
@@ -184,8 +258,20 @@ def snapshot_selftest():
                 "fixture copy is not independent")
         require(source.lstat().st_nlink >= 2 and digest(dest) == file_sha(source),
                 "fixture bytes or original links changed")
+        with source.open("rb") as original, dest.open("rb") as copied:
+            require(handle_identity(original)[0][:2] != handle_identity(copied)[0][:2],
+                    "distinct files have identical handle identity")
         alias.unlink()
         dest.unlink()
+        before = regular_metadata(source)
+        with source.open("rb") as original:
+            initial = checked_open_identity(source, original, before)
+        with source.open("ab") as changed:
+            changed.write(b" changed")
+        with source.open("rb") as changed:
+            require(handle_identity(changed) != initial, "size mutation not detected")
+            rejects(lambda: checked_open_identity(source, changed, before),
+                    "Cargo output handle size or link count mismatch")
         dest, sha = snapshot_cargo_output(root, relative, folder, False)
         require(dest.lstat().st_nlink == 1 and digest(dest) == sha,
                 "ordinary build snapshot rejected")
@@ -194,6 +280,9 @@ def snapshot_selftest():
             source.symlink_to(dest)
             rejects(lambda: snapshot_cargo_output(root, relative, folder, False),
                     "unsafe file type")
+    print("ABT-T008-NATIVE-HANDLE-IDENTITY-REGRESSION-PASS",
+          "windows-volume-file-index" if os.name == "nt" else "posix-device-inode",
+          flush=True)
     print("ABT-T008-TRUSTED-CARGO-SNAPSHOT-REGRESSION-PASS", flush=True)
 
 

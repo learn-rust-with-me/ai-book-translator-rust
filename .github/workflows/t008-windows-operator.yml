@@ -1,0 +1,86 @@
+name: T008 Windows operator harness
+on:
+  push:
+    branches: [integration/t007-permanent-icon-vendor]
+    paths:
+      - 'tools/t008-windows-operator/**'
+      - '.github/workflows/t008-windows-operator.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  hosted-harness:
+    if: github.ref == 'refs/heads/integration/t007-permanent-icon-vendor'
+    runs-on: windows-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 904fe94cbcd6cdc07852601a943e3ad8c55b496e
+          path: frozen-candidate
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ea15979b6b9e8c305fd2dd8b87288b23cec83a10
+          path: companion
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 8ed787260774975d0de6f1e261f852d63546778f
+          path: verifier
+          persist-credentials: false
+      - name: Windows toolchain
+        shell: pwsh
+        run: |
+          rustup update stable
+          if ($LASTEXITCODE -ne 0) { throw 'rustup update failed' }
+          rustup default stable
+          if ($LASTEXITCODE -ne 0) { throw 'rustup default failed' }
+          rustup component add rustfmt
+          if ($LASTEXITCODE -ne 0) { throw 'rustfmt failed' }
+          rustup target add x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw 'target failed' }
+      - name: Hosted build capture and separate-directory inspection (not operator UAT)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $script = (Resolve-Path tools/t008-windows-operator/operator.ps1).Path
+          $inno = Join-Path $([Environment]::GetEnvironmentVariable('ProgramFiles(x86)')) 'Inno Setup 6/ISCC.exe'
+          $build = Join-Path $env:RUNNER_TEMP 'abt-build-evidence'
+          $inspect = Join-Path $env:RUNNER_TEMP 'abt-inspect-evidence'
+          $transfer = Join-Path $env:RUNNER_TEMP 'abt-transfer'
+          $negative = Join-Path $env:RUNNER_TEMP 'abt-negative'
+          & $script -Mode Build -CandidateRoot frozen-candidate -CompanionRoot companion -VerifierRoot verifier -InnoCompiler $inno -EvidenceDirectory $build
+          $report = Get-Content -Raw (Join-Path $build 'observations.json') | ConvertFrom-Json
+          if ($report.packages.Count -ne 2 -or $report.operator_package_status -ne 'NOT_RUN') { throw 'Bad build report' }
+          New-Item -ItemType Directory -Path $transfer | Out-Null
+          foreach ($p in $report.packages) {
+            Copy-Item -LiteralPath (Join-Path $build ($p.kind+'.abt-record')) -Destination $transfer
+            Copy-Item -LiteralPath (Join-Path 'frozen-candidate/dist' $p.package_name) -Destination $transfer
+          }
+          $portable = $report.packages[0].record_sha256
+          $installer = $report.packages[1].record_sha256
+          & $script -Mode Inspect -CompanionRoot companion -TransferDirectory $transfer -EvidenceDirectory $inspect -TrustedPortableRecordSha256 $portable -TrustedInstallerRecordSha256 $installer
+          $result = Get-Content -Raw (Join-Path $inspect 'observations.json') | ConvertFrom-Json
+          if ($result.packages[0].file_count -ne 30 -or $result.packages[1].status -ne 'INSTALLER_HASH_ONLY' -or $result.operator_uat_executed -ne 0) { throw 'Bad inspect report' }
+          $wrong = ('0' * 64)
+          if ($wrong -eq $portable) { $wrong = ('1' * 64) }
+          $rejected = $false
+          try { & $script -Mode Inspect -CompanionRoot companion -TransferDirectory $transfer -EvidenceDirectory $negative -TrustedPortableRecordSha256 $wrong -TrustedInstallerRecordSha256 $installer } catch { $rejected=$true }
+          if (-not $rejected -or (Test-Path (Join-Path $negative 'observations.json'))) { throw 'Wrong digest accepted' }
+          $rejected=$false
+          try { & $script -Mode Build -CandidateRoot companion -CompanionRoot companion -VerifierRoot verifier -InnoCompiler $inno -EvidenceDirectory (Join-Path $env:RUNNER_TEMP 'wrong-head') } catch { $rejected=$true }
+          if (-not $rejected) { throw 'Wrong candidate accepted' }
+          Write-Host 'ABT-T008-WINDOWS-HOSTED-HARNESS-CONTROLS-PASS'
+          $result | ConvertTo-Json -Depth 10
+      - name: Preserve tracked files
+        if: always()
+        shell: pwsh
+        run: |
+          foreach ($root in @('.', 'frozen-candidate','companion','verifier')) {
+            git -C $root diff --exit-code HEAD
+            if ($LASTEXITCODE -ne 0) { throw 'Tracked files changed' }
+          }

@@ -140,6 +140,9 @@ Cargo.lock: 146828 bytes; SHA-256 `982f589e909363f90e2fb65506f854254fbf95fb5c9c7
 
 **Quy tắc duy trì:** mỗi phiên phát triển cập nhật chính block ABT-CONTINUATION này (checkpoint, branch/SHA, workflow IDs, PASS/FAIL/BLOCKED, ưu tiên tiếp theo, links evidence). Không chỉ nối thêm checkpoint xuống cuối README. Giữ lịch sử bên dưới để truy vết và không biến snapshot CI thành phê duyệt release.
 
+
+**Windows operator harness:** implementation pending exact-head hosted CI; [Spec Kit and PowerShell usage](specs/003-deterministic-icon-font/t008-windows-operator.md). Build/capture and target inspect are separate; no automatic installation or physical UAT acceptance. Checkpoint remains `T008A2B2_WAITING_OPERATOR_PACKAGE_EVIDENCE`.
+
 <!-- ABT-CONTINUATION:END -->
 
 ---

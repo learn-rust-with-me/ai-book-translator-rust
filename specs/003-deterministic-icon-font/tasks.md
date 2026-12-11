@@ -99,3 +99,6 @@
 - [x] T008A.2b.2-tool-ci-final Accepted corrected exact-head ea15979b6b9e8c305fd2dd8b87288b23cec83a10: 3/3 workflows, 6/6 jobs, 52 verifier/companion test executions PASS, four synthetic custody kinds, strict Clippy/fmt and standalone Audit/Deny. [Evidence](../../security/evidence/t008a2b2-ea15979-ci-final.json). Operator records remain NOT_RUN.
 
 - [x] T008A.2b.2-tool-handoff Pin accepted companion SHA/tree and document Windows/Linux local build/capture/inspect, independently retained record hashes, target custody/manual execution. [Guide](../../tools/t008-package-verifier/OPERATOR.md). Instructions only; no local execution claimed.
+
+- [x] T008A.2b.2-windows-harness Implement separate PowerShell build/capture and target inspect; [spec](t008-windows-operator.md). Implementation only.
+- [ ] T008A.2b.2-windows-harness-ci Review hosted exact-head CI, no physical acceptance.

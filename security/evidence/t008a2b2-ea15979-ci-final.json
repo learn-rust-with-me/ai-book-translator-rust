@@ -1,0 +1,218 @@
+{
+  "schema": 1,
+  "task": "T008A.2b.2 operator custody companion final technical CI acceptance",
+  "status": "ACCEPTED_TECHNICAL",
+  "date": "2026-12-11",
+  "technical_head": "ea15979b6b9e8c305fd2dd8b87288b23cec83a10",
+  "technical_tree": "096898a8e2d3c0d77834cb4c2910dc7ae7fbe0aa",
+  "branch": "integration/t007-permanent-icon-vendor",
+  "frozen_candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+  "frozen_tree": "b2157293aae2eee023c58316d17a7e4082747bd6",
+  "accepted_verifier": "8ed787260774975d0de6f1e261f852d63546778f",
+  "accepted_verifier_tree": "f2b3094cf17a8a293f9a25b2e7406169fc504c43",
+  "master": "3b4b54ef90cd16ca46dd31fe813fd8fe8564f9ff",
+  "pr5": {
+    "head": "784c0f2a89648747fb2613ddecf6f28fa3193eeb",
+    "base": "3b4b54ef90cd16ca46dd31fe813fd8fe8564f9ff",
+    "state": "open",
+    "draft": true,
+    "merged": false
+  },
+  "counts": {
+    "workflows": 3,
+    "workflow_pass": 3,
+    "jobs": 6,
+    "job_pass": 6,
+    "job_fail": 0,
+    "test_pass_executions": 217,
+    "test_fail_executions": 0,
+    "test_ignored_executions": 10
+  },
+  "workflows": [
+    {
+      "id": 48735704199,
+      "name": "T008 Independent Package Verifier",
+      "head_sha": "ea15979b6b9e8c305fd2dd8b87288b23cec83a10",
+      "attempt": 1,
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 149815493283,
+          "os": "Windows",
+          "head_sha": "ea15979b6b9e8c305fd2dd8b87288b23cec83a10",
+          "attempt": 1,
+          "conclusion": "success",
+          "original_tests": 11,
+          "companion_tests": 15,
+          "synthetic_kinds": [
+            "windows-portable",
+            "windows-installer"
+          ],
+          "clippy": "PASS",
+          "fmt": "PASS",
+          "audit_deny": "OS_SKIPPED"
+        },
+        {
+          "id": 149815493767,
+          "os": "Linux",
+          "head_sha": "ea15979b6b9e8c305fd2dd8b87288b23cec83a10",
+          "attempt": 1,
+          "conclusion": "success",
+          "original_tests": 11,
+          "companion_tests": 15,
+          "synthetic_kinds": [
+            "linux-headless",
+            "linux-desktop"
+          ],
+          "clippy": "PASS",
+          "fmt": "PASS",
+          "audit_deny": "PASS"
+        }
+      ]
+    },
+    {
+      "id": 48735704213,
+      "name": "Rust build and tests",
+      "head_sha": "ea15979b6b9e8c305fd2dd8b87288b23cec83a10",
+      "attempt": 1,
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 149815491912,
+          "os": "Windows",
+          "head_sha": "ea15979b6b9e8c305fd2dd8b87288b23cec83a10",
+          "attempt": 1,
+          "conclusion": "success",
+          "passed": 82,
+          "failed": 0,
+          "ignored": 5,
+          "check_clippy_fmt_build": "PASS"
+        },
+        {
+          "id": 149815492309,
+          "os": "Linux",
+          "head_sha": "ea15979b6b9e8c305fd2dd8b87288b23cec83a10",
+          "attempt": 1,
+          "conclusion": "success",
+          "passed": 83,
+          "failed": 0,
+          "ignored": 5,
+          "check_clippy_fmt_build": "PASS"
+        }
+      ]
+    },
+    {
+      "id": 48735704186,
+      "name": "Security gates",
+      "head_sha": "ea15979b6b9e8c305fd2dd8b87288b23cec83a10",
+      "attempt": 1,
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 149815491620,
+          "name": "dependency-policy",
+          "head_sha": "ea15979b6b9e8c305fd2dd8b87288b23cec83a10",
+          "attempt": 1,
+          "conclusion": "success",
+          "audit": "PASS 579 dependencies",
+          "deny": "PASS default and GPU",
+          "vendor_license": "PASS"
+        },
+        {
+          "id": 149815492074,
+          "name": "secret-scan",
+          "head_sha": "ea15979b6b9e8c305fd2dd8b87288b23cec83a10",
+          "attempt": 1,
+          "conclusion": "success",
+          "gitleaks": "no leaks found"
+        }
+      ]
+    }
+  ],
+  "log_review": {
+    "all_six_decoded_logs_reviewed": true,
+    "exact_checkout_all": true,
+    "error_markers": 0,
+    "all_required_job_steps_completed_successfully": true,
+    "windows_standalone_audit_deny": "OS_SKIPPED",
+    "test_count_explanation": "26 executions per OS (11 original + 15 companion including 11 shared and 4 companion-specific); not 52 unique tests.",
+    "source_pins": 28,
+    "registry_identities": 15,
+    "accepted_core_lock_byte_comparison": "PASS both OS; custody CI compares main.rs, archive.rs, inventory.rs, pins.tsv, Cargo.lock against accepted exact checkout",
+    "markers": [
+      "ABT-T008-PINNED-SOURCE-PASS 28",
+      "ABT-T008-VERIFIER-LOCK-SUBSET-PASS 15 e8a489f9ad90cf1e42398f76575994e797e18ade45b16ef9895cdc34187c9858",
+      "ABT-T008-PACKAGE-SYNTHETIC-REGRESSION-PASS",
+      "ABT-T008-OPERATOR-CUSTODY-SYNTHETIC-PASS windows-portable",
+      "ABT-T008-OPERATOR-CUSTODY-SYNTHETIC-PASS windows-installer",
+      "ABT-T008-OPERATOR-CUSTODY-SYNTHETIC-PASS linux-headless",
+      "ABT-T008-OPERATOR-CUSTODY-SYNTHETIC-PASS linux-desktop",
+      "ABT-T008-OPERATOR-TOOL-SYNTHETIC-REGRESSION-PASS",
+      "ABT-T008-VERIFIER-EXACT-POLICY-DENY-PASS",
+      "ABT-LICENSE-POLICY-UNCHANGED-PASS"
+    ],
+    "standalone_audit": "PASS 16 dependencies",
+    "standalone_deny": "PASS exact approved policy",
+    "regression_scope": "Synthetic fixture capture/inspect, record digest/schema, wrong executable hash, package mutation, no overwrite, Unix symlink/hardlink rejection; not actual operator execution."
+  },
+  "lock": {
+    "bytes": 3520,
+    "registry_identities": 15,
+    "sha256": "e8a489f9ad90cf1e42398f76575994e797e18ade45b16ef9895cdc34187c9858",
+    "root_sha256": "982f589e909363f90e2fb65506f854254fbf95fb5c9c7fc5cd2b13b00556d8d3"
+  },
+  "tree_review": {
+    "complete_recursive_trees_reviewed": true,
+    "previous_head": "b14810bddfa91b56cd4fdc88c3396aba37891554",
+    "changed_paths": [
+      "README.md",
+      "security/evidence/t008a2b2-b14810b-ci-review.json",
+      "specs/003-deterministic-icon-font/plan.md",
+      "specs/003-deterministic-icon-font/t008-independent-operator-packages.md",
+      "specs/003-deterministic-icon-font/tasks.md",
+      "tools/t008-package-verifier/OPERATOR.md",
+      "tools/t008-package-verifier/src/operator.rs"
+    ],
+    "protected_blobs": {
+      "root_lock": "ae7aed1c2622d1ddb15f511473d44c7f08fab0aa",
+      "root_manifest": "de26fc2c8460dd4de1bd2c1e99826ba167b1e6f9",
+      "policy": "83392a98b08dd7dfde895bea330c40988fdbb012",
+      "security_workflow": "ae65ec8762c6f8a56ed15ca8289606df2bf7ccc2",
+      "verifier_lock": "5d33601ec4f385eddeba3b4833c661700928bd41",
+      "verifier_main": "b48f93c4795825bd8e174169ef6cd51d0922960f",
+      "archive": "987df16e1007b2caaae86ee85ebac259f6b7cd98",
+      "inventory": "40a11e5391b8b037df1abd095d938c775470ad77",
+      "pins": "d8553347a970e206c0569b7a8d00dfed6efcf835",
+      "blank_operator_evidence": "ef2a807cad7197a73d77381c4a16a88ecc0933e9"
+    },
+    "all_protected_match_previous_and_accepted_verifier": true,
+    "new_dependencies": 0
+  },
+  "previous_failure_evidence": "security/evidence/t008a2b2-b14810b-ci-review.json",
+  "hosted_packages": {
+    "total": 4,
+    "pass_at_247f978": 4,
+    "evidence": "security/evidence/t008a2b-247f978-ci-final.json"
+  },
+  "operator_packages": {
+    "total": 4,
+    "not_run": 4
+  },
+  "operator_uat": {
+    "total": 14,
+    "not_run": 14
+  },
+  "accepted_technical": true,
+  "operator_handoff_ready": true,
+  "t008_accepted": false,
+  "master_merge_authorized": false,
+  "release_authorized": false,
+  "limits": [
+    "CI synthetic custody observations are not independent operator execution or physical UAT.",
+    "Windows companion does not validate NTFS link count; independent single-link/reparse checks mandatory. No hostile concurrent writers or untrusted Git configuration.",
+    "Installer hash-only is not signature or container certification; original verifier for installed payload, manual isolated execution.",
+    "No reproducible-build guarantee or executable artifact upload. Independent per-build hashes and record custody required.",
+    "Node.js 20 checkout deprecation, exact Tiny-Skia archive identity, native security/distribution/IdP/provider and human review remain unresolved.",
+    "Operator commands are documentation, not locally executed results. Acceptance is scoped to ea15979; later docs-only CI separate."
+  ]
+}

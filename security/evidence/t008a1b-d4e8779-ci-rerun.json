@@ -1,0 +1,203 @@
+{
+  "schema": 1,
+  "task": "T008A.1b",
+  "date": "2026-12-11",
+  "status": "IN_PROGRESS",
+  "checkpoint": "T008A1B_WAITING_RUST_CI_RERUN",
+  "technical_head": "d4e877938f092ee63f1da57df4133152b91dd9dd",
+  "technical_tree": "c62f918538ef136c99849fafbf52081edab6210d",
+  "branch": "integration/t007-permanent-icon-vendor",
+  "frozen_uat_candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+  "frozen_uat_tree": "b2157293aae2eee023c58316d17a7e4082747bd6",
+  "master": "3b4b54ef90cd16ca46dd31fe813fd8fe8564f9ff",
+  "pr5": {
+    "head": "784c0f2a89648747fb2613ddecf6f28fa3193eeb",
+    "state": "open",
+    "merged": false
+  },
+  "review": {
+    "scope": "All relevant exact-head workflows and attempt-specific job statuses inspected. Attempt-1 failure and both collector logs, dependency-policy and secret-scan logs, Windows build logs reviewed; attempt-2 Ubuntu acceptance requires completed log.",
+    "recursive_tree_comparison_not_truncated": true,
+    "delta_from_frozen_candidate_count": 17,
+    "delta_scope": "Docs/evidence, isolated dependency-free collector and its workflow only",
+    "root_lock_blob": "ae7aed1c2622d1ddb15f511473d44c7f08fab0aa",
+    "root_manifest_blob": "de26fc2c8460dd4de1bd2c1e99826ba167b1e6f9",
+    "deny_toml_blob": "83392a98b08dd7dfde895bea330c40988fdbb012",
+    "security_workflow_gitleaks_and_rust_ci_unchanged": true
+  },
+  "initial_failure": {
+    "run": 48586029281,
+    "attempt": 1,
+    "job": 149292601390,
+    "conclusion": "failure",
+    "step": "Ubuntu APT install",
+    "exit_code": 100,
+    "missing_packages": [
+      "libdbus-1-dev",
+      "libxkbcommon-dev",
+      "libwayland-dev",
+      "libx11-dev",
+      "libfontconfig1-dev",
+      "libfreetype6-dev",
+      "libgtk-3-dev"
+    ],
+    "observed_index_source": "packages.microsoft.com/ubuntu/26.04/prod resolute; no Ubuntu distribution package index shown in update log",
+    "classification": "Runner package-index/provisioning failure before Rust steps; precise source configuration cause unproven",
+    "rust_test_executed": false
+  },
+  "rerun": {
+    "requested_job": 149292601390,
+    "request_accepted": true,
+    "run": 48586029281,
+    "attempt": 2,
+    "apt_step": "success",
+    "workflow_conclusion": null,
+    "ubuntu": {
+      "id": 149688838823,
+      "status": "in_progress",
+      "conclusion": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev libxkbcommon-dev libwayland-dev libx11-dev libfontconfig1-dev libfreetype6-dev libgtk-3-dev",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run rustup update stable",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run rustup default stable",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run rustup component add rustfmt clippy",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Require committed Cargo.lock",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run cargo fmt --all -- --check",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Cargo check",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Strict Clippy",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Workspace tests",
+          "status": "in_progress",
+          "conclusion": null
+        },
+        {
+          "name": "Workspace build",
+          "status": "pending",
+          "conclusion": null
+        },
+        {
+          "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "status": "pending",
+          "conclusion": null
+        }
+      ],
+      "log": null
+    },
+    "windows": {
+      "id": 149688840136,
+      "status": "completed",
+      "conclusion": "success",
+      "tests": {
+        "passed": 82,
+        "failed": 0,
+        "ignored": 5
+      }
+    },
+    "note": "Requested rerun of Ubuntu only; attempt-2 API also reports a successful Windows job. No code or CI configuration change needed for successful APT retry."
+  },
+  "collector": {
+    "run": 48586029891,
+    "attempt": 1,
+    "status": "success",
+    "windows": {
+      "job": 149292600952,
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0
+    },
+    "linux": {
+      "job": 149292601291,
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0
+    },
+    "marker": "ABT-T008-COLLECTOR-REGRESSION-PASS",
+    "negative_control": "T008 preflight blocked: candidate SHA mismatch",
+    "lock_sha256": "982f589e909363f90e2fb65506f854254fbf95fb5c9c7fc5cd2b13b00556d8d3",
+    "sha256_independent_comparison": "Get-FileHash both OS",
+    "gpu_status": "OPERATOR_REQUIRED",
+    "host_probe_limit": "Bounded host version probes; null allowed, no actual physical desktop/GPU proof"
+  },
+  "security": {
+    "run": 48586029547,
+    "attempt": 1,
+    "dependency_policy_job": 149292601212,
+    "secret_scan_job": 149292600449,
+    "cargo_audit": "success (579 dependencies)",
+    "cargo_deny_default_all_features": "success",
+    "gitleaks": "no leaks found",
+    "exact_vendor_and_license_guards": "pass"
+  },
+  "counts": {
+    "workflows": 3,
+    "workflow_pass": 2,
+    "workflow_pending": 1,
+    "workflow_nonpass": 0,
+    "jobs": 6,
+    "job_pass": 5,
+    "job_pending": 1,
+    "job_nonpass": 0
+  },
+  "historical_failure_retained": true,
+  "operator_uat": {
+    "total": 14,
+    "not_run": 14,
+    "pass": 0,
+    "fail": 0
+  },
+  "independent_packages": "NOT_RUN",
+  "native_distribution_human_review": "PENDING",
+  "accepted_technical": false,
+  "t008_gates_preserved": true,
+  "master_merge_authorized": false,
+  "release_authorized": false,
+  "limitations": [
+    "CI evidence only, not independent physical operator UAT or package/native distribution acceptance.",
+    "No root cause claim beyond observed APT index failure and successful dependency-install retry.",
+    "Collector host observation assumes trusted local tools; GPU remains operator-required; nullable versions are not proof of actual host configuration.",
+    "Existing checkout pin deprecation and collector v4 tag are unchanged; any later pin review is separate.",
+    "Evidence/documentation commit may trigger new Rust/Security workflows; this evidence applies only to technical head d4e8779, not future commits."
+  ]
+}

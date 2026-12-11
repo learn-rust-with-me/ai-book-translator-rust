@@ -48,24 +48,32 @@ def git(root, *args):
     return command(["git", "-C", root, *args], capture=True).stdout.decode().strip()
 
 
-def safe_file(path, limit=MAX_FILE):
+def regular_metadata(path, limit=MAX_FILE):
     s = path.lstat()
     require(stat.S_ISREG(s.st_mode) and not path.is_symlink()
-            and not (getattr(s, "st_file_attributes", 0) & 0x400)
-            and s.st_nlink == 1 and 0 < s.st_size <= limit, "unsafe file or size")
+            and not (getattr(s, "st_file_attributes", 0) & 0x400),
+            "unsafe file type")
+    require(0 < s.st_size <= limit, "unsafe file size")
+    return s
+
+
+def safe_file(path, limit=MAX_FILE):
+    s = regular_metadata(path, limit)
+    require(s.st_nlink == 1, "unsafe file link count")
     return s.st_size
 
 
-def digest(path):
-    safe_file(path)
+def file_sha(path):
     with path.open("rb") as f:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def cross_hash(path):
-    # Expected values come from the trusted build-side file, not its archive member.
-    # Cross-check Python/OpenSSL against the platform's independent hash command.
-    expected = digest(path)
+def digest(path):
+    safe_file(path)
+    return file_sha(path)
+
+
+def native_hash(path):
     if os.name == "nt":
         env = os.environ.copy()
         env["ABT_HASH_INPUT"] = str(path)
@@ -75,9 +83,118 @@ def cross_hash(path):
             env=env, capture=True).stdout.decode().strip().lower()
     else:
         output = command(["sha256sum", "--", path], capture=True).stdout.decode().split()[0]
-    require(re.fullmatch(r"[0-9a-f]{64}", output) and output == expected,
-            "independent platform hash disagreement")
+    require(re.fullmatch(r"[0-9a-f]{64}", output), "invalid native hash")
+    return output
+
+
+def cross_hash(path):
+    expected = digest(path)
+    require(native_hash(path) == expected, "independent platform hash disagreement")
     return expected
+
+
+# Cargo may hardlink a final executable to its internal deps output.
+# This is not permission to accept a hardlinked archive, notice or installed file.
+CARGO_OUTPUTS = frozenset({
+    "tools/t008-package-verifier/target/debug/abt-package-verifier",
+    "tools/t008-package-verifier/target/debug/abt-package-verifier.exe",
+    "target/release/ai-book-translator",
+    "target/release/translator-desktop",
+    "target/x86_64-pc-windows-msvc/release/ai-book-translator.exe",
+    "target/x86_64-pc-windows-msvc/release/translator-desktop.exe",
+})
+
+
+def directory_metadata(path):
+    s = path.lstat()
+    require(stat.S_ISDIR(s.st_mode) and not path.is_symlink()
+            and not (getattr(s, "st_file_attributes", 0) & 0x400),
+            "unsafe build directory")
+
+
+def identity(s):
+    return (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns, s.st_nlink)
+
+
+def snapshot_cargo_output(checkout, relative, folder, emit=True):
+    # Only fixed output paths below a freshly verified, trusted checkout.
+    # Do not use for archive members, installer compiler or operator input.
+    require(relative in CARGO_OUTPUTS, "unapproved Cargo output path")
+    source = checkout / relative
+    directory_metadata(checkout)
+    for parent in source.relative_to(checkout).parents:
+        if parent != Path("."):
+            directory_metadata(checkout / parent)
+    before = regular_metadata(source)
+    require(before.st_nlink >= 1, "invalid Cargo output link count")
+    expected = file_sha(source)
+    require(native_hash(source) == expected, "independent Cargo output hash disagreement")
+    directory_metadata(folder)
+    dest = folder / source.name
+    # Exclusive creation and bounded copy; never link or execute the original.
+    with source.open("rb") as src, dest.open("xb") as dst:
+        require(identity(os.fstat(src.fileno())) == identity(before), "Cargo output changed")
+        remaining = before.st_size
+        while remaining:
+            chunk = src.read(min(remaining, 1024 * 1024))
+            require(bool(chunk), "truncated Cargo output")
+            dst.write(chunk)
+            remaining -= len(chunk)
+        require(src.read(1) == b"", "Cargo output grew")
+        require(identity(os.fstat(src.fileno())) == identity(before), "Cargo output changed")
+    if os.name != "nt":
+        dest.chmod(0o700)
+    require(identity(source.lstat()) == identity(before)
+            and safe_file(dest) == before.st_size
+            and cross_hash(dest) == expected, "Cargo snapshot integrity mismatch")
+    if emit:
+        print("ABT-T008-TRUSTED-CARGO-SNAPSHOT-PASS", source.name,
+              before.st_nlink, before.st_size, expected, flush=True)
+    return dest, expected
+
+
+def snapshot_selftest():
+    def rejects(action, reason):
+        try:
+            action()
+        except SystemExit as e:
+            require(str(e) == reason, "unexpected negative control result")
+        else:
+            raise SystemExit("unsafe file accepted")
+
+    relative = ("tools/t008-package-verifier/target/debug/abt-package-verifier.exe"
+                if os.name == "nt" else
+                "tools/t008-package-verifier/target/debug/abt-package-verifier")
+    with tempfile.TemporaryDirectory(prefix="abt-snapshot-test-", dir=os.environ["RUNNER_TEMP"]) as tmp:
+        root = Path(tmp)
+        source = root / relative
+        source.parent.mkdir(parents=True)
+        folder = root / "copy"
+        folder.mkdir()
+        source.write_bytes(b"synthetic non-executable Cargo output")
+        alias = root / "linked-input.zip"
+        os.link(source, alias)
+        require(source.lstat().st_nlink >= 2, "hardlink fixture not created")
+        rejects(lambda: safe_file(alias), "unsafe file link count")
+        rejects(lambda: safe_file(source), "unsafe file link count")
+        rejects(lambda: snapshot_cargo_output(root, "linked-input.zip", folder, False),
+                "unapproved Cargo output path")
+        dest, sha = snapshot_cargo_output(root, relative, folder, False)
+        require(dest.lstat().st_nlink == 1 and digest(dest) == sha,
+                "fixture copy is not independent")
+        require(source.lstat().st_nlink >= 2 and digest(dest) == file_sha(source),
+                "fixture bytes or original links changed")
+        alias.unlink()
+        dest.unlink()
+        dest, sha = snapshot_cargo_output(root, relative, folder, False)
+        require(dest.lstat().st_nlink == 1 and digest(dest) == sha,
+                "ordinary build snapshot rejected")
+        if os.name != "nt":
+            source.unlink()
+            source.symlink_to(dest)
+            rejects(lambda: snapshot_cargo_output(root, relative, folder, False),
+                    "unsafe file type")
+    print("ABT-T008-TRUSTED-CARGO-SNAPSHOT-REGRESSION-PASS", flush=True)
 
 
 def clean(root, sha, tree, lock, lock_path):
@@ -255,6 +372,7 @@ def evidence(kind, archive, size, digest_value, binaries, report, extra=None):
             "artifact_name": archive.name, "size": size, "sha256": digest_value,
             "binary_hashes_from_build_output": binaries, "rust_report": report,
             "hash_crosscheck": "hashlib and platform tool, copied package rechecked by Rust",
+            "trusted_cargo_output_snapshot": "fixed build path, independent regular copy, source identity and hash checked",
             "operator_package_status": "NOT_RUN", "operator_uat_executed": 0,
             "merge_authorized": False, "release_authorized": False}
     if extra:
@@ -285,7 +403,10 @@ def linux(root, verifier, kind, private):
         args.append("--headless")
     command(args, cwd=root, env=build_environment(), timeout=2700)
     names = ["ai-book-translator"] + ([] if kind == "linux-headless" else ["translator-desktop"])
-    binary_hashes = {n: cross_hash(root / "target/release" / n) for n in names}
+    build_copy = private / "build-output"
+    build_copy.mkdir()
+    binary_hashes = {n: snapshot_cargo_output(root, f"target/release/{n}", build_copy)[1]
+                     for n in names}
     source = root / "dist" / f"AI-Book-Translator-0.9.5-{kind}-x86_64.tar.gz"
     archive, sha, size = copied_package(source, private)
     require(Path(str(source) + ".sha256").read_text(encoding="utf-8").split()[0] == sha,
@@ -316,7 +437,12 @@ def windows(root, verifier, private):
     command(["pwsh", "-NoProfile", "-NonInteractive", "-File", root / "scripts/build-windows.ps1",
              "-Installer", "-InnoCompiler", compiler], cwd=root, env=build_environment(), timeout=2700)
     names = ["ai-book-translator.exe", "translator-desktop.exe"]
-    binary_hashes = {n: cross_hash(root / "target/x86_64-pc-windows-msvc/release" / n) for n in names}
+    build_copy = private / "build-output"
+    build_copy.mkdir()
+    binary_hashes = {
+        n: snapshot_cargo_output(root, f"target/x86_64-pc-windows-msvc/release/{n}", build_copy)[1]
+        for n in names
+    }
     cli, gui = binary_hashes.values()
     zip_source = root / "dist/AI-Book-Translator-0.9.5-win-x64-portable.zip"
     setup_source = root / "dist/AI-Book-Translator-0.9.5-win-x64-setup.exe"
@@ -354,12 +480,16 @@ def main():
     if mode == "preflight":
         require(not (root / "dist").exists() and not (root / "target").exists(),
                 "frozen checkout is not a fresh build")
+        snapshot_selftest()
         return
-    verifier = accepted / "tools/t008-package-verifier/target/debug" / (
-        "abt-package-verifier.exe" if os.name == "nt" else "abt-package-verifier")
-    safe_file(verifier)
+    relative = ("tools/t008-package-verifier/target/debug/abt-package-verifier.exe"
+                if os.name == "nt" else
+                "tools/t008-package-verifier/target/debug/abt-package-verifier")
     with tempfile.TemporaryDirectory(prefix="abt-real-package-", dir=os.environ["RUNNER_TEMP"]) as tmp:
         private = Path(tmp)
+        verifier_folder = private / "verifier"
+        verifier_folder.mkdir()
+        verifier, _ = snapshot_cargo_output(accepted, relative, verifier_folder)
         if mode == "windows":
             windows(root, verifier, private)
         else:

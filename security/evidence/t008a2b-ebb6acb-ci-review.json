@@ -1,0 +1,664 @@
+{
+  "schema": 1,
+  "task": "T008A.2b.1 initial actual package CI review",
+  "status": "REMEDIATION_REQUIRED",
+  "date": "2026-12-11",
+  "technical_head": "ebb6acb42f888f507daed523bd2dec6e9cf42a03",
+  "technical_tree": "d3c5ce74ae4a1c92cf7552b422a7ee1888dbfc33",
+  "branch": "integration/t007-permanent-icon-vendor",
+  "frozen_candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+  "accepted_verifier": "8ed787260774975d0de6f1e261f852d63546778f",
+  "master": "3b4b54ef90cd16ca46dd31fe813fd8fe8564f9ff",
+  "pr5": {
+    "head": "784c0f2a89648747fb2613ddecf6f28fa3193eeb",
+    "state": "open",
+    "draft": true,
+    "merged": false
+  },
+  "counts": {
+    "workflows": 4,
+    "workflow_pass": 3,
+    "workflow_fail": 1,
+    "jobs": 8,
+    "job_pass": 6,
+    "job_fail": 2
+  },
+  "workflows": [
+    {
+      "id": 48704696922,
+      "attempt": 1,
+      "head_sha": "ebb6acb42f888f507daed523bd2dec6e9cf42a03",
+      "conclusion": "failure",
+      "jobs": [
+        {
+          "id": 149712793588,
+          "name": "actual-packages (windows-latest)",
+          "head_sha": "ebb6acb42f888f507daed523bd2dec6e9cf42a03",
+          "attempt": 1,
+          "conclusion": "failure",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+              "conclusion": "success"
+            },
+            {
+              "name": "Checkout exact frozen candidate",
+              "conclusion": "success"
+            },
+            {
+              "name": "Checkout independently accepted Rust verifier",
+              "conclusion": "success"
+            },
+            {
+              "name": "Exact source and verifier preflight",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install reviewed Linux build prerequisites",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Rust stable toolchain",
+              "conclusion": "success"
+            },
+            {
+              "name": "Windows MSVC target",
+              "conclusion": "success"
+            },
+            {
+              "name": "Validate accepted verifier source pins and committed lock",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build and test accepted verifier",
+              "conclusion": "success"
+            },
+            {
+              "name": "Actual Linux headless build and independent verification",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Actual Linux desktop build and independent verification",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Actual Windows ZIP and isolated local-build installer verification",
+              "conclusion": "failure"
+            },
+            {
+              "name": "Preserve tracked files on all checkouts",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Checkout independently accepted Rust verifier",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Checkout exact frozen candidate",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 149712793832,
+          "name": "actual-packages (ubuntu-latest)",
+          "head_sha": "ebb6acb42f888f507daed523bd2dec6e9cf42a03",
+          "attempt": 1,
+          "conclusion": "failure",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+              "conclusion": "success"
+            },
+            {
+              "name": "Checkout exact frozen candidate",
+              "conclusion": "success"
+            },
+            {
+              "name": "Checkout independently accepted Rust verifier",
+              "conclusion": "success"
+            },
+            {
+              "name": "Exact source and verifier preflight",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install reviewed Linux build prerequisites",
+              "conclusion": "success"
+            },
+            {
+              "name": "Rust stable toolchain",
+              "conclusion": "success"
+            },
+            {
+              "name": "Windows MSVC target",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Validate accepted verifier source pins and committed lock",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build and test accepted verifier",
+              "conclusion": "success"
+            },
+            {
+              "name": "Actual Linux headless build and independent verification",
+              "conclusion": "failure"
+            },
+            {
+              "name": "Actual Linux desktop build and independent verification",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Actual Windows ZIP and isolated local-build installer verification",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Preserve tracked files on all checkouts",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Checkout independently accepted Rust verifier",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Checkout exact frozen candidate",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 48704696682,
+      "attempt": 1,
+      "head_sha": "ebb6acb42f888f507daed523bd2dec6e9cf42a03",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 149712792393,
+          "name": "verifier (ubuntu-latest)",
+          "head_sha": "ebb6acb42f888f507daed523bd2dec6e9cf42a03",
+          "attempt": 1,
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+              "conclusion": "success"
+            },
+            {
+              "name": "Checkout frozen candidate",
+              "conclusion": "success"
+            },
+            {
+              "name": "Resolve separate lock and verify reviewed registry subset",
+              "conclusion": "success"
+            },
+            {
+              "name": "Rust regression tests",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build verifier",
+              "conclusion": "success"
+            },
+            {
+              "name": "Synthetic archives and native format compatibility",
+              "conclusion": "success"
+            },
+            {
+              "name": "Strict verifier Clippy",
+              "conclusion": "success"
+            },
+            {
+              "name": "Audit isolated verifier lock",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check source formatting",
+              "conclusion": "success"
+            },
+            {
+              "name": "Preserve tracked files and export formatted source for review if needed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Checkout frozen candidate",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 149712792888,
+          "name": "verifier (windows-latest)",
+          "head_sha": "ebb6acb42f888f507daed523bd2dec6e9cf42a03",
+          "attempt": 1,
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+              "conclusion": "success"
+            },
+            {
+              "name": "Checkout frozen candidate",
+              "conclusion": "success"
+            },
+            {
+              "name": "Resolve separate lock and verify reviewed registry subset",
+              "conclusion": "success"
+            },
+            {
+              "name": "Rust regression tests",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build verifier",
+              "conclusion": "success"
+            },
+            {
+              "name": "Synthetic archives and native format compatibility",
+              "conclusion": "success"
+            },
+            {
+              "name": "Strict verifier Clippy",
+              "conclusion": "success"
+            },
+            {
+              "name": "Audit isolated verifier lock",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Check source formatting",
+              "conclusion": "success"
+            },
+            {
+              "name": "Preserve tracked files and export formatted source for review if needed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Checkout frozen candidate",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 48704696648,
+      "attempt": 1,
+      "head_sha": "ebb6acb42f888f507daed523bd2dec6e9cf42a03",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 149712792463,
+          "name": "build (ubuntu-latest)",
+          "head_sha": "ebb6acb42f888f507daed523bd2dec6e9cf42a03",
+          "attempt": 1,
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev libxkbcommon-dev libwayland-dev libx11-dev libfontconfig1-dev libfreetype6-dev libgtk-3-dev",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run rustup update stable",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run rustup default stable",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run rustup component add rustfmt clippy",
+              "conclusion": "success"
+            },
+            {
+              "name": "Require committed Cargo.lock",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run cargo fmt --all -- --check",
+              "conclusion": "success"
+            },
+            {
+              "name": "Cargo check",
+              "conclusion": "success"
+            },
+            {
+              "name": "Strict Clippy",
+              "conclusion": "success"
+            },
+            {
+              "name": "Workspace tests",
+              "conclusion": "success"
+            },
+            {
+              "name": "Workspace build",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 149712793082,
+          "name": "build (windows-latest)",
+          "head_sha": "ebb6acb42f888f507daed523bd2dec6e9cf42a03",
+          "attempt": 1,
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run sudo apt-get update && sudo apt-get install -y pkg-config libdbus-1-dev libxkbcommon-dev libwayland-dev libx11-dev libfontconfig1-dev libfreetype6-dev libgtk-3-dev",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Run rustup update stable",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run rustup default stable",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run rustup component add rustfmt clippy",
+              "conclusion": "success"
+            },
+            {
+              "name": "Require committed Cargo.lock",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run cargo fmt --all -- --check",
+              "conclusion": "success"
+            },
+            {
+              "name": "Cargo check",
+              "conclusion": "success"
+            },
+            {
+              "name": "Strict Clippy",
+              "conclusion": "success"
+            },
+            {
+              "name": "Workspace tests",
+              "conclusion": "success"
+            },
+            {
+              "name": "Workspace build",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 48704696692,
+      "attempt": 1,
+      "head_sha": "ebb6acb42f888f507daed523bd2dec6e9cf42a03",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 149712792558,
+          "name": "secret-scan",
+          "head_sha": "ebb6acb42f888f507daed523bd2dec6e9cf42a03",
+          "attempt": 1,
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install Gitleaks from a tagged source",
+              "conclusion": "success"
+            },
+            {
+              "name": "Scan Git history and current tracked source",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 149712793124,
+          "name": "dependency-policy",
+          "head_sha": "ebb6acb42f888f507daed523bd2dec6e9cf42a03",
+          "attempt": 1,
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run rustup update stable",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run rustup default stable",
+              "conclusion": "success"
+            },
+            {
+              "name": "Require committed Cargo.lock",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run cargo install --locked cargo-audit",
+              "conclusion": "success"
+            },
+            {
+              "name": "Install cargo-deny",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run cargo audit --deny warnings",
+              "conclusion": "success"
+            },
+            {
+              "name": "Cargo deny policy",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify approved license scope and original CA data notice",
+              "conclusion": "success"
+            },
+            {
+              "name": "Cargo deny entire workspace including GPU",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify no tracked file or Cargo.lock changed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "conclusion": "success"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "log_review": {
+    "all_eight_decoded_logs_reviewed": true,
+    "exact_checkout_all": true,
+    "actual_package": {
+      "jobs": [
+        149712793588,
+        149712793832
+      ],
+      "preflight": "PASS",
+      "report_negative_controls": 8,
+      "verifier_tests_each": 11,
+      "tracked_clean": "PASS both OS",
+      "observed_error": "unsafe file or size",
+      "exit_code": 1,
+      "package_reports": 0,
+      "packager_started": false,
+      "linux_desktop": "SKIPPED after headless failure",
+      "installer": "NOT_RUN"
+    },
+    "standalone": {
+      "jobs": [
+        149712792393,
+        149712792888
+      ],
+      "tests_each": 11,
+      "source_pins": 28,
+      "registry_identities": 15,
+      "strict_clippy_fmt": "PASS",
+      "synthetic_native_fixtures": "PASS",
+      "audit_deny": "PASS Linux exact-policy marker"
+    },
+    "application": {
+      "linux_tests": {
+        "pass": 83,
+        "ignored": 5,
+        "fail": 0
+      },
+      "windows_tests": {
+        "pass": 82,
+        "ignored": 5,
+        "fail": 0
+      }
+    },
+    "security": {
+      "audit": "PASS 579 packages",
+      "deny": "PASS",
+      "gitleaks": "no leaks found",
+      "exact_vendor_license": "PASS"
+    }
+  },
+  "diagnosis": {
+    "confirmed": "Both failed in real package step immediately following successful repeated preflight; no actual packager output and no actual package evidence.",
+    "hypothesis": "Common first check safe_file(verifier) likely rejects Cargo final executable's link count; actual metadata was not logged, so exact rejected attribute is not proven."
+  },
+  "remediation": {
+    "path": "tools/t008-package-acceptance/ci.py",
+    "scope": "Fixed allowlist of six trusted Cargo output paths only; independent private regular-file snapshot, source identity and bounded size, no symlink/reparse directory/file, independent hashes",
+    "strict_ordinary_input_links_unchanged": true,
+    "rust_verifier_source_unchanged": true,
+    "regression_source": "hardlink created and ordinary rejection, wrong path rejection, independent copy/normal file acceptance, Unix symlink rejection",
+    "fresh_ci_required": true
+  },
+  "hosted_packages": {
+    "total": 4,
+    "pass": 0,
+    "not_verified": 4
+  },
+  "operator_packages": {
+    "total": 4,
+    "not_run": 4
+  },
+  "operator_uat": {
+    "total": 14,
+    "not_run": 14
+  },
+  "accepted_technical": false,
+  "master_merge_authorized": false,
+  "release_authorized": false,
+  "limits": [
+    "Original metadata failure attribute is not established; do not claim hardlink fix passed before observed CI.",
+    "Same runner build/verification not operator custody or physical UAT.",
+    "No actual package build or install evidence from this run.",
+    "Existing verifier parser, native security, Tiny-Skia, signature/distribution and human gates remain."
+  ]
+}

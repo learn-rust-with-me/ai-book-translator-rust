@@ -1,6 +1,6 @@
 # T008A.2b — Actual independent development package testing
 
-Status: IMPLEMENTED CI HARNESS / WAITING EXACT-HEAD RESULTS. No real package or physical UAT result claimed by this commit.
+Status: HARNESS REMEDIATION / WAITING TRUSTED BUILD SNAPSHOT CI. No real package or physical UAT result claimed.
 
 ## Scope and invariants
 
@@ -27,3 +27,8 @@ Workflow `.github/workflows/t008-real-packages.yml` executes on the integration 
 Hosted verification uses a second implementation and build-side hashes, but occurs on the same disposable runner as the build. It does not establish separate operator custody, cross-machine reproducibility, cryptographic publisher authenticity, full installer container parsing, physical GPU or full application UAT. Setup hash-only and observed installed payload are not an installer signature or static container proof. Generated uninstaller hashes are observational. Hosted VM plus private directory/reduced environment is not a formal OS sandbox or network isolation proof. The real operator matrix stays unchanged until actual independent operator checks. All 14 physical cells, native/security/distribution/IdP/human review and separate merge/release approval remain mandatory. No new advisory exceptions.
 
 Next: inspect exact-head hosted CI logs and preserve actual hashes/results in evidence; if failure, correct harness/verifier only after review and rerun relevant gates, never modify frozen candidate. Then perform independent operator package checks on clean target hosts using actual local builds and trusted hashes. Do not upload unsigned executables.
+
+
+## RP-03a — Trusted Cargo output snapshot boundary
+
+Initial actual package CI at ebb6acb42f888f507daed523bd2dec6e9cf42a03 failed both platform jobs immediately after preflight with unsafe file or size; no packager invocation or package reports. Cargo's possible final-output hardlinks are the leading hypothesis, exact rejected attribute not previously logged. A new private snapshot is permitted only for six fixed Cargo output paths in already exact-checked source/verifier checkouts. Reject symlink/reparse/special files and unsafe directory chain, bound source size, verify metadata identity around exclusive bounded copy, independently compare Python/native hashes on source and single-link snapshot. Only the independent verifier snapshot is invoked. This is not a general permission to process linked inputs; all ordinary file and Rust archive/installed payload controls are unchanged. Preflight regression must exercise actual filesystem hardlinks, strict ordinary-input rejection, allowlist, independent copy and ordinary copy; on Unix also reject a symlink at an approved output path. Real snapshot markers record source link count, size and hash. No separate operator acceptance or sandbox claim. [CI review](../../security/evidence/t008a2b-ebb6acb-ci-review.json).

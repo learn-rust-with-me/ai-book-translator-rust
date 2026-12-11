@@ -15,13 +15,17 @@ fn range(bytes: &[u8], start: usize, count: usize) -> Result<&[u8]> {
 
 fn u16le(bytes: &[u8], start: usize) -> Result<u16> {
     Ok(u16::from_le_bytes(
-        range(bytes, start, 2)?.try_into().map_err(|_| "ZIP field")?,
+        range(bytes, start, 2)?
+            .try_into()
+            .map_err(|_| "ZIP field")?,
     ))
 }
 
 fn u32le(bytes: &[u8], start: usize) -> Result<u32> {
     Ok(u32::from_le_bytes(
-        range(bytes, start, 4)?.try_into().map_err(|_| "ZIP field")?,
+        range(bytes, start, 4)?
+            .try_into()
+            .map_err(|_| "ZIP field")?,
     ))
 }
 
@@ -240,7 +244,7 @@ pub fn tgz(bytes: &[u8], inv: &mut Inventory) -> Result<()> {
                     return Err("invalid TAR trailing data");
                 }
             }
-            if tail % 512 != 0 || !decoder.get_ref().is_empty() {
+            if !tail.is_multiple_of(512) || !decoder.get_ref().is_empty() {
                 return Err("unexpected gzip member or TAR padding");
             }
             break;
@@ -248,7 +252,13 @@ pub fn tgz(bytes: &[u8], inv: &mut Inventory) -> Result<()> {
         let sum: u64 = header
             .iter()
             .enumerate()
-            .map(|(i, b)| if (148..156).contains(&i) { 32 } else { u64::from(*b) })
+            .map(|(i, b)| {
+                if (148..156).contains(&i) {
+                    32
+                } else {
+                    u64::from(*b)
+                }
+            })
             .sum();
         let mode = octal(&header[100..108])?;
         let size = octal(&header[124..136])?;
@@ -355,27 +365,47 @@ mod tests {
         let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
         encoder.write_all(&h).unwrap();
         encoder.write_all(payload).unwrap();
-        encoder.write_all(&vec![0; (512 - payload.len() % 512) % 512 + 1024]).unwrap();
+        encoder
+            .write_all(&vec![0; (512 - payload.len() % 512) % 512 + 1024])
+            .unwrap();
         encoder.finish().unwrap()
     }
 
     #[test]
     fn known_sha256() {
-        assert_eq!(digest(b"abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+        assert_eq!(
+            digest(b"abc"),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
         assert!(normalize_hash("not a hash").is_err());
     }
 
     #[test]
     fn expected_counts() {
         let h = digest(b"test");
-        for (kind, n) in [(Kind::Headless, 1), (Kind::Desktop, 2), (Kind::Windows, 2), (Kind::Installed, 4)] {
+        for (kind, n) in [
+            (Kind::Headless, 1),
+            (Kind::Desktop, 2),
+            (Kind::Windows, 2),
+            (Kind::Installed, 4),
+        ] {
             assert!(Inventory::expected(kind, &vec![h.as_str(); n]).is_ok());
         }
     }
 
     #[test]
     fn rejects_paths() {
-        for name in ["../a.txt", "/a.txt", "C:/a.txt", "a\\b", "a//b", "a/./b", "NUL.txt", "a.txt:stream", "a."] {
+        for name in [
+            "../a.txt",
+            "/a.txt",
+            "C:/a.txt",
+            "a\\b",
+            "a//b",
+            "a/./b",
+            "NUL.txt",
+            "a.txt:stream",
+            "a.",
+        ] {
             assert!(canonical(name, false, false).is_err(), "{name}");
         }
         assert_eq!(canonical("./a.txt", false, true).unwrap(), "a.txt");
@@ -429,10 +459,14 @@ mod tests {
 
     #[test]
     fn tar_rejects_links_extensions_and_traversal() {
-        for ty in [b'1', b'2', b'3', b'4', b'6', b'x', b'L', b'S'] {
+        for ty in *b"12346xLS" {
             assert!(tgz(&tar_one("a.txt", b"abc", ty), &mut Inventory::fixture()).is_err());
         }
-        assert!(tgz(&tar_one("../a.txt", b"abc", b'0'), &mut Inventory::fixture()).is_err());
+        assert!(tgz(
+            &tar_one("../a.txt", b"abc", b'0'),
+            &mut Inventory::fixture()
+        )
+        .is_err());
     }
 
     #[test]
@@ -449,7 +483,11 @@ mod tests {
         inv.begin("a.txt", false, 3, false).unwrap();
         assert!(inv.begin("a.txt", false, 3, false).is_err());
         assert!(inv.finish().is_err());
-        assert!(Inventory::fixture().begin("a.txt", false, MAX_ENTRY + 1, false).is_err());
-        assert!(Inventory::fixture().begin("unknown", true, 0, false).is_err());
+        assert!(Inventory::fixture()
+            .begin("a.txt", false, MAX_ENTRY + 1, false)
+            .is_err());
+        assert!(Inventory::fixture()
+            .begin("unknown", true, 0, false)
+            .is_err());
     }
 }

@@ -1,6 +1,6 @@
 # T008A.2a — Independent Package Verifier specification
 
-Status: IMPLEMENTED / WAITING EXACT-HEAD CI AND SEPARATE LOCK ACCEPTANCE. Frozen application candidate 904fe94, tree b2157293aae2eee023c58316d17a7e4082747bd6 remains unchanged.
+Status: LOCK MATERIALIZED / WAITING COMMITTED-LOCK CI ACCEPTANCE. Frozen application candidate 904fe94, tree b2157293aae2eee023c58316d17a7e4082747bd6 remains unchanged.
 
 ## User story and requirements
 - PV-01 independently hash complete ZIP/TAR.GZ bytes before parsing; require externally trusted expected package and binary digests. No implicit trust of package-provided checksum.
@@ -20,3 +20,6 @@ Status: IMPLEMENTED / WAITING EXACT-HEAD CI AND SEPARATE LOCK ACCEPTANCE. Frozen
 
 ## Acceptance
 T008A.2a requires both verifier jobs and all applicable existing exact-head workflows PASS, identical actual tool lock bytes accepted/committed, approved dependency scope, synthetic fixtures and strict policy. T008A.2b and actual Windows/Linux physical UAT remain distinct. Installer binary content is not parsed; actual installed files do not independently prove contents of unexecuted setup. Root cause/failure evidence retained. No automatic master merge or release.
+
+
+The original resolver stage is completed: four matching exports at dffd799 and 6386a66, 3520 bytes, 15 approved registry identities. After materialization, CI requires exact committed lock SHA-256 e8a489f9ad90cf1e42398f76575994e797e18ade45b16ef9895cdc34187c9858 and locked metadata; no bootstrap fallback. See [lock reconciliation](../../security/evidence/t008a2a-lock-reconciliation.json). The two corrected Clippy lints still require fresh exact-head CI.

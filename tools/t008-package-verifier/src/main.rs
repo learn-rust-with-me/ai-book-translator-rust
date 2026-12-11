@@ -125,7 +125,12 @@ fn run() -> Result<()> {
             .collect::<Result<Vec<_>>>()?;
         let mut inv = Inventory::expected(kind, &hashes)?;
         walk(path, "", &mut inv)?;
-        return output("STATIC_INSTALLED_PAYLOAD_ONLY", command, None, inv.finish()?);
+        return output(
+            "STATIC_INSTALLED_PAYLOAD_ONLY",
+            command,
+            None,
+            inv.finish()?,
+        );
     }
     let hashes = args[3..]
         .iter()

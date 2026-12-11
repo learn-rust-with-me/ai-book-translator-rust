@@ -4,8 +4,8 @@
 ## CURRENT DEVELOPMENT PLAN — bàn giao sang hội thoại mới
 
 **Cập nhật:** 2026-12-11 (Asia/Bangkok). **Version:** v0.9.5 development candidate.  
-**Checkpoint hiện hành:** `T008A2A_WAITING_VERIFIER_CI_AND_TOOL_LOCK`.  
-**Ưu tiên duy nhất tiếp theo:** **T008A.2a — nghiệm thu Independent Package Verifier CI và lock riêng; 14/14 UAT và 4/4 package NOT RUN.**
+**Checkpoint hiện hành:** `T008A2A_WAITING_COMMITTED_LOCK_CI`.  
+**Ưu tiên duy nhất tiếp theo:** **T008A.2a — nghiệm thu CI với Cargo.lock riêng đã materialize; 14/14 UAT và 4/4 package NOT RUN.**
 
 Mục này là nguồn trạng thái hiện hành; các checkpoint, cảnh báo chưa biên dịch và hướng dẫn bootstrap ở phần lịch sử phía dưới không phải trạng thái mới nhất. Không mặc định đọc README của master: master chưa được phép merge. Đọc trực tiếp README trên [nhánh tích hợp](https://github.com/learn-rust-with-me/ai-book-translator-rust/blob/integration/t007-permanent-icon-vendor/README.md).
 
@@ -36,7 +36,7 @@ Candidate có hai parent theo thứ tự master và T007 source đóng băng; tr
 | T007C.1 | DONE | Exhaustive Git tree/history review: 460 thay đổi, 78 commits, 106 imported blobs exact; tạo isolated proposed merge |
 | T007C.2 | DONE — technical | 13/13 workflow, 20/20 job PASS tại 904fe94 (attempt 1); 106/106 materialized Git blobs, 140 icon rasterizations, 208 Crossfont checks, security và packaging PASS. [Final evidence](security/evidence/t007c-904fe94-ci-final.json). |
 | T008A.1b | DONE — technical | d4e8779: 3/3 workflow, 6/6 job PASS; 82f3088: 2/2 workflow, 4/4 job PASS. APT retry recovered without source edits. [Final evidence](security/evidence/t008a1b-d4e8779-ci-final.json). |
-| T008A.2a | IMPLEMENTED / WAITING CI | Rust standalone ZIP/TAR.GZ verifier, independent SHA-256, inventory/notice pins, static installed payload; [spec](specs/003-deterministic-icon-font/t008-package-verifier.md) và [evidence](security/evidence/t008a2a-implementation.json). Actual tool lock/CI chưa nghiệm thu. |
+| T008A.2a | LOCK MATERIALIZED / WAITING CI | 11/11 unit tests mỗi OS và synthetic native archive fixtures PASS tại 6386a66; hai lint đã sửa, rustfmt từ CI, lock 3520 bytes/15 registry dependencies trùng byte; [evidence](security/evidence/t008a2a-lock-reconciliation.json). Strict locked CI chưa nghiệm thu. |
 | T008 | READY FOR OPERATOR / NOT RUN | UAT Windows và Linux desktop thực tế, independent package test, native security, full distribution notices và independent human review |
 | Mainline integration / release | NOT AUTHORIZED | Chỉ thực hiện khi có phê duyệt riêng sau tất cả gate; không tự merge master hoặc release |
 
@@ -84,7 +84,7 @@ T008A.0 preparation completed: [operator preparation](specs/003-deterministic-ic
 
 T008A.1a accepted at 0d168621: 3/3 workflows, 6/6 jobs, 14/14 collector tests, exact candidate positive and wrong-head negative controls. [Evidence](security/evidence/t008a1a-0d168621-ci.json). T008A.1b final technical acceptance at `d4e877938f092ee63f1da57df4133152b91dd9dd`: 3/3 workflows, 6/6 jobs PASS (Rust attempt 2; collector/security attempt 1). Ubuntu APT failure recovered without code/config edits; 83 Linux and 82 Windows workspace tests PASS, five ignored on each OS; collector 14/14 per OS. Documentation commit `82f308823084118419d7bae41933adc0786fa423` also passed 2/2 workflows and 4/4 jobs: Rust 48697889346 and Security 48697889416 (attempt 1). [Final evidence](security/evidence/t008a1b-d4e8779-ci-final.json). No new UAT result; all 14 operator cells and four packages remain NOT_RUN. The next task is T008A operator preflight, independent package verification and actual physical host evidence; do not infer UAT from CI. Documentation-only acceptance records apply to their named tested SHAs; check any new HEAD CI separately, without endlessly recommitting unchanged historical acceptance.
 
-T008A.2a: baseline `24730678523907a1eb0ea00dcba468227d3eb48a` verified 2/2 workflows and 4/4 jobs (48698801634, 48698801625; attempt 1). New standalone [package verifier](tools/t008-package-verifier/README.md) uses 28 exact frozen source pins, bounded read-only ZIP32/TAR.GZ validation and trusted package/binary SHA-256. Installer hash-only and operator-supplied installed-directory static check are distinct; no automatic setup execution. New verifier CI must resolve and export real separate lock, validate approved registry subset, run Windows/Linux tests, strict security and formatting. Independently reconcile and commit actual lock, rerun locked CI before technical acceptance. No source or policy changes to frozen candidate; no real UAT/package acceptance.
+T008A.2a: baseline `24730678523907a1eb0ea00dcba468227d3eb48a` verified 2/2 workflows and 4/4 jobs (48698801634, 48698801625; attempt 1). New standalone [package verifier](tools/t008-package-verifier/README.md) uses 28 exact frozen source pins, bounded read-only ZIP32/TAR.GZ validation and trusted package/binary SHA-256. Installer hash-only and operator-supplied installed-directory static check are distinct; no automatic setup execution. First verifier matrix at dffd799 failed three TAR tests due to an incorrect POSIX magic literal; corrected at 6386a66, both OS then passed 11/11 unit tests and full synthetic/native-format fixtures but failed two Clippy style lints. All four jobs independently resolved byte-identical 3520-byte tool lock (SHA-256 e8a489f9ad90cf1e42398f76575994e797e18ade45b16ef9895cdc34187c9858), 15 registry identities/checksums match frozen application lock. Actual lock is materialized, LF-pinned, and required by locked CI; use both runners' matching rustfmt exports and fix both Clippy diagnostics without suppression. Recheck fresh exact-head locked verifier and security/Rust workflows. [Lock reconciliation](security/evidence/t008a2a-lock-reconciliation.json). No source or policy changes to frozen candidate; no real UAT/package acceptance.
 
 ### 6. Evidence và các pin kỹ thuật
 
@@ -99,6 +99,7 @@ T008A.2a: baseline `24730678523907a1eb0ea00dcba468227d3eb48a` verified 2/2 workf
 | Proposed-merge final acceptance | [t007c-904fe94-ci-final.json](security/evidence/t007c-904fe94-ci-final.json) |
 | T008A.1b CI rerun (historical) | [t008a1b-d4e8779-ci-rerun.json](security/evidence/t008a1b-d4e8779-ci-rerun.json) |
 | T008A.1b final acceptance | [t008a1b-d4e8779-ci-final.json](security/evidence/t008a1b-d4e8779-ci-final.json) |
+| T008A.2a lock reconciliation | [evidence](security/evidence/t008a2a-lock-reconciliation.json) |
 | T008A.2a implementation | [spec](specs/003-deterministic-icon-font/t008-package-verifier.md), [evidence](security/evidence/t008a2a-implementation.json) |
 | Spec, plan, tasks | [Spec 003](specs/003-deterministic-icon-font/spec.md), [plan](specs/003-deterministic-icon-font/plan.md), [tasks](specs/003-deterministic-icon-font/tasks.md) |
 

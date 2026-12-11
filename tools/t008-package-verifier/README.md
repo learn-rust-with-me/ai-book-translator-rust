@@ -10,7 +10,7 @@ Use a trusted independently acquired digest of the complete package plus indepen
 
 ## Build and invocation
 
-The separate lock must be materialized from actual Cargo resolver output and independently accepted before operator use. Initial CI seeds from the frozen reviewed Cargo.lock, resolves the independent workspace, rejects any registry identity/checksum outside the reviewed baseline and runs the locked tests. Never substitute this lock for the application lock. No application dependencies or policy exceptions change.
+The separate lock was materialized from four byte-identical actual Cargo resolver exports from Windows/Linux, with 15 reviewed registry identities. CI now requires the exact committed lock (SHA-256 e8a489f9ad90cf1e42398f76575994e797e18ade45b16ef9895cdc34187c9858) and locked metadata, rejects dependency identities/checksums outside the frozen baseline, and runs the locked tests. Final committed-lock CI acceptance is still required before operator use. Never substitute this lock for the application lock. No application dependencies or policy exceptions change.
 
 From repository root after separate lock acceptance:
 

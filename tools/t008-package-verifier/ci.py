@@ -5,7 +5,6 @@ import io
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import tarfile
@@ -63,12 +62,12 @@ def resolve(root):
     lock = TOOL / "Cargo.lock"
     manifest = TOOL / "Cargo.toml"
     args = ["cargo", "metadata", "--manifest-path", str(manifest), "--format-version", "1"]
-    if not lock.exists():
-        # The real reviewed lock is a temporary resolver seed, never a fabricated tool lock.
-        shutil.copyfile(root / "Cargo.lock", lock)
-    else:
-        args.append("--locked")
+    if not lock.is_file() or sha(lock.read_bytes()) != "e8a489f9ad90cf1e42398f76575994e797e18ade45b16ef9895cdc34187c9858":
+        raise SystemExit("committed verifier lock missing or hash mismatch")
+    args.append("--locked")
     subprocess.run(args, check=True, stdout=subprocess.DEVNULL)
+    if sha(lock.read_bytes()) != "e8a489f9ad90cf1e42398f76575994e797e18ade45b16ef9895cdc34187c9858":
+        raise SystemExit("verifier lock changed during locked metadata")
     baseline = tomllib.loads((root / "Cargo.lock").read_text(encoding="utf-8"))
     actual = tomllib.loads(lock.read_text(encoding="utf-8"))
     allowed = {

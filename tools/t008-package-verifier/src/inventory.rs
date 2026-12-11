@@ -92,8 +92,7 @@ pub fn canonical(raw: &str, dir: bool, tar: bool) -> Result<String> {
 }
 
 pub fn binary(name: &str) -> bool {
-    matches!(name, "ai-book-translator" | "translator-desktop")
-        || name.ends_with(".exe")
+    matches!(name, "ai-book-translator" | "translator-desktop") || name.ends_with(".exe")
 }
 
 pub struct Inventory {

@@ -3,7 +3,7 @@
 <!-- ABT-CONTINUATION:BEGIN -->
 ## CURRENT DEVELOPMENT PLAN — bàn giao sang hội thoại mới
 
-**Cập nhật:** 2026-12-11 (Asia/Bangkok). **Version:** v0.9.5 development candidate.  
+**Cập nhật:** 2026-12-14 (Asia/Bangkok). **Version:** v0.9.5 development candidate.  
 **Checkpoint hiện hành:** `T008A2B2_WAITING_OPERATOR_PACKAGE_EVIDENCE`.  
 **Ưu tiên duy nhất tiếp theo:** **T008A.2b.2 — Independent Operator Package Testing trên máy thật; companion CI đã nghiệm thu, 4/4 operator package và 14/14 UAT NOT RUN.**
 
@@ -141,7 +141,7 @@ Cargo.lock: 146828 bytes; SHA-256 `982f589e909363f90e2fb65506f854254fbf95fb5c9c7
 **Quy tắc duy trì:** mỗi phiên phát triển cập nhật chính block ABT-CONTINUATION này (checkpoint, branch/SHA, workflow IDs, PASS/FAIL/BLOCKED, ưu tiên tiếp theo, links evidence). Không chỉ nối thêm checkpoint xuống cuối README. Giữ lịch sử bên dưới để truy vết và không biến snapshot CI thành phê duyệt release.
 
 
-**Windows operator harness:** implementation pending exact-head hosted CI; [Spec Kit and PowerShell usage](specs/003-deterministic-icon-font/t008-windows-operator.md). Build/capture and target inspect are separate; no automatic installation or physical UAT acceptance. Checkpoint remains `T008A2B2_WAITING_OPERATOR_PACKAGE_EVIDENCE`.
+**Windows operator harness:** Hosted technical CI accepted at `72021b300a48bca270d2fc07f42ac64f30c6d6cd`: runs 48757852665, 48757852633, 48757852634, 3/3 workflows and 5/5 jobs PASS. Five decoded logs checked; actual hosted build/capture and separate-directory inspect, 30-file portable, installer hash-only, three digest controls, wrong record digest and wrong candidate rejection, unchanged tracked files. Root tests 82 Windows/83 Linux, five ignored each; strict Audit/Deny/Gitleaks PASS. Same runner is not independent operator custody. Actual packages 0/4, UAT 0/14; no installer execution by this harness, no merge/release. Node.js 20 deprecation warning retained. [Final evidence](security/evidence/t008a2b2-72021b3-windows-harness-ci-final.json); [Spec Kit and PowerShell usage](specs/003-deterministic-icon-font/t008-windows-operator.md). Build/capture and target inspect are separate; no automatic installation or physical UAT acceptance. Checkpoint remains `T008A2B2_WAITING_OPERATOR_PACKAGE_EVIDENCE`.
 
 <!-- ABT-CONTINUATION:END -->
 

@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "scope": "HOSTED_TECHNICAL_ONLY",
+  "reviewed_on": "2026-12-14",
+  "head": "72021b300a48bca270d2fc07f42ac64f30c6d6cd",
+  "tree": "bd54291f546fc255ead2f9b7af193d7f664026f8",
+  "candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+  "companion": "ea15979b6b9e8c305fd2dd8b87288b23cec83a10",
+  "verifier": "8ed787260774975d0de6f1e261f852d63546778f",
+  "runs": [
+    {
+      "id": 48757852665,
+      "jobs": [
+        149889811611
+      ]
+    },
+    {
+      "id": 48757852633,
+      "jobs": [
+        149889811976,
+        149889812361
+      ]
+    },
+    {
+      "id": 48757852634,
+      "jobs": [
+        149889811641,
+        149889812069
+      ]
+    }
+  ],
+  "workflow_pass": 3,
+  "job_pass": 5,
+  "decoded_logs": 5,
+  "root_tests": {
+    "windows": 82,
+    "linux": 83,
+    "ignored_each": 5
+  },
+  "hosted_packages": [
+    {
+      "kind": "windows-portable",
+      "status": "STATIC_ARCHIVE_VERIFIED_ONLY",
+      "size": 10630352,
+      "sha256": "3d76dc20e91355fa49af16072aa18c96e058bdffae01854275245c80c1011fe2",
+      "record_sha256": "5b1f7d2f662843e99515ee4b7e14b3f1dbb11474652f4f406dc08d46164c4962",
+      "files": 30,
+      "negative_controls": 2
+    },
+    {
+      "kind": "windows-installer",
+      "status": "INSTALLER_HASH_ONLY",
+      "size": 9274765,
+      "sha256": "542efaafc15b7310961c9e03c515b4b82ded527c3ad0e1ed84f2bc4aeec433cd",
+      "record_sha256": "01b9e6302ac5db3fa158b45b4414dba18613594511b88b52706ec4bde25cad84",
+      "files": 0,
+      "negative_controls": 1
+    }
+  ],
+  "marker": "ABT-T008-WINDOWS-HOSTED-HARNESS-CONTROLS-PASS",
+  "wrong_candidate_rejected": true,
+  "wrong_record_digest_rejected": true,
+  "security": {
+    "audit_dependencies": 579,
+    "deny": "PASS",
+    "gitleaks": "PASS",
+    "license_policy": "UNCHANGED"
+  },
+  "limitations": [
+    "Same runner custody",
+    "No installer execution by harness",
+    "Node.js 20 deprecation warning",
+    "Hosted hashes not expected values for new builds"
+  ],
+  "operator_packages_pass": 0,
+  "operator_packages_total": 4,
+  "physical_uat_pass": 0,
+  "physical_uat_total": 14,
+  "merge_authorized": false,
+  "release_authorized": false
+}

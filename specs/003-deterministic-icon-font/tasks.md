@@ -102,3 +102,6 @@
 
 - [x] T008A.2b.2-windows-harness Implement separate PowerShell build/capture and target inspect; [spec](t008-windows-operator.md). Implementation only.
 - [x] T008A.2b.2-windows-harness-ci Hosted technical CI accepted at `72021b300a48bca270d2fc07f42ac64f30c6d6cd`: runs 48757852665, 48757852633, 48757852634, 3/3 workflows and 5/5 jobs PASS. Five decoded logs checked; actual hosted build/capture and separate-directory inspect, 30-file portable, installer hash-only, three digest controls, wrong record digest and wrong candidate rejection, unchanged tracked files. Root tests 82 Windows/83 Linux, five ignored each; strict Audit/Deny/Gitleaks PASS. Same runner is not independent operator custody. Actual packages 0/4, UAT 0/14; no installer execution by this harness, no merge/release. Node.js 20 deprecation warning retained. [Evidence](../../security/evidence/t008a2b2-72021b3-windows-harness-ci-final.json).
+
+- [x] T008A.2b.2-linux-harness Implement separate Bash build/capture and target inspect, headless/desktop matrix and link/digest rejection controls. [Spec](t008-linux-operator.md). Implementation only.
+- [ ] T008A.2b.2-linux-harness-ci Review baseline fbf722c and new exact-head CI; no actual operator acceptance.

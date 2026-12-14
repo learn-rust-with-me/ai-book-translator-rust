@@ -143,6 +143,8 @@ Cargo.lock: 146828 bytes; SHA-256 `982f589e909363f90e2fb65506f854254fbf95fb5c9c7
 
 **Windows operator harness:** Hosted technical CI accepted at `72021b300a48bca270d2fc07f42ac64f30c6d6cd`: runs 48757852665, 48757852633, 48757852634, 3/3 workflows and 5/5 jobs PASS. Five decoded logs checked; actual hosted build/capture and separate-directory inspect, 30-file portable, installer hash-only, three digest controls, wrong record digest and wrong candidate rejection, unchanged tracked files. Root tests 82 Windows/83 Linux, five ignored each; strict Audit/Deny/Gitleaks PASS. Same runner is not independent operator custody. Actual packages 0/4, UAT 0/14; no installer execution by this harness, no merge/release. Node.js 20 deprecation warning retained. [Final evidence](security/evidence/t008a2b2-72021b3-windows-harness-ci-final.json); [Spec Kit and PowerShell usage](specs/003-deterministic-icon-font/t008-windows-operator.md). Build/capture and target inspect are separate; no automatic installation or physical UAT acceptance. Checkpoint remains `T008A2B2_WAITING_OPERATOR_PACKAGE_EVIDENCE`.
 
+**Linux operator harness:** implementation prepared; exact-head hosted matrix CI pending. [Spec Kit and Bash usage](specs/003-deterministic-icon-font/t008-linux-operator.md). Baseline fbf722c CI was still running at implementation review (49203998882, 49203998918); no baseline PASS inferred. Actual operator packages 0/4, physical UAT 0/14; frozen candidate and all security gates unchanged.
+
 <!-- ABT-CONTINUATION:END -->
 
 ---

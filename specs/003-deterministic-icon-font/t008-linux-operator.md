@@ -1,6 +1,6 @@
 # T008A.2b.2 Linux operator harness
 
-Status: IMPLEMENTED / WAITING EXACT-HEAD HOSTED CI. Independent operator packages 0/4; physical UAT 0/14.
+Status: ACCEPTED_HOSTED_TECHNICAL. Independent operator packages 0/4; physical UAT 0/14.
 
 ## Specification
 - Separate Linux x86_64 headless/desktop build and target inspect; fresh candidate checkout per kind.
@@ -11,7 +11,7 @@ Status: IMPLEMENTED / WAITING EXACT-HEAD HOSTED CI. Independent operator package
 
 ## Plan and tasks
 - [x] Implement Bash harness and hosted regression workflow.
-- [ ] Review exact-head hosted CI and remedy failures before acceptance.
+- [x] Reviewed [CI and warnings](../../security/evidence/t008a2b2-05cf6d4-linux-harness-ci-final.json) at `05cf6d47f4942a18c618ca9405d34e8ab603b43b`. Run 49204247008 passed both kinds, 30/31 files, two internal digest controls each, wrong candidate, wrong record digest, hardlink and symlink rejection. Both jobs emitted ABT-T008-LINUX-HOSTED-HARNESS-CONTROLS-PASS. Use [independent operator steps](t008-independent-operator-packages.md#8-operator-quick-start) with new build hashes.
 - [ ] Collect independent actual Linux operator records, original verifier reports and runtime observations.
 - [ ] Preserve physical UAT and T008B gates.
 

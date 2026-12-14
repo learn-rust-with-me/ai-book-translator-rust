@@ -103,3 +103,85 @@ Initial companion CI at `b14810bddfa91b56cd4fdc88c3396aba37891554` passed synthe
 ## 7. Actual operator execution handoff
 
 Use three distinct trusted checkouts: frozen candidate `904fe94cbcd6cdc07852601a943e3ad8c55b496e`, original verifier `8ed787260774975d0de6f1e261f852d63546778f`, and accepted custody companion `ea15979b6b9e8c305fd2dd8b87288b23cec83a10`. The [companion guide](../../tools/t008-package-verifier/OPERATOR.md) includes exact checkout/build and platform-specific capture/inspect examples. Operator acceptance still requires separate trusted build and target custody, original verifier results, actual extraction/run or install/uninstall/sentinel, sanitized host/toolchain evidence and independent review. No automatic PASS in the blank matrix. A headless Linux server cannot satisfy desktop/physical GPU UAT. All four operator package records and 14 UAT cells remain NOT_RUN; T008B and human/release gates remain open.
+
+## 8. Operator quick start
+
+Use a new private directory on each machine. Prepare trusted prerequisites from sections 1–7. Use PowerShell 7 on NTFS or Bash on Linux x86_64. Disable Git/Cargo overrides and Python optimization, avoid concurrent writers and stop on any error. Keep the build and isolated target under separate custody. Never substitute a hosted hash for a new build digest.
+
+### Windows portable and installer
+
+Run this setup on both machines. The target builds its own tools.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+function Checkout-AbtPin($dir,$sha) {
+  git clone --no-checkout -c core.autocrlf=false https://github.com/learn-rust-with-me/ai-book-translator-rust.git $dir
+  if ($LASTEXITCODE) { throw 'Clone failed' }
+  git -C $dir checkout --detach $sha
+  if ($LASTEXITCODE) { throw 'Checkout failed' }
+  $actual = git -C $dir rev-parse HEAD
+  if ($LASTEXITCODE -or $actual -cne $sha) { throw 'Wrong HEAD' }
+}
+Checkout-AbtPin integration 72021b300a48bca270d2fc07f42ac64f30c6d6cd
+Checkout-AbtPin abt-operator-tool ea15979b6b9e8c305fd2dd8b87288b23cec83a10
+Checkout-AbtPin abt-verifier 8ed787260774975d0de6f1e261f852d63546778f
+$h = '.\integration\tools\t008-windows-operator\operator.ps1'
+```
+
+Build machine only. Adjust the trusted ISCC path if needed and retain the compiler banner.
+
+```powershell
+Checkout-AbtPin abt-candidate 904fe94cbcd6cdc07852601a943e3ad8c55b496e
+& $h -Mode Build -CandidateRoot abt-candidate -CompanionRoot abt-operator-tool -VerifierRoot abt-verifier -InnoCompiler 'C:/Program Files (x86)/Inno Setup 6/ISCC.exe' -EvidenceDirectory build-evidence
+(Get-Content -Raw build-evidence/observations.json | ConvertFrom-Json).packages | ForEach-Object { Write-Output "$($_.kind) $($_.record_sha256)" }
+```
+
+Keep both digests separately. Copy windows-portable.abt-record and windows-installer.abt-record from build-evidence plus the matching portable ZIP and setup EXE from abt-candidate/dist into target-input on the target. Use ordinary single-link copies. On the target after setup, enter the digests from independent custody.
+
+```powershell
+$portable = Read-Host 'Portable record SHA-256'
+$installer = Read-Host 'Installer record SHA-256'
+& $h -Mode Inspect -CompanionRoot abt-operator-tool -TransferDirectory target-input -EvidenceDirectory target-evidence -TrustedPortableRecordSha256 $portable -TrustedInstallerRecordSha256 $installer
+```
+
+### Linux headless and desktop
+
+Perform setup on each machine in Bash. Use the same shell for the corresponding phase.
+
+```bash
+set -euo pipefail
+checkout_abt_pin() {
+  git clone --no-checkout -c core.autocrlf=false https://github.com/learn-rust-with-me/ai-book-translator-rust.git "$1"
+  git -C "$1" checkout --detach "$2"
+  test "$(git -C "$1" rev-parse HEAD)" = "$2"
+}
+checkout_abt_pin integration 05cf6d47f4942a18c618ca9405d34e8ab603b43b
+checkout_abt_pin abt-operator-tool ea15979b6b9e8c305fd2dd8b87288b23cec83a10
+checkout_abt_pin abt-verifier 8ed787260774975d0de6f1e261f852d63546778f
+h=integration/tools/t008-linux-operator/operator.sh
+```
+
+Build machine only. Each kind gets a clean candidate.
+
+```bash
+for k in linux-headless linux-desktop; do
+  checkout_abt_pin "candidate-$k" 904fe94cbcd6cdc07852601a943e3ad8c55b496e
+  bash "$h" build "$k" "candidate-$k" abt-operator-tool abt-verifier "build-$k"
+  sha256sum "build-$k/$k.abt-record"
+done
+```
+
+Retain each digest separately. Copy each build-$k/$k.abt-record and candidate-$k/dist/AI-Book-Translator-0.9.5-$k-x86_64.tar.gz to input-$k on the isolated target as regular files. On the target after setup, run the relevant kinds only.
+
+```bash
+for k in linux-headless linux-desktop; do
+  read -r -p "$k independent record SHA-256: " digest
+  bash "$h" inspect "$k" "input-$k" abt-operator-tool "$digest" "inspect-$k"
+done
+```
+
+### Evidence for independent review
+
+Stop on mismatch. Preserve failed evidence locally and retry in fresh directories. Inspect verifies archives statically and checks only the installer hash. Complete the original verifier, negative controls, native and font checks and runtime steps above. For portable and Linux record safe extraction, executable hashes and startup. For setup record the installed payload, startup, uninstall and external sentinel preservation. Desktop requires a real graphical session.
+
+Submit separate build and target observations.json files labelled by phase and platform, canonical records, independently retained digest references, original verifier reports and sanitized host, toolchain and runtime observations. Exclude binaries, tool snapshots, raw logs, secrets and personal paths. Review each package independently. Physical UAT requires its own evidence.

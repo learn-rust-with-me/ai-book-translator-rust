@@ -4,11 +4,68 @@ use iced::{
     widget::{button as iced_button, container, text_input},
     Border, Color, Font, Shadow,
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
 
 pub const BASE_JSON: &str = include_str!("../../../design-tokens.json");
 pub const UI_JSON: &str = include_str!("../../../designs/desktop-ui-tokens.json");
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Mode {
+    #[default]
+    System,
+    Light,
+    Dark,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Accent {
+    #[default]
+    Jade,
+    Indigo,
+    Clay,
+}
+
+/// Preferences are independent of imported themes. Resolve a copy of the
+/// preset for rendering, never insert it into the user's theme registry.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Appearance {
+    pub mode: Mode,
+    pub accent: Accent,
+    pub compact: bool,
+    pub list: bool,
+}
+
+impl Appearance {
+    pub fn palette(self, system_dark: bool) -> Tokens {
+        let dark = match self.mode {
+            Mode::System => system_dark,
+            Mode::Dark => true,
+            Mode::Light => false,
+        };
+        let mut t = tokens();
+        if dark {
+            t.background = 0x131b1d;
+            t.surface = 0x1c2527;
+            t.input = t.surface;
+            t.ink = 0xf0f4ef;
+            t.success = 0x80d8af;
+            t.danger = 0xf2a298;
+            t.border = 0x728788;
+            t.button_ink = 0x0a302c;
+        }
+        t.primary = match (self.accent, dark) {
+            (Accent::Jade, false) => t.primary,
+            (Accent::Jade, true) => 0x81d8c1,
+            (Accent::Indigo, false) => 0x4059a3,
+            (Accent::Indigo, true) => 0xa8c2ff,
+            (Accent::Clay, false) => 0x9d432c,
+            (Accent::Clay, true) => 0xefaa86,
+        };
+        t
+    }
+}
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -208,6 +265,29 @@ mod tests {
         let a = lum(a);
         let b = lum(b);
         (a.max(b) + 0.05) / (a.min(b) + 0.05)
+    }
+    #[test]
+    fn reader_modes_and_accents() {
+        for mode in [Mode::Light, Mode::Dark, Mode::System] {
+            for accent in [Accent::Jade, Accent::Indigo, Accent::Clay] {
+                for system in [false, true] {
+                    let a = Appearance {
+                        mode,
+                        accent,
+                        ..Appearance::default()
+                    };
+                    let t = a.palette(system).validate().unwrap();
+                    assert_eq!(
+                        t.ink > t.background,
+                        mode == Mode::Dark || (mode == Mode::System && system)
+                    );
+                    assert!(contrast(t.primary, t.surface) >= 4.5);
+                    assert!(contrast(t.success, t.surface) >= 4.5);
+                    assert!(contrast(t.border, t.input) >= 3.0);
+                }
+            }
+        }
+        assert!(serde_json::from_str::<Appearance>(r#"{"mode":"invalid"}"#).is_err());
     }
     #[test]
     fn professional_contrast_and_sizes() {

@@ -48,6 +48,7 @@ enum Page {
 }
 #[derive(Debug, Clone)]
 enum Message {
+    Interface(ui::Event),
     HostSample(Result<ai_book_translator::deployment::HostSample, String>),
     Workspace(workspace::Message),
     UseJobSettings(i64),
@@ -121,6 +122,7 @@ enum Message {
     OpenDocumentIndex(String),
 }
 struct App {
+    reader: ui::State,
     host_sample: Option<ai_book_translator::deployment::HostSample>,
     host_sampling: bool,
     last_scan: Option<Instant>,
@@ -227,10 +229,7 @@ impl Default for App {
                 "ai-book-translator"
             });
         let (mut config, load_notice) = match Config::load(&root) {
-            Ok(c) => (
-                c,
-                "CHƯA KẾT NỐI — chọn sách hoặc thư mục checkpoint.".to_owned(),
-            ),
+            Ok(c) => (c, String::new()),
             Err(e) => (Config::default(), format!("Không đọc được cấu hình: {e}")),
         };
         if config.provider != Provider::Quick && config.url().is_empty() {
@@ -261,6 +260,7 @@ impl Default for App {
         };
         let load_notice = theme_notice.or(appearance_notice).unwrap_or(load_notice);
         Self {
+            reader: ui::State::load(&root),
             host_sample: None,
             host_sampling: false,
             last_scan: None,
@@ -303,7 +303,7 @@ impl Default for App {
             },
             port: config.port.clone(),
             root,
-            page: Page::Dashboard,
+            page: Page::Setup,
             progress: None,
             child: None,
             busy: false,
@@ -561,23 +561,39 @@ fn start_tunnel(a: &mut App) -> Result<(), String> {
 }
 fn main() -> iced::Result {
     let u = professional::ui();
-    iced::application(App::default, update, ui::view)
-        .title("AI Book Translator")
-        .theme(|a: &App| a.design.theme())
-        .subscription(subscription)
-        .window(iced::window::Settings {
-            size: iced::Size::new(u.window_width as f32, u.window_height as f32),
-            min_size: Some(iced::Size::new(
-                u.min_window_width as f32,
-                u.min_window_height as f32,
-            )),
-            ..Default::default()
-        })
-        .run()
+    iced::application(
+        || {
+            let mut app = App::default();
+            app.refresh_icons();
+            let initial = Task::batch([
+                scan_job(&mut app),
+                queue_job(&mut app),
+                iced::system::theme().map(|mode| Message::Interface(ui::Event::System(mode))),
+            ]);
+            (app, initial)
+        },
+        update,
+        ui::view,
+    )
+    .title("AI Book Translator")
+    .theme(|a: &App| a.visual().theme())
+    .subscription(subscription)
+    .window(iced::window::Settings {
+        size: iced::Size::new(u.window_width as f32, u.window_height as f32),
+        min_size: Some(iced::Size::new(
+            u.min_window_width as f32,
+            u.min_window_height as f32,
+        )),
+        ..Default::default()
+    })
+    .run()
 }
 fn subscription(_: &App) -> Subscription<Message> {
     use keyboard::{key::Named, Key};
     Subscription::batch([
+        iced::system::theme_changes().map(|mode| Message::Interface(ui::Event::System(mode))),
+        iced::window::resize_events()
+            .map(|(_, size)| Message::Interface(ui::Event::Width(size.width))),
         iced::time::every(Duration::from_secs(3)).map(|_| Message::Tick),
         keyboard::listen().filter_map(|event| {
             let keyboard::Event::KeyPressed {
@@ -589,6 +605,7 @@ fn subscription(_: &App) -> Subscription<Message> {
                 return None;
             };
             match key {
+                Key::Named(Named::Escape) => Some(Message::Interface(ui::Event::Close)),
                 Key::Named(Named::Tab) if !mods.control() && !mods.alt() => {
                     Some(Message::TabPressed(mods.shift()))
                 }
@@ -677,6 +694,7 @@ fn sync_library(a: &mut App) {
     let parent = library_parent(a);
     if a.catalog.parent != parent {
         a.catalog.set_parent(parent);
+        a.reader.clear_library();
         a.books.clear();
         a.jobs.clear();
         a.queue_error = None;
@@ -707,10 +725,15 @@ fn cover_job(a: &mut App) -> Task<Message> {
     if a.catalog.cover_busy || a.page != Page::Setup {
         return Task::none();
     }
-    let requests: Vec<_> = a
-        .catalog
-        .visible()
+    let featured = ui::featured(a);
+    let requests: Vec<_> = featured
         .into_iter()
+        .chain(
+            a.catalog
+                .visible()
+                .into_iter()
+                .filter(|e| featured.is_none_or(|f| f.key != e.key)),
+        )
         .filter(|e| e.cover.is_none() && !a.catalog.cover_errors.contains_key(&e.key))
         .take(3)
         .map(|e| (e.key.clone(), e.directory.clone()))
@@ -773,12 +796,35 @@ fn sample_host(a: &mut App) -> Task<Message> {
     )
 }
 fn update(a: &mut App, m: Message) -> Task<Message> {
+    let task = dispatch(a, m);
+    a.refresh_icons();
+    task
+}
+
+fn dispatch(a: &mut App, m: Message) -> Task<Message> {
     match m {
+        Message::Interface(event) => return ui::interact(a, event),
         Message::HostSample(result) => {
             a.host_sampling = false;
             a.host_sample = result.ok();
         }
-        Message::Workspace(m) => return workspace::update(a, m),
+        Message::Workspace(m) => {
+            let scroll = matches!(
+                m,
+                workspace::Message::Open(_)
+                    | workspace::Message::Select(_)
+                    | workspace::Message::Offset(_)
+            );
+            if scroll {
+                a.reader.close();
+            }
+            let task = workspace::update(a, m);
+            return if scroll {
+                Task::batch([ui::to_top(), task])
+            } else {
+                task
+            };
+        }
         Message::CatalogScanned(parent, generation, result) => {
             a.catalog.scanning = false;
             if parent != library_parent(a)
@@ -847,10 +893,16 @@ fn update(a: &mut App, m: Message) -> Task<Message> {
                 } else {
                     a.catalog.selected.remove(&key);
                 }
+                if a.reader.close_details() {
+                    return update(a, Message::Navigate(Page::Setup));
+                }
             }
         }
         Message::SelectAllCatalog => a.catalog.select_filtered(),
-        Message::ClearCatalogSelection => a.catalog.selected.clear(),
+        Message::ClearCatalogSelection => {
+            a.catalog.selected.clear();
+            a.reader.picking = false;
+        }
         Message::RetryCovers => {
             a.catalog.cover_errors.clear();
             return cover_job(a);
@@ -975,7 +1027,7 @@ fn update(a: &mut App, m: Message) -> Task<Message> {
             return enqueue_job(a, keys);
         }
         Message::CommandInput(s) => a.command = s,
-        Message::FocusCommand => return operation::focus(ui::COMMAND_ID),
+        Message::FocusCommand => return ui::interact(a, ui::Event::Commands),
         Message::TabPressed(shift) => {
             return if shift {
                 operation::focus_previous()
@@ -983,9 +1035,15 @@ fn update(a: &mut App, m: Message) -> Task<Message> {
                 operation::focus_next()
             }
         }
-        Message::RunCommand => match commands::resolve(a, &a.command) {
+        Message::RunCommand => match ui::PAGES
+            .iter()
+            .find(|(_, label)| label.to_lowercase() == a.command.trim().to_lowercase())
+            .map(|(p, _)| Ok(Message::Navigate(*p)))
+            .unwrap_or_else(|| commands::resolve(a, &a.command))
+        {
             Ok(message) => {
                 a.command.clear();
+                a.reader.close();
                 return update(a, message);
             }
             Err(e) => {
@@ -1084,7 +1142,7 @@ fn update(a: &mut App, m: Message) -> Task<Message> {
         }
         Message::SaveEngine => match a.engine.save(&a.root) {
             Ok(()) => {
-                a.notice = "Saved engine settings (no secrets)".into();
+                a.notice = "Đã lưu cấu hình AI. Khóa API được quản lý riêng.".into();
                 a.error = false;
             }
             Err(e) => {
@@ -1171,7 +1229,9 @@ fn update(a: &mut App, m: Message) -> Task<Message> {
                     a.error = false;
                     a.notice = msg;
                     if start {
+                        a.reader.close();
                         a.page = Page::Jobs;
+                        a.queue_page = 0;
                         if let Err(e) = start_worker(a) {
                             a.error = true;
                             a.notice = format!("Hàng đợi đã lưu; chưa khởi chạy: {e}");
@@ -1215,7 +1275,17 @@ fn update(a: &mut App, m: Message) -> Task<Message> {
             }
         }
         Message::Navigate(p) => {
+            a.reader.close();
+            a.command.clear();
             a.page = p;
+            if p == Page::Workspace && !a.workspace.opened() {
+                if let Some(entry) = ui::featured(a) {
+                    return update(
+                        a,
+                        Message::Workspace(workspace::Message::Open(entry.key.clone())),
+                    );
+                }
+            }
             let scroll = operation::snap_to(ui::SCROLL_ID, operation::RelativeOffset::START);
             return if p == Page::Setup {
                 Task::batch([scroll, scan_job(a), cover_job(a), queue_job(a)])
@@ -1273,7 +1343,7 @@ fn update(a: &mut App, m: Message) -> Task<Message> {
         Message::ExportTheme => {
             if let Some(t) = match a.design {
                 Design::Custom(t) => Some(t),
-                Design::Professional => Some(professional::tokens()),
+                Design::Professional => Some(a.reader.palette()),
                 _ => None,
             } {
                 return Task::perform(

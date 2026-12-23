@@ -1,3 +1,31 @@
+# Translator Professional desktop
+
+The Rust desktop opens **Thư viện sách** by default. Build with `cargo build --workspace --locked` so the native backend and desktop are available together. Start the desktop with `cargo run --locked -p translator-desktop`. The current layout uses the workspace's Iced 0.14 runtime and the shared design framework. Earlier version notes below document previous layouts.
+
+## Library and editing
+
+- Use **Thêm PDF** to import files. The featured book follows the running job recorded in the queue, then the selected checkpoint, then a recent unfinished or recently configured book. **Gần đây** uses the checkpoint configuration modification time. Sorting and filtering only change the view. The batch action retains the checkpoint order and still needs explicit confirmation through the start button.
+- Select a cover for details, QA and OCR metadata, local files, checkpoint selection and editing. **Chọn** enables selection across pages. Advanced settings include the checkpoint, backend, output font and single-file registration. Missing covers show a placeholder.
+- **Tổng quan** keeps the saved section order. **Hàng đợi** separates active tasks from history and expands each job to show its budgets and reported usage. PDF availability comes from the checkpoint. A stored running state alone cannot establish that a worker is alive.
+- **Hiệu đính** opens the first block of the filtered page. Arrows move within the page. Use **Danh sách khối** for filters and pagination. Compare source and translation side by side, inspect the source page, edit terms and open revision history. Save or discard drafts before changing books or blocks.
+- **Ctrl+K** opens quick commands. **Esc** closes the dialog. **Alt+1…9** opens Tổng quan, Thư viện sách, Cấu hình AI, Kết nối MCP, Giao diện, Trợ giúp, Bảo mật, Hàng đợi and Hiệu đính respectively. **F1** opens help and **F5** refreshes the current checkpoint.
+
+## Layout and local settings
+
+The default viewport is 1280 × 850 logical pixels. Below 1000 px wide the 218 px sidebar becomes a 72 px rail. The grid has 3–6 columns, with a list alternative. The minimum window is 960 × 600. Source text and the featured title use Georgia on Windows and DejaVu Serif elsewhere, with system font fallback.
+
+Choose system, light or dark mode and a jade, indigo or clay accent under **Giao diện**. Local `reader-settings.json` holds only mode, accent, compact sidebar and list preference. The reader accepts at most 4096 bytes and falls back to defaults on invalid input. Writes replace the settings file via a temporary file. Existing imported themes and dashboard layouts remain separate. See [contrast checks](designs/CONTRAST-REPORT.md).
+
+## Change review and residual risk
+
+The shell, library, queue, editor and theme changes use existing action handlers. Library startup scans local checkpoints and schedules missing covers through the existing backend. Queue rows require both book key and identity to show progress. The editor retains draft checks and uses the same lease and revision checks on save. Opening details, changing preferences and choosing a sort order grant no provider permissions. No storage migration, provider, PDF parser, MCP tool or scheduler change is required.
+
+Local screenshots use synthetic fixtures and exercise normal and minimum window layouts. Real PDFium import/export, provider calls, OAuth, Linux desktop rendering, screen readers and high-DPI input still require separate validation. A concurrent change on disk can leave a displayed checkpoint snapshot stale until refresh. The backend remains responsible for checking the current book and completion state before writing.
+
+---
+
+# Historical design notes
+
 # Addendum v0.7.5 — Durable Job Manager
 
 New navigation destination **Hàng đợi (Alt+8)**. Display persisted job ID, book key, provider/model, textual state, actual checkpoint progress, chunk-attempt and HTTP-attempt budgets. Running is a stored state and not proof that a process is alive. Distinguish queued, paused, failed, cancelled, limited and completed. Use existing Professional tokens and shared action widgets; do not introduce a parallel theme engine. 20 jobs per page, active first, latest terminal history within the 1200-record list. Controls: start/recover, pause all, pause/resume/cancel per job, apply stored settings with fresh data consent. Explain that pause is cooperative and cancellation preserves translations. Retain existing library thumbnails and theme switching. Do not indicate USD spend, ETA, or completed PDF without actual evidence. Native keyboard, layout and accessibility checks remain pending.

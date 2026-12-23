@@ -37,3 +37,4 @@
 **/oauth-resource-*.txt
 /dist/
 /backups/
+/reader-settings.json

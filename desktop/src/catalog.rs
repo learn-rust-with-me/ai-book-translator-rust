@@ -16,6 +16,8 @@ const COVER: &str = "cover-v1.png";
 
 #[derive(Debug, Clone)]
 pub struct Entry {
+    pub book_id: Option<String>,
+    pub added: Option<std::time::SystemTime>,
     pub analysis: Option<ExtractionSummary>,
     pub quality: Option<QualitySummary>,
     pub key: String,
@@ -97,14 +99,35 @@ impl std::fmt::Display for Filter {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
             Self::All => "Tất cả",
-            Self::Pending => "Chưa có PDF",
+            Self::Pending => "Chưa xuất",
             Self::Complete => "Đã xuất PDF",
-            Self::Error => "Lỗi checkpoint",
+            Self::Error => "Lỗi",
         })
     }
 }
+#[derive(Default, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Sort {
+    #[default]
+    Recent,
+    Title,
+    Progress,
+}
+impl Sort {
+    pub const OPTIONS: [Self; 3] = [Self::Recent, Self::Title, Self::Progress];
+}
+impl std::fmt::Display for Sort {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Recent => "Gần đây",
+            Self::Title => "Tên A–Z",
+            Self::Progress => "Tiến độ",
+        })
+    }
+}
+
 #[derive(Default)]
 pub struct Catalog {
+    pub sort: Sort,
     pub parent: PathBuf,
     pub items: Vec<Entry>,
     pub selected: BTreeSet<String>,
@@ -137,7 +160,8 @@ impl Catalog {
     }
     pub fn filtered(&self) -> Vec<&Entry> {
         let query = self.query.trim().to_lowercase();
-        self.items
+        let mut entries: Vec<_> = self
+            .items
             .iter()
             .filter(|e| {
                 self.filter.matches(e)
@@ -145,7 +169,22 @@ impl Catalog {
                         || e.title.to_lowercase().contains(&query)
                         || e.key.to_lowercase().contains(&query))
             })
-            .collect()
+            .collect();
+        // Scan order is alphabetical. Sorting the view must not reorder batch jobs.
+        match self.sort {
+            Sort::Title => (),
+            Sort::Recent => entries.sort_by_key(|e| std::cmp::Reverse(e.added)),
+            Sort::Progress => entries.sort_by_key(|e| {
+                std::cmp::Reverse(
+                    e.progress
+                        .as_ref()
+                        .ok()
+                        .filter(|p| p.total > 0)
+                        .map(|p| (p.completed as u128 * 10000) / p.total as u128),
+                )
+            }),
+        }
+        entries
     }
     pub fn page_count(&self) -> usize {
         self.filtered().len().div_ceil(PAGE_SIZE).max(1)
@@ -256,6 +295,11 @@ pub fn scan(parent: &Path) -> Result<Vec<Entry>, String> {
             })
             .unwrap_or_else(|| key.clone());
         let analysis = meta.as_ref().ok().and_then(analysis);
+        let book_id = meta
+            .as_ref()
+            .ok()
+            .and_then(|v| v["book_id"].as_str())
+            .map(str::to_owned);
         let progress = meta.and_then(|v| {
             if v["book_id"].as_str().filter(|s| !s.is_empty()).is_none() {
                 Err("config.json thiếu book_id".into())
@@ -266,6 +310,10 @@ pub fn scan(parent: &Path) -> Result<Vec<Entry>, String> {
         let cover = security_core::checked_file(&dir, COVER, false).ok();
         let quality = quality_summary(&dir);
         result.push(Entry {
+            book_id,
+            added: fs::symlink_metadata(&config)
+                .and_then(|m| m.modified())
+                .ok(),
             key,
             title,
             directory: dir,
@@ -479,6 +527,8 @@ mod tests {
     #[test]
     fn selection_and_pagination() {
         let entry = |i: usize| Entry {
+            book_id: None,
+            added: std::time::UNIX_EPOCH.checked_add(Duration::from_secs(i as u64)),
             analysis: None,
             quality: None,
             key: format!("book-{i:02}"),
@@ -495,6 +545,11 @@ mod tests {
         let mut c = Catalog::default();
         c.accept_scan((0..25).map(entry).collect());
         assert_eq!(c.page_count(), 3);
+        assert_eq!(c.visible()[0].key, "book-24");
+        c.sort = Sort::Progress;
+        assert_eq!(c.visible()[0].key, "book-00");
+        c.sort = Sort::Title;
+        assert_eq!(c.visible()[1].key, "book-01");
         c.select_filtered();
         assert_eq!(c.selected.len(), 25);
         assert_eq!(c.ready_selection().len(), 24);

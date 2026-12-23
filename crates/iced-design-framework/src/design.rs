@@ -130,6 +130,23 @@ impl Design {
             Self::Custom(t) => t.border,
         })
     }
+    /// Recognize a resolved built-in palette without treating a user theme
+    /// with a similar name as a preset.
+    pub fn is_professional(self) -> bool {
+        match self {
+            Self::Professional => true,
+            Self::Custom(t) => [pro::Accent::Jade, pro::Accent::Indigo, pro::Accent::Clay]
+                .into_iter()
+                .any(|accent| {
+                    let appearance = pro::Appearance {
+                        accent,
+                        ..Default::default()
+                    };
+                    t == appearance.palette(false) || t == appearance.palette(true)
+                }),
+            _ => false,
+        }
+    }
     pub fn head(self) -> Font {
         match self {
             Self::Professional => pro::heading_font(),
@@ -137,6 +154,7 @@ impl Design {
             Self::ShopVibe => Font::with_name("Poppins"),
             Self::Flip7 => Font::DEFAULT,
             Self::VerdanaHealth => Font::with_name("Plus Jakarta Sans"),
+            Self::Custom(_) if self.is_professional() => pro::heading_font(),
             Self::Custom(t) => t.headline_font.font(),
         }
     }
@@ -353,7 +371,7 @@ impl Design {
             match status {
                 button::Status::Disabled => {
                     bg = runtime_rgb(t.input);
-                    fg = self.ink();
+                    fg = self.ink().scale_alpha(0.64);
                 }
                 button::Status::Hovered | button::Status::Pressed => {
                     std::mem::swap(&mut bg, &mut fg);
@@ -458,7 +476,7 @@ impl Design {
                 icon: self.ink(),
                 placeholder: self.ink(),
                 value: self.ink(),
-                selection: self.primary(),
+                selection: self.primary().scale_alpha(0.30),
             };
         }
         if self == Self::RawBlock {

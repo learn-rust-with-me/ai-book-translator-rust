@@ -1,35 +1,28 @@
-# Kết quả kiểm tra Design Tokens
+# Độ tương phản của Translator Professional
 
-Công thức tương phản sRGB của WCAG; kết quả tính trên màu token, không thay thế kiểm thử giao diện đã render.
+Các tỷ lệ dùng độ chói tương đối sRGB của các màu đặc trong `design-tokens.json`, `designs/desktop-ui-tokens.json` và bảng màu tối trong `professional.rs`. Màu chủ đạo mặc định là Ngọc bích.
 
-| Cặp màu | Màu trước | Màu sau | Tỷ lệ | Ngưỡng | Kết quả |
-|---|---|---|---:|---:|---|
-| Body / canvas | `#172338` | `#F4F7FB` | 14.65:1 | 4.5:1 | Đạt |
-| Body / card | `#172338` | `#FFFFFF` | 15.74:1 | 4.5:1 | Đạt |
-| Body / input | `#172338` | `#FFFFFF` | 15.74:1 | 4.5:1 | Đạt |
-| Primary label | `#FFFFFF` | `#1D4ED8` | 6.70:1 | 4.5:1 | Đạt |
-| Primary hover | `#FFFFFF` | `#1E40AF` | 8.72:1 | 4.5:1 | Đạt |
-| Primary pressed | `#FFFFFF` | `#1E3A8A` | 10.36:1 | 4.5:1 | Đạt |
-| Muted / canvas | `#475569` | `#F4F7FB` | 7.05:1 | 4.5:1 | Đạt |
-| Muted / card | `#475569` | `#FFFFFF` | 7.58:1 | 4.5:1 | Đạt |
-| Placeholder | `#475569` | `#FFFFFF` | 7.58:1 | 4.5:1 | Đạt |
-| Secondary hover | `#172338` | `#E8EEF8` | 13.51:1 | 4.5:1 | Đạt |
-| Selected input text | `#172338` | `#CBDCFF` | 11.41:1 | 4.5:1 | Đạt |
-| Success | `#166534` | `#ECF8EF` | 6.53:1 | 4.5:1 | Đạt |
-| Danger / card | `#B42318` | `#FFFFFF` | 6.57:1 | 4.5:1 | Đạt |
-| Error | `#B42318` | `#FDECEA` | 5.75:1 | 4.5:1 | Đạt |
-| Danger hover | `#FFFFFF` | `#8E1C15` | 9.02:1 | 4.5:1 | Đạt |
-| Warning | `#854D0E` | `#FFF6DB` | 6.35:1 | 4.5:1 | Đạt |
-| Info | `#172338` | `#E8EEF8` | 13.51:1 | 4.5:1 | Đạt |
-| Disabled (design target) | `#475569` | `#E8EDF4` | 6.44:1 | 4.5:1 | Đạt |
-| Input border | `#748298` | `#FFFFFF` | 3.90:1 | 3:1 | Đạt |
-| Border / canvas | `#748298` | `#F4F7FB` | 3.63:1 | 3:1 | Đạt |
-| Focus / input | `#1D4ED8` | `#FFFFFF` | 6.70:1 | 3:1 | Đạt |
-| Focus / canvas | `#1D4ED8` | `#F4F7FB` | 6.24:1 | 3:1 | Đạt |
-| Primary / canvas | `#1D4ED8` | `#F4F7FB` | 6.24:1 | 3:1 | Đạt |
-| Progress fill / track | `#1D4ED8` | `#E8EDF4` | 5.70:1 | 3:1 | Đạt |
+| Thành phần | Màu chữ hoặc viền | Nền | Tỷ lệ | Ngưỡng |
+|---|---|---|---:|---:|
+| Văn bản trên nền | `#17272B` | `#FFFFFF` | 15.42:1 | 4.5:1 |
+| Văn bản trên thẻ | `#17272B` | `#FFFFFF` | 15.42:1 | 4.5:1 |
+| Ô nhập | `#17272B` | `#FFFFFF` | 15.42:1 | 4.5:1 |
+| Chữ trên nút chính | `#FFFFFF` | `#0B6D60` | 6.23:1 | 4.5:1 |
+| Nút chính khi trỏ | `#FFFFFF` | `#085C50` | 7.90:1 | 4.5:1 |
+| Nút chính khi nhấn | `#FFFFFF` | `#074E45` | 9.61:1 | 4.5:1 |
+| Gợi ý | `#59676C` | `#FFFFFF` | 5.86:1 | 4.5:1 |
+| Nút phụ khi trỏ | `#17272B` | `#EFF5F3` | 13.97:1 | 4.5:1 |
+| Đoạn được chọn | `#17272B` | `#B6DFD7` | 10.67:1 | 4.5:1 |
+| Thành công | `#116E50` | `#ECF8EF` | 5.71:1 | 4.5:1 |
+| Báo lỗi | `#A33930` | `#FDECEA` | 5.76:1 | 4.5:1 |
+| Cảnh báo | `#854D0E` | `#FFF6DB` | 6.35:1 | 4.5:1 |
+| Thông tin | `#17272B` | `#E4F2EE` | 13.39:1 | 4.5:1 |
+| Không khả dụng | `#5C6C6D` | `#EDF1F0` | 4.83:1 | 4.5:1 |
+| Viền ô nhập | `#778989` | `#FFFFFF` | 3.67:1 | 3:1 |
+| Viền khi có tiêu điểm | `#0B6D60` | `#FFFFFF` | 6.23:1 | 3:1 |
+| Chữ nút chính tối | `#0A302C` | `#81D8C1` | 8.51:1 | 4.5:1 |
+| Văn bản tối | `#F0F4EF` | `#131B1D` | 15.71:1 | 4.5:1 |
+| Văn bản trên thẻ tối | `#F0F4EF` | `#1C2527` | 14.06:1 | 4.5:1 |
+| Viền ô nhập tối | `#728788` | `#1C2527` | 4.12:1 | 3:1 |
 
-- JSON runtime: hợp lệ với runtime-theme.schema.json.
-- Tất cả cặp màu liệt kê đạt ngưỡng; viền trang trí không dùng để nhận diện điều khiển.
-- Chưa kiểm tra UI native, NVDA/Narrator, focus khi cuộn hoặc scale 200%.
-- Chưa chạy cargo check/test vì môi trường không có Rust toolchain.
+Chạy `cargo test --locked -p iced-design-framework` để kiểm tra thêm các màu chủ đạo và chế độ hiển thị. Các tỷ lệ trên chỉ áp dụng cho cặp màu đã liệt kê. Vẫn cần kiểm tra chữ trên ảnh, hiệu ứng trong suốt, điều hướng bằng bàn phím, trình đọc màn hình, tỷ lệ hiển thị 200% và các chủ đề tự nhập.

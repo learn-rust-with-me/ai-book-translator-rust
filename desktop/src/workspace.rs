@@ -1,5 +1,5 @@
 //! Local CAT workspace: asynchronous database operations and isolated PDF preview.
-use super::ui::{action, body, heading, muted, panel, title};
+use super::ui::{action, body, cover, heading, muted, panel, title, tool, with_icon, Icon};
 use super::{backend_command, App, Message as AppMessage, Page};
 use ai_book_translator::Book;
 use iced::{
@@ -20,6 +20,9 @@ pub enum Message {
     Save,
     Discard,
     HistoryOffset(i64),
+    History,
+    ClosePreview,
+    Blocks,
     Restore(i64),
     Glossary,
     GlobalEdit(text_editor::Action),
@@ -107,6 +110,8 @@ pub enum Reply {
 #[derive(Default)]
 pub struct State {
     target: Option<Target>,
+    blocks_open: bool,
+    history_open: bool,
     filter: Filter,
     offset: i64,
     list: Value,
@@ -144,6 +149,15 @@ fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
 impl State {
+    pub fn opened(&self) -> bool {
+        self.target.is_some()
+    }
+    fn neighbor(&self, step: isize) -> Option<i64> {
+        let rows = self.list["blocks"].as_array()?;
+        let id = self.block["id"].as_i64()?;
+        let index = rows.iter().position(|v| v["id"].as_i64() == Some(id))?;
+        rows.get(index.checked_add_signed(step)?)?["id"].as_i64()
+    }
     fn dirty(&self) -> bool {
         (!self.block.is_null() && content(&self.editor) != self.baseline) || self.glossary_dirty()
     }
@@ -265,6 +279,12 @@ pub fn update(a: &mut App, m: Message) -> Task<AppMessage> {
                 return select(s, id);
             }
         }
+        Message::History => s.history_open = !s.history_open,
+        Message::Blocks => s.blocks_open = !s.blocks_open,
+        Message::ClosePreview => s.preview = None,
+        Message::Filter(_) | Message::Offset(_) if s.dirty() => {
+            s.notice = "Hãy lưu hoặc bỏ bản nháp trước khi đổi danh sách.".into()
+        }
         Message::Filter(f) => {
             s.filter = f;
             s.offset = 0;
@@ -278,6 +298,9 @@ pub fn update(a: &mut App, m: Message) -> Task<AppMessage> {
             if s.dirty() {
                 s.notice = "Lưu hoặc bỏ thay đổi trước khi chuyển khối.".into();
             } else {
+                s.blocks_open = false;
+                s.history_open = false;
+                s.preview = None;
                 return select(s, id);
             }
         }
@@ -292,7 +315,12 @@ pub fn update(a: &mut App, m: Message) -> Task<AppMessage> {
             s.notice = "Đã bỏ bản nháp.".into()
         }
         Message::Save => {
-            if !can_write || s.block["editable"] != true || content(&s.editor) == s.baseline {
+            let text = content(&s.editor);
+            if !can_write
+                || s.block["editable"] != true
+                || text == s.baseline
+                || text.trim().is_empty()
+            {
                 return Task::none();
             };
             let Some(t) = s.target.clone() else {
@@ -301,7 +329,6 @@ pub fn update(a: &mut App, m: Message) -> Task<AppMessage> {
             let id = int(&s.block, "id");
             let token = strv(&s.block, "token");
             let identity = strv(&s.block, "book_id");
-            let text = content(&s.editor);
             a.busy = true;
             s.mutating = true;
             return task(s, move || {
@@ -345,6 +372,10 @@ pub fn update(a: &mut App, m: Message) -> Task<AppMessage> {
             let Some(t) = s.target.clone() else {
                 return Task::none();
             };
+            if !s.glossary.is_null() {
+                s.glossary = Value::Null;
+                return Task::none();
+            }
             return task(s, move || {
                 Ok(Reply::Glossary(
                     t.book()?.workspace_glossary().map_err(err)?,
@@ -455,13 +486,24 @@ pub fn update(a: &mut App, m: Message) -> Task<AppMessage> {
                     if let Some(t) = &mut s.target {
                         t.identity = Some(id)
                     }
-                    s.notice = "Đã tải danh sách khối.".into()
+                    s.block = Value::Null;
+                    s.preview = None;
+                    s.history_open = false;
+                    s.blocks_open = false;
+                    if let Some(first) = s.list["blocks"]
+                        .as_array()
+                        .and_then(|b| b.first())
+                        .and_then(|r| r["id"].as_i64())
+                    {
+                        return select(s, first);
+                    }
+                    s.notice = "Không có khối phù hợp với bộ lọc.".into()
                 }
                 Ok(Reply::Block(b, h, l)) => {
                     s.offset = int(&l, "offset");
                     s.list = l;
                     s.load_block(b, h);
-                    s.notice="Đã tải khối; QA là kiểm tra quy tắc, không xác nhận độ chính xác ngữ nghĩa.".into()
+                    s.notice.clear()
                 }
                 Ok(Reply::History(h)) => {
                     s.history = h;
@@ -490,7 +532,7 @@ pub fn update(a: &mut App, m: Message) -> Task<AppMessage> {
                     s.preview_pages = pages;
                     s.translated = translated;
                     s.page_input = page.to_string();
-                    s.notice = "Đã render trang PDF.".into()
+                    s.notice.clear()
                 }
                 Ok(Reply::Built) => {
                     s.preview = None;
@@ -539,83 +581,153 @@ fn editor_style(
     }
 }
 pub fn view(a: &App) -> Element<'_, AppMessage> {
-    let d = a.design;
+    let d = a.visual();
     let u = iced_design_framework::professional::ui();
     let s = &a.workspace;
     let idle = !s.busy;
     let write = idle && writable(a);
-    let selected = s.target.is_some();
-    let mut out = column![
-        title(d, "Không gian hiệu đính"),
-        muted(d, "PDF Viewer · Bilingual Editor · Glossary · QA · Export"),
-        body(d, &s.notice)
+    let Some(target) = &s.target else {
+        return column![
+            title(d, "Hiệu đính"),
+            muted(d, "Chọn một cuốn sách để đối chiếu bản gốc và bản dịch."),
+            with_icon(
+                a,
+                Icon::Books,
+                "Thư viện sách",
+                Some(AppMessage::Navigate(Page::Setup)),
+                true
+            )
+        ]
+        .spacing(16)
+        .into();
+    };
+    let key = &target.key;
+    let relevant = a.catalog.parent == target.parent;
+    let entry = a
+        .catalog
+        .items
+        .iter()
+        .find(|e| relevant && e.key == *key && e.book_id == target.identity);
+    let attempts: u64 = a
+        .jobs
+        .iter()
+        .filter(|j| relevant && j.book_key == *key && Some(&j.book_id) == target.identity.as_ref())
+        .map(|j| j.requests_started.max(0) as u64)
+        .fold(0, u64::saturating_add);
+    let mut out = column![row![
+        title(d, "Hiệu đính").width(Length::Fill),
+        with_icon(
+            a,
+            Icon::Book,
+            if s.glossary.is_null() {
+                "Thuật ngữ"
+            } else {
+                "Đóng thuật ngữ"
+            },
+            (idle && !s.glossary_dirty()).then(|| msg(Message::Glossary)),
+            false
+        ),
+        with_icon(
+            a,
+            Icon::History,
+            if s.history_open {
+                "Đóng lịch sử"
+            } else {
+                "Lịch sử"
+            },
+            (idle && !s.block.is_null()).then(|| msg(Message::History)),
+            false
+        )
     ]
-    .spacing(12);
-    if !selected {
-        return out
-            .push(panel(
-                d,
-                column![
-                    body(d, "Mở một sách từ thư viện để xem PDF và hiệu đính."),
-                    action(
+    .spacing(10)
+    .align_y(iced::Alignment::Center)]
+    .spacing(16);
+    if !s.notice.is_empty() {
+        out = out.push(body(d, &s.notice).size(14));
+    }
+    let mut book = row![].spacing(14).align_y(iced::Alignment::Center);
+    if let Some(e) = entry {
+        book = book.push(cover(a, e, 46., 68.));
+    }
+    let page = int(&s.block, "page").max(1) as u32;
+    book = book
+        .push(
+            column![
+                heading(d, entry.map_or(key, |e| &e.title)),
+                muted(
+                    d,
+                    format!("Trang {page} · {} lượt HTTP đã ghi nhận", attempts)
+                )
+            ]
+            .spacing(5)
+            .width(Length::Fill),
+        )
+        .push(with_icon(
+            a,
+            Icon::Pdf,
+            "Trang gốc",
+            idle.then(|| msg(Message::Preview(false, page))),
+            false,
+        ));
+    if s.preview.is_some() {
+        book = book.push(button(d, "Đóng trang", Message::ClosePreview, idle, false));
+    }
+    out = out.push(panel(d, book, false));
+    if !s.glossary.is_null() {
+        let g = text_editor(&s.global)
+            .height(Length::Fixed(u.workspace_glossary_height as f32))
+            .font(d.body())
+            .size(u32::from(u.body_size))
+            .padding(u.input_padding)
+            .style(move |_, status| editor_style(d, status));
+        let g = if write {
+            g.on_action(|x| msg(Message::GlobalEdit(x)))
+        } else {
+            g
+        };
+        let b = text_editor(&s.terms)
+            .height(Length::Fixed(u.workspace_glossary_height as f32))
+            .font(d.body())
+            .size(u32::from(u.body_size))
+            .padding(u.input_padding)
+            .style(move |_, status| editor_style(d, status));
+        let b = if write {
+            b.on_action(|x| msg(Message::BookEdit(x)))
+        } else {
+            b
+        };
+        out = out.push(panel(
+            d,
+            column![
+                heading(d, "Thuật ngữ của sách"),
+                muted(
+                    d,
+                    "English = Vietnamese · bản riêng của sách ưu tiên hơn bản dùng chung đã nhập."
+                ),
+                row![
+                    column![body(d, "Global snapshot"), g].width(Length::FillPortion(1)),
+                    column![body(d, "Book glossary"), b].width(Length::FillPortion(1))
+                ]
+                .spacing(10),
+                row![
+                    button(
                         d,
-                        "Thư viện sách",
-                        Some(AppMessage::Navigate(Page::Setup)),
-                        true,
+                        "Lưu thuật ngữ",
+                        Message::SaveGlossary,
+                        write && s.glossary_dirty(),
+                        true
+                    ),
+                    button(
+                        d,
+                        "Bỏ bản nháp",
+                        Message::DiscardGlossary,
+                        idle && s.glossary_dirty(),
                         false
                     )
                 ]
-                .spacing(8),
-                false,
-            ))
-            .into();
-    }
-    let key = &s.target.as_ref().unwrap().key;
-    let relevant = a.catalog.parent == s.target.as_ref().unwrap().parent;
-    let attempts: u64 = if relevant {
-        a.jobs
-            .iter()
-            .filter(|j| {
-                j.book_key.as_str() == key.as_str()
-                    && s.target.as_ref().and_then(|t| t.identity.as_deref())
-                        == Some(j.book_id.as_str())
-            })
-            .map(|j| j.requests_started.max(0) as u64)
-            .fold(0, u64::saturating_add)
-    } else {
-        0
-    };
-    out = out.push(heading(d, key));
-    if relevant {
-        out=out.push(muted(d,format!("HTTP attempts từ danh sách job đã tải: {attempts} · không phải token hoặc chi phí API.")));
-    }
-    out = out.push(
-        row![
-            button(
-                d,
-                "PDF gốc · trang 1",
-                Message::Preview(false, 1),
-                idle,
-                false
-            ),
-            button(
-                d,
-                "PDF dịch · trang 1",
-                Message::Preview(true, 1),
-                idle,
-                false
-            ),
-            button(d, "Xuất lại PDF", Message::Build, write && !s.dirty(), true)
-        ]
-        .spacing(8)
-        .wrap(),
-    );
-    if !s.block.is_null() {
-        out = out.push(button(
-            d,
-            "Xem trang nguồn của khối",
-            Message::Preview(false, int(&s.block, "page") as u32),
-            idle,
+                .spacing(8)
+            ]
+            .spacing(10),
             false,
         ));
     }
@@ -671,85 +783,161 @@ pub fn view(a: &App) -> Element<'_, AppMessage> {
             false,
         ));
     }
-    out = out.push(
-        row![
-            heading(d, "Khối văn bản"),
-            button(d, "Tải lại", Message::Reload, idle && !s.dirty(), false)
-        ]
-        .spacing(8)
-        .wrap(),
-    );
-    let offset = int(&s.list, "offset");
-    let total = int(&s.list, "total");
-    out = out
-        .push(
-            row![
-                pick_list(Filter::ALL.to_vec(), Some(s.filter), |f| msg(
-                    Message::Filter(f)
-                ))
-                .width(Length::Fill),
-                button(
-                    d,
-                    "Trang trước",
-                    Message::Offset(offset.saturating_sub(12)),
-                    idle && offset > 0,
-                    false
-                ),
-                button(
-                    d,
-                    "Trang sau",
-                    Message::Offset(offset + 12),
-                    idle && offset + 12 < total,
-                    false
-                )
-            ]
-            .spacing(8)
-            .wrap(),
-        )
-        .push(muted(
-            d,
-            format!(
-                "{}–{} / {} khối",
-                if total == 0 { 0 } else { offset + 1 },
-                (offset + 12).min(total),
-                total
-            ),
-        ));
-    let mut rows = column![].spacing(4);
-    if let Some(blocks) = s.list["blocks"].as_array() {
-        for b in blocks {
-            let id = int(b, "id");
-            let status = if b["saved"] != true {
-                "chưa dịch".into()
-            } else if let Some(n) = b["warning_count"].as_i64() {
-                format!("QA {n}")
-            } else {
-                "chưa có QA".into()
-            };
-            rows = rows.push(button(
+    if s.blocks_open || s.block.is_null() {
+        let offset = int(&s.list, "offset");
+        let total = int(&s.list, "total");
+        out = out
+            .push(
+                row![
+                    pick_list(Filter::ALL.to_vec(), Some(s.filter), |f| msg(
+                        Message::Filter(f)
+                    ))
+                    .width(Length::Fill),
+                    button(
+                        d,
+                        "Trang trước",
+                        Message::Offset(offset.saturating_sub(12)),
+                        idle && offset > 0,
+                        false
+                    ),
+                    button(
+                        d,
+                        "Trang sau",
+                        Message::Offset(offset + 12),
+                        idle && offset + 12 < total,
+                        false
+                    )
+                ]
+                .align_y(iced::Alignment::Center)
+                .spacing(8),
+            )
+            .push(muted(
                 d,
-                &format!(
-                    "#{} · trang {} · {} · {} — {}",
-                    id,
-                    int(b, "page"),
-                    strv(b, "kind"),
-                    status,
-                    strv(b, "excerpt").chars().take(48).collect::<String>()
+                format!(
+                    "{}–{} / {} khối",
+                    if total == 0 { 0 } else { offset + 1 },
+                    (offset + 12).min(total),
+                    total
                 ),
-                Message::Select(id),
-                idle && !s.dirty(),
-                s.block["id"].as_i64() == Some(id),
             ));
+        let mut rows = column![].spacing(4);
+        if let Some(blocks) = s.list["blocks"].as_array() {
+            for b in blocks {
+                let id = int(b, "id");
+                let status = if b["saved"] != true {
+                    "chưa dịch".into()
+                } else if let Some(n) = b["warning_count"].as_i64() {
+                    format!("QA {n}")
+                } else {
+                    "chưa có QA".into()
+                };
+                rows = rows.push(button(
+                    d,
+                    &format!(
+                        "#{} · trang {} · {} · {} — {}",
+                        id,
+                        int(b, "page"),
+                        strv(b, "kind"),
+                        status,
+                        strv(b, "excerpt").chars().take(48).collect::<String>()
+                    ),
+                    Message::Select(id),
+                    idle && !s.dirty(),
+                    s.block["id"].as_i64() == Some(id),
+                ));
+            }
+        }
+        if total > 0 {
+            out = out.push(panel(d, rows, false));
         }
     }
-    out = out.push(panel(d, rows, false));
     if !s.block.is_null() {
-        let id = int(&s.block, "id");
         let editable = s.block["editable"] == true;
-        let dirty = content(&s.editor) != s.baseline;
+        let draft = content(&s.editor);
+        let dirty = draft != s.baseline;
+        if s.history_open {
+            let mut hist = column![heading(d, "Lịch sử hiệu đính")].spacing(8);
+            if let Some(v) = s.history["revisions"].as_array() {
+                for r in v {
+                    let rev = int(r, "revision_id");
+                    hist = hist
+                        .push(body(
+                            d,
+                            format!("Revision #{rev} · Unix {}", int(r, "created")),
+                        ))
+                        .push(muted(
+                            d,
+                            format!(
+                                "Trước: {}",
+                                strv(r, "previous_text")
+                                    .chars()
+                                    .take(180)
+                                    .collect::<String>()
+                            ),
+                        ))
+                        .push(muted(
+                            d,
+                            format!(
+                                "Sau: {}",
+                                strv(r, "revised_text")
+                                    .chars()
+                                    .take(180)
+                                    .collect::<String>()
+                            ),
+                        ))
+                        .push(muted(
+                            d,
+                            format!("PDF lưu trữ: {}", r["archived_pdf"].as_str().unwrap_or("—")),
+                        ))
+                        .push(button(
+                            d,
+                            "Nạp bản trước vào nháp",
+                            Message::Restore(rev),
+                            write && editable && !dirty,
+                            false,
+                        ));
+                }
+                let o = int(&s.history, "offset");
+                hist = hist.push(
+                    row![
+                        button(
+                            d,
+                            "Mới hơn",
+                            Message::HistoryOffset((o - 5).max(0)),
+                            idle && o > 0,
+                            false
+                        ),
+                        button(
+                            d,
+                            "Cũ hơn",
+                            Message::HistoryOffset(o + 5),
+                            idle && v.len() == 5,
+                            false
+                        )
+                    ]
+                    .spacing(8),
+                );
+            }
+            out = out.push(panel(d, hist, false));
+        }
+        let id = int(&s.block, "id");
         let source = column![
-            heading(d, "English · nguồn"),
-            scrollable(body(d, strv(&s.block, "source"))).height(u.workspace_editor_height as f32)
+            muted(d, "Bản gốc · Tiếng Anh").font(d.head()),
+            container(
+                scrollable(
+                    body(d, strv(&s.block, "source"))
+                        .font(super::ui::reading_font())
+                        .size(18)
+                        .line_height(iced::widget::text::LineHeight::Relative(1.55))
+                )
+                .height(Length::Fill)
+            )
+            .width(Length::Fill)
+            .height(u.workspace_editor_height as f32)
+            .padding(u.input_padding)
+            .style(move |_| container::Style::default()
+                .background(d.ink().scale_alpha(0.04))
+                .border(iced::border::rounded(8)))
         ]
         .spacing(8)
         .width(Length::FillPortion(1));
@@ -764,7 +952,7 @@ pub fn view(a: &App) -> Element<'_, AppMessage> {
         } else {
             edit
         };
-        let target = column![heading(d, "Tiếng Việt · bản dịch"), edit]
+        let target = column![muted(d, "Bản dịch · Tiếng Việt").font(d.head()), edit]
             .spacing(8)
             .width(Length::FillPortion(1));
         let w = s.block["warnings"]
@@ -776,17 +964,68 @@ pub fn view(a: &App) -> Element<'_, AppMessage> {
                     .join(" · ")
             })
             .unwrap_or_else(|| "Chưa có bản dịch".into());
+        let mut nav = row![].spacing(10).align_y(iced::Alignment::Center);
+        if let Some(prev) = s.neighbor(-1).filter(|_| idle && !s.dirty()) {
+            nav = nav.push(tool(
+                a,
+                Icon::Left,
+                "Khối trước",
+                msg(Message::Select(prev)),
+                false,
+            ));
+        }
+        nav = nav.push(body(d, format!("Khối #{id} · {}", strv(&s.block, "kind"))).font(d.head()));
+        if let Some(next) = s.neighbor(1).filter(|_| idle && !s.dirty()) {
+            nav = nav.push(tool(
+                a,
+                Icon::Right,
+                "Khối sau",
+                msg(Message::Select(next)),
+                false,
+            ));
+        }
+        nav = nav
+            .push(iced::widget::Space::new().width(Length::Fill))
+            .push(button(
+                d,
+                if s.blocks_open {
+                    "Đóng danh sách"
+                } else {
+                    "Danh sách khối"
+                },
+                Message::Blocks,
+                idle,
+                false,
+            ))
+            .push(button(
+                d,
+                "Tải lại",
+                Message::Reload,
+                idle && !s.dirty(),
+                false,
+            ));
+        out = out.push(nav);
+        if !write && idle {
+            let mut warning = row![muted(
+                d,
+                "Tạm dừng hàng đợi và dừng MCP trước khi lưu bản hiệu đính."
+            )
+            .width(Length::Fill)]
+            .align_y(iced::Alignment::Center);
+            if a.worker.is_some() {
+                warning = warning.push(with_icon(
+                    a,
+                    Icon::Pause,
+                    "Tạm dừng tất cả",
+                    (!a.busy).then_some(AppMessage::StopTranslation),
+                    false,
+                ));
+            }
+            out = out.push(warning);
+        }
         out = out.push(panel(
             d,
             column![
-                heading(
-                    d,
-                    format!(
-                        "Khối #{id} · trang {} · {}",
-                        int(&s.block, "page"),
-                        strv(&s.block, "kind")
-                    )
-                ),
                 row![source, target].spacing(12),
                 muted(
                     d,
@@ -796,166 +1035,93 @@ pub fn view(a: &App) -> Element<'_, AppMessage> {
                         format!("QA: {w}")
                     }
                 ),
-                muted(
-                    d,
-                    if !editable {
-                        "Chỉ đọc: mã được bảo vệ hoặc khối chưa dịch."
-                    } else if dirty {
-                        "Bản nháp chưa lưu."
-                    } else {
-                        "Bản dịch đã lưu."
-                    }
-                ),
                 row![
+                    muted(
+                        d,
+                        if !editable {
+                            "Chỉ đọc: mã được bảo vệ hoặc khối chưa dịch."
+                        } else if dirty {
+                            "Bản nháp chưa lưu."
+                        } else {
+                            "Bản dịch đã lưu."
+                        }
+                    )
+                    .width(Length::Fill),
+                    button(d, "Bỏ bản nháp", Message::Discard, idle && dirty, false),
                     button(
                         d,
                         "Lưu hiệu đính",
                         Message::Save,
-                        write && editable && dirty,
+                        write && editable && dirty && !draft.trim().is_empty(),
                         true
-                    ),
-                    button(d, "Bỏ bản nháp", Message::Discard, idle && dirty, false)
+                    )
                 ]
+                .align_y(iced::Alignment::Center)
                 .spacing(8)
             ]
             .spacing(10),
             true,
         ));
-        let mut hist = column![heading(d, "Lịch sử hiệu đính")].spacing(8);
-        if let Some(v) = s.history["revisions"].as_array() {
-            for r in v {
-                let rev = int(r, "revision_id");
-                hist = hist
-                    .push(body(
-                        d,
-                        format!("Revision #{rev} · Unix {}", int(r, "created")),
-                    ))
-                    .push(muted(
-                        d,
-                        format!(
-                            "Trước: {}",
-                            strv(r, "previous_text")
-                                .chars()
-                                .take(180)
-                                .collect::<String>()
-                        ),
-                    ))
-                    .push(muted(
-                        d,
-                        format!(
-                            "Sau: {}",
-                            strv(r, "revised_text")
-                                .chars()
-                                .take(180)
-                                .collect::<String>()
-                        ),
-                    ))
-                    .push(muted(
-                        d,
-                        format!("PDF lưu trữ: {}", r["archived_pdf"].as_str().unwrap_or("—")),
-                    ))
-                    .push(button(
-                        d,
-                        "Nạp bản trước vào nháp",
-                        Message::Restore(rev),
-                        write && editable && !dirty,
-                        false,
-                    ));
-            }
-            let o = int(&s.history, "offset");
-            hist = hist.push(
-                row![
-                    button(
-                        d,
-                        "Mới hơn",
-                        Message::HistoryOffset((o - 5).max(0)),
-                        idle && o > 0,
-                        false
-                    ),
-                    button(
-                        d,
-                        "Cũ hơn",
-                        Message::HistoryOffset(o + 5),
-                        idle && v.len() == 5,
-                        false
-                    )
-                ]
-                .spacing(8),
-            );
-        }
-        out = out.push(panel(d, hist, false));
     }
-    out = out.push(button(
-        d,
-        "Mở trình thuật ngữ",
-        Message::Glossary,
-        idle && !s.glossary_dirty(),
-        false,
-    ));
-    if !s.glossary.is_null() {
-        let g = text_editor(&s.global)
-            .height(Length::Fixed(u.workspace_glossary_height as f32))
-            .font(d.body())
-            .size(u32::from(u.body_size))
-            .padding(u.input_padding)
-            .style(move |_, status| editor_style(d, status));
-        let g = if write {
-            g.on_action(|x| msg(Message::GlobalEdit(x)))
-        } else {
-            g
-        };
-        let b = text_editor(&s.terms)
-            .height(Length::Fixed(u.workspace_glossary_height as f32))
-            .font(d.body())
-            .size(u32::from(u.body_size))
-            .padding(u.input_padding)
-            .style(move |_, status| editor_style(d, status));
-        let b = if write {
-            b.on_action(|x| msg(Message::BookEdit(x)))
-        } else {
-            b
-        };
-        out = out.push(panel(
-            d,
-            column![
-                heading(d, "Glossary Editor"),
-                muted(
-                    d,
-                    "English = Vietnamese · bản riêng của sách ưu tiên hơn bản dùng chung đã nhập."
-                ),
-                row![
-                    column![body(d, "Global snapshot"), g].width(Length::FillPortion(1)),
-                    column![body(d, "Book glossary"), b].width(Length::FillPortion(1))
-                ]
-                .spacing(10),
-                row![
-                    button(
-                        d,
-                        "Lưu thuật ngữ",
-                        Message::SaveGlossary,
-                        write && s.glossary_dirty(),
-                        true
-                    ),
-                    button(
-                        d,
-                        "Bỏ bản nháp",
-                        Message::DiscardGlossary,
-                        idle && s.glossary_dirty(),
-                        false
-                    )
-                ]
-                .spacing(8)
-            ]
-            .spacing(10),
-            false,
-        ));
-    }
+
+    out = out.push(
+        row![
+            button(
+                d,
+                "PDF gốc · trang 1",
+                Message::Preview(false, 1),
+                idle,
+                false
+            ),
+            button(
+                d,
+                "PDF dịch · trang 1",
+                Message::Preview(true, 1),
+                idle && entry.is_some_and(|e| e.progress.as_ref().is_ok_and(|p| p.pdf_ready)),
+                false
+            ),
+            button(
+                d,
+                "Xuất lại PDF",
+                Message::Build,
+                write
+                    && !s.dirty()
+                    && entry.is_some_and(|e| e
+                        .progress
+                        .as_ref()
+                        .is_ok_and(|p| p.total > 0 && p.remaining == 0)),
+                true
+            )
+        ]
+        .spacing(8)
+        .wrap(),
+    );
     out.into()
 }
 
 #[cfg(test)]
 mod editor_content_tests {
     use super::*;
+
+    #[test]
+    fn navigation_preserves_filtered_order_and_stops_at_page_edges() {
+        let mut state = State {
+            list: serde_json::json!({"blocks":[{"id":2},{"id":13},{"id":31}]}),
+            ..Default::default()
+        };
+        assert_eq!(state.neighbor(1), None);
+        state.load_block(
+            serde_json::json!({"id":13,"translation":"Một"}),
+            Value::Null,
+        );
+        assert_eq!(state.neighbor(-1), Some(2));
+        assert_eq!(state.neighbor(1), Some(31));
+        assert_eq!(state.neighbor(-2), None);
+        assert_eq!(state.neighbor(2), None);
+        assert!(!state.dirty());
+        state.editor = text_editor::Content::with_text("Hai");
+        assert!(state.dirty());
+    }
 
     #[test]
     fn preserves_vietnamese_code_and_blank_lines() {

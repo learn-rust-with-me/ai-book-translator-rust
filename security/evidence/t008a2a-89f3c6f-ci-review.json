@@ -1,0 +1,142 @@
+{
+  "schema": 1,
+  "task": "T008A.2a committed-lock CI review and isolated Deny remediation",
+  "status": "REMEDIATION_REQUIRED",
+  "date": "2026-12-11",
+  "technical_head": "89f3c6f40e44448bb9c92f14ac8c15007f559931",
+  "technical_tree": "6399265f0e6266133bf879da096c0001247a2ccc",
+  "frozen_candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+  "master": "3b4b54ef90cd16ca46dd31fe813fd8fe8564f9ff",
+  "pr5": {
+    "head": "784c0f2a89648747fb2613ddecf6f28fa3193eeb",
+    "state": "open",
+    "merged": false
+  },
+  "counts": {
+    "workflow_total": 3,
+    "workflow_pass": 2,
+    "workflow_fail": 1,
+    "job_total": 6,
+    "job_pass": 5,
+    "job_fail": 1
+  },
+  "workflows": [
+    {
+      "id": 48700375638,
+      "attempt": 1,
+      "conclusion": "failure",
+      "jobs": [
+        {
+          "id": 149698161619,
+          "os": "linux",
+          "conclusion": "failure",
+          "tests": {
+            "pass": 11,
+            "fail": 0,
+            "ignored": 0
+          },
+          "pin_count": 28,
+          "lock_registry_identities": 15,
+          "synthetic_fixtures": "PASS",
+          "clippy": "PASS",
+          "audit": "PASS (16 packages; 1640 advisories loaded; subsequent install executed)",
+          "deny": "NOT_RUN (CLI invocation rejected)",
+          "fmt": "SKIPPED"
+        },
+        {
+          "id": 149698162120,
+          "os": "windows",
+          "conclusion": "success",
+          "tests": {
+            "pass": 11,
+            "fail": 0,
+            "ignored": 0
+          },
+          "pin_count": 28,
+          "lock_registry_identities": 15,
+          "synthetic_fixtures": "PASS",
+          "clippy": "PASS",
+          "fmt": "PASS",
+          "audit": "OS_SKIPPED"
+        }
+      ]
+    },
+    {
+      "id": 48700375597,
+      "attempt": 1,
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 149698161484,
+          "os": "linux",
+          "tests": {
+            "pass": 83,
+            "fail": 0,
+            "ignored": 5
+          },
+          "conclusion": "success"
+        },
+        {
+          "id": 149698161856,
+          "os": "windows",
+          "tests": {
+            "pass": 82,
+            "fail": 0,
+            "ignored": 5
+          },
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 48700375728,
+      "attempt": 1,
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 149698161845,
+          "conclusion": "success",
+          "audit": "PASS 579 packages",
+          "deny": "PASS default and GPU",
+          "vendor_license": "PASS"
+        },
+        {
+          "id": 149698162278,
+          "conclusion": "success",
+          "gitleaks": "no leaks found"
+        }
+      ]
+    }
+  ],
+  "failure": {
+    "job": 149698161619,
+    "step": "Audit isolated verifier lock",
+    "exit_code": 2,
+    "observed": "error: unexpected argument '--config' found",
+    "classification": "CLI invocation, no policy verdict"
+  },
+  "remediation": {
+    "path": ".github/workflows/t008-package-verifier.yml",
+    "policy_blob": "83392a98b08dd7dfde895bea330c40988fdbb012",
+    "policy_content_changed": false,
+    "tool_lock_sha256": "e8a489f9ad90cf1e42398f76575994e797e18ade45b16ef9895cdc34187c9858",
+    "method": "Exact frozen-approved temporary policy copy in standalone workspace, locked full-workspace/all-features Deny, post-check compare and cleanup",
+    "fresh_ci_required": true
+  },
+  "operator_uat": {
+    "total": 14,
+    "not_run": 14
+  },
+  "independent_packages": {
+    "total": 4,
+    "not_run": 4
+  },
+  "accepted_technical": false,
+  "master_merge_authorized": false,
+  "release_authorized": false,
+  "limitations": [
+    "Actual standalone Deny has not executed successfully yet; Linux formatting not executed at reviewed head.",
+    "No physical host or real package testing; only synthetic fixture success.",
+    "Node.js checkout deprecation warning and unresolved Tiny-Skia archive identity remain."
+  ]
+}

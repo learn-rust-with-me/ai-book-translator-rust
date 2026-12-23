@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "task": "T008A.2b.2 operator custody companion preparation",
+  "status": "IMPLEMENTED_WAITING_CI",
+  "date": "2026-12-11",
+  "baseline_head": "6c00493b8dfbd1dd6714d4ece57e091bd2e68b78",
+  "baseline_tree": "5c3e3a6fb019c5599ff51e477f1111c82a977dbb",
+  "baseline_runs": [
+    {
+      "id": 48716628423,
+      "attempt": 1,
+      "conclusion": "success",
+      "jobs": [
+        149752642322,
+        149752642671
+      ]
+    },
+    {
+      "id": 48716628396,
+      "attempt": 1,
+      "conclusion": "success",
+      "jobs": [
+        149752642237,
+        149752642535
+      ]
+    }
+  ],
+  "baseline_log_review": {
+    "all_four_logs_reviewed": true,
+    "exact_head": true,
+    "windows_tests": 82,
+    "linux_tests": 83,
+    "ignored_each": 5,
+    "security": "PASS"
+  },
+  "frozen_candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+  "accepted_verifier": "8ed787260774975d0de6f1e261f852d63546778f",
+  "hosted_package_acceptance": "security/evidence/t008a2b-247f978-ci-final.json",
+  "implementation": {
+    "binary": "abt-operator-packages",
+    "commands": [
+      "preflight",
+      "capture",
+      "inspect"
+    ],
+    "source": "tools/t008-package-verifier/src/operator.rs",
+    "same_archive_inventory_core": true,
+    "root_and_verifier_lock_unchanged": true,
+    "new_dependencies": 0,
+    "default_original_verifier": true,
+    "record_schema": "ABT-OPERATOR-BUILD-1 canonical ASCII/LF 9 fields, max 4096 bytes",
+    "operator_build_execution": false,
+    "installer_execution": false,
+    "archive_extraction": false,
+    "synthetic_fixture_ci": "additive comparison of accepted core and lock, real frozen checkout synthetic build-side fixture; record tampering, wrong hash and executable, no overwrite, Unix symlink/hardlink rejection",
+    "existing_ci_preserved": true
+  },
+  "local_validation": "No local Rust toolchain available; source review only, fresh CI required.",
+  "hosted_packages": {
+    "total": 4,
+    "pass_at_247f978": 4
+  },
+  "operator_packages": {
+    "total": 4,
+    "not_run": 4
+  },
+  "operator_uat": {
+    "total": 14,
+    "not_run": 14
+  },
+  "accepted_technical": false,
+  "master_merge_authorized": false,
+  "release_authorized": false,
+  "limitations": [
+    "Separate trusted build and record custody are operator responsibilities; hash equality is not authenticity or source-to-binary proof.",
+    "Read-only static archive checks do not execute package, install/uninstall or fill physical UAT; original accepted verifier used for installed payload.",
+    "Windows single-link verification requires independent operator check; stable safe Rust does not expose NTFS link count. No hostile concurrent writers or untrusted Git configuration.",
+    "Synthetic fixtures are not operator evidence. No new tests claimed prior to exact-head CI. Native/distribution and human review gates remain."
+  ]
+}

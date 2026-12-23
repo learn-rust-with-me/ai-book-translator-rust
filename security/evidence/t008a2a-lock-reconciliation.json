@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "task": "T008A.2a lock reconciliation and lint remediation",
+  "status": "LOCK_MATERIALIZED_WAITING_COMMITTED_LOCK_CI",
+  "date": "2026-12-11",
+  "source_head": "6386a66054ff6ed8b7381f631ff5979dd289319f",
+  "frozen_candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+  "initial": {
+    "sha": "dffd799280a2c4fb82302bdbdc47c7b550bafdbe",
+    "run": 48700037367,
+    "jobs": [
+      149697020360,
+      149697020704
+    ],
+    "tests_each": {
+      "passed": 8,
+      "failed": 3
+    },
+    "cause": "incorrect POSIX TAR magic literal caused test fixture length panic"
+  },
+  "corrected": {
+    "sha": "6386a66054ff6ed8b7381f631ff5979dd289319f",
+    "run": 48700109168,
+    "jobs": [
+      149697259216,
+      149697259647
+    ],
+    "tests_each": {
+      "passed": 11,
+      "failed": 0,
+      "ignored": 0
+    },
+    "native_format_synthetic_fixtures": "PASS both OS",
+    "clippy": "FAIL both OS: manual_is_multiple_of, byte_char_slices",
+    "audit_and_fmt": "skipped before correction"
+  },
+  "lock": {
+    "bytes": 3520,
+    "sha256": "e8a489f9ad90cf1e42398f76575994e797e18ade45b16ef9895cdc34187c9858",
+    "registry_packages": 15,
+    "first_party": 1,
+    "actual_exports_jobs": [
+      149697020360,
+      149697020704,
+      149697259216,
+      149697259647
+    ],
+    "byte_identical": true,
+    "independently_rehashed": true,
+    "registry_identities_checksums_match_frozen": true,
+    "locked_ci_required": true,
+    "root_lock_unchanged": true
+  },
+  "remediation": [
+    "exact POSIX TAR magic fixed at 6386a66",
+    "matching CI Rustfmt exports",
+    "replace manual modulo with is_multiple_of",
+    "use byte string slice for fixture flags",
+    "actual lock materialized, exact SHA gate and LF pin"
+  ],
+  "operator_uat_not_run": 14,
+  "independent_package_not_run": 4,
+  "master_merge_authorized": false,
+  "release_authorized": false,
+  "limitations": [
+    "No final committed-lock CI or separate audit/deny acceptance yet.",
+    "Synthetic fixtures do not execute actual packages.",
+    "No untrusted setup extraction/execution; actual installed payload evidence remains operator-required."
+  ]
+}

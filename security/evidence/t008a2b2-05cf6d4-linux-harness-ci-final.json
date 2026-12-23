@@ -1,0 +1,302 @@
+{
+  "schema": 1,
+  "reviewed_on": "2026-12-14",
+  "scope": "ACCEPTED_HOSTED_TECHNICAL_ONLY",
+  "branch": "integration/t007-permanent-icon-vendor",
+  "head": "05cf6d47f4942a18c618ca9405d34e8ab603b43b",
+  "tree": "2bb33b46ec5eab3423a8e44738d3798e20b2a2d9",
+  "baseline": "fbf722c4b9b5fd81236d392187fcf57703a8738f",
+  "baseline_tree": "cdd8947fc3edeeb9d8f6501d18ce74c0c9b44af8",
+  "candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+  "companion": "ea15979b6b9e8c305fd2dd8b87288b23cec83a10",
+  "verifier": "8ed787260774975d0de6f1e261f852d63546778f",
+  "workflow_pass": 5,
+  "job_pass": 10,
+  "decoded_logs": 10,
+  "runs": [
+    {
+      "id": 49203998882,
+      "workflow_id": 445228821,
+      "name": "Rust build and tests",
+      "attempt": 1,
+      "head": "fbf722c4b9b5fd81236d392187fcf57703a8738f",
+      "tree": "cdd8947fc3edeeb9d8f6501d18ce74c0c9b44af8",
+      "result": "success",
+      "jobs": [
+        {
+          "id": 151367872163,
+          "name": "build (windows-latest)",
+          "result": "success",
+          "log_lines": 1363,
+          "passed": 82,
+          "ignored": 5
+        },
+        {
+          "id": 151367872614,
+          "name": "build (ubuntu-latest)",
+          "result": "success",
+          "log_lines": 2730,
+          "passed": 83,
+          "ignored": 5
+        }
+      ]
+    },
+    {
+      "id": 49203998918,
+      "workflow_id": 445228820,
+      "name": "Security gates",
+      "attempt": 1,
+      "head": "fbf722c4b9b5fd81236d392187fcf57703a8738f",
+      "tree": "cdd8947fc3edeeb9d8f6501d18ce74c0c9b44af8",
+      "result": "success",
+      "jobs": [
+        {
+          "id": 151367872164,
+          "name": "dependency-policy",
+          "result": "success",
+          "log_lines": 6867,
+          "markers": [
+            "ABT-T007-COMMITTED-ICON-VENDOR-PASS 92 982f589e909363f90e2fb65506f854254fbf95fb5c9c7fc5cd2b13b00556d8d3 ac2231ef8e7cf59cf511418935bbeb232f073eaff583479aa2d493723c5735e4 6",
+            "ABT-T007-METADATA-EXACT-PASS all-targets 579 938c7c5fcb3a10855dc730a4e80b39d3e4926984a28e9159a3a9962a69923c94",
+            "ABT-LICENSE-SCOPE-PASS ['ai-book-translator', 'iced-design-framework', 'security-core', 'task-scheduler', 'translator-desktop'] CDLA only webpki-roots@1.0.12",
+            "ABT-CDLA-NOTICE-PASS 2371 e271993808fec50ab29350b39539cdec611a9103f827e0aa26d61da70e2d33f8",
+            "ABT-LICENSE-POLICY-UNCHANGED-PASS"
+          ],
+          "duplicate_warnings": 77
+        },
+        {
+          "id": 151367872561,
+          "name": "secret-scan",
+          "result": "success",
+          "log_lines": 207,
+          "clean_scans": 2
+        }
+      ]
+    },
+    {
+      "id": 49204247008,
+      "workflow_id": 452943044,
+      "name": "T008 Linux operator harness",
+      "attempt": 1,
+      "head": "05cf6d47f4942a18c618ca9405d34e8ab603b43b",
+      "tree": "2bb33b46ec5eab3423a8e44738d3798e20b2a2d9",
+      "result": "success",
+      "jobs": [
+        {
+          "id": 151368668329,
+          "name": "hosted-harness (linux-headless)",
+          "result": "success",
+          "log_lines": 2771,
+          "marker": "ABT-T008-LINUX-HOSTED-HARNESS-CONTROLS-PASS linux-headless",
+          "rejections": [
+            "Wrong checkout SHA",
+            "SHA-256 mismatch",
+            "Hardlink rejected",
+            "Symlink rejected"
+          ],
+          "inspection": {
+            "schema": 1,
+            "scope": "LINUX_OPERATOR_OBSERVATIONS_ONLY",
+            "mode": "inspect",
+            "utc": "2026-12-14T03:21:08.058300+00:00",
+            "os_version": "7.0.0-1018-aws",
+            "architecture": "x86_64",
+            "rustc": [
+              "rustc 1.100.1 (20ddd0171 2026-11-25)",
+              "binary: rustc",
+              "commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf",
+              "commit-date: 2026-11-25",
+              "host: x86_64-unknown-linux-gnu",
+              "release: 1.100.1",
+              "LLVM version: 23.1.5"
+            ],
+            "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+            "candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+            "companion": "ea15979b6b9e8c305fd2dd8b87288b23cec83a10",
+            "verifier": "8ed787260774975d0de6f1e261f852d63546778f",
+            "companion_binary_sha256": "6e727ca9f320af2294f5465d00bc60be2ce0bcd95cae567a3a5570f84674e2b8",
+            "packages": [
+              {
+                "schema": 1,
+                "scope": "OPERATOR_TOOL_OBSERVATION_ONLY",
+                "status": "STATIC_ARCHIVE_VERIFIED_ONLY",
+                "candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+                "verifier_core": "8ed787260774975d0de6f1e261f852d63546778f",
+                "kind": "linux-headless",
+                "package_name": "AI-Book-Translator-0.9.5-linux-headless-x86_64.tar.gz",
+                "record_sha256": "d1f9521eac11f67957cb72be4ba05a08905d9439dd32871a99c27c79f092bb8a",
+                "size": 6317604,
+                "package_sha256": "b741139372c2fe61133b95abc15409e804fe2835fafb7e7e561c32b2ccd20d3e",
+                "cli_sha256": "157e3cddeb2d0d477f395a88e72801fa8134c919c97c7ab021867a0d99d83d9e",
+                "desktop_sha256": null,
+                "file_count": 30,
+                "negative_controls": 2,
+                "os": "linux",
+                "architecture": "x86_64",
+                "operator_package_status": "NOT_RUN",
+                "operator_uat_executed": 0,
+                "merge_authorized": false,
+                "release_authorized": false
+              }
+            ],
+            "operator_package_status": "NOT_RUN",
+            "operator_uat_executed": 0,
+            "merge_authorized": false,
+            "release_authorized": false
+          }
+        },
+        {
+          "id": 151368668720,
+          "name": "hosted-harness (linux-desktop)",
+          "result": "success",
+          "log_lines": 3641,
+          "marker": "ABT-T008-LINUX-HOSTED-HARNESS-CONTROLS-PASS linux-desktop",
+          "rejections": [
+            "Wrong checkout SHA",
+            "SHA-256 mismatch",
+            "Hardlink rejected",
+            "Symlink rejected"
+          ],
+          "inspection": {
+            "schema": 1,
+            "scope": "LINUX_OPERATOR_OBSERVATIONS_ONLY",
+            "mode": "inspect",
+            "utc": "2026-12-14T03:23:46.261347+00:00",
+            "os_version": "7.0.0-1020-azure",
+            "architecture": "x86_64",
+            "rustc": [
+              "rustc 1.100.1 (20ddd0171 2026-11-25)",
+              "binary: rustc",
+              "commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf",
+              "commit-date: 2026-11-25",
+              "host: x86_64-unknown-linux-gnu",
+              "release: 1.100.1",
+              "LLVM version: 23.1.5"
+            ],
+            "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+            "candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+            "companion": "ea15979b6b9e8c305fd2dd8b87288b23cec83a10",
+            "verifier": "8ed787260774975d0de6f1e261f852d63546778f",
+            "companion_binary_sha256": "6e727ca9f320af2294f5465d00bc60be2ce0bcd95cae567a3a5570f84674e2b8",
+            "packages": [
+              {
+                "schema": 1,
+                "scope": "OPERATOR_TOOL_OBSERVATION_ONLY",
+                "status": "STATIC_ARCHIVE_VERIFIED_ONLY",
+                "candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+                "verifier_core": "8ed787260774975d0de6f1e261f852d63546778f",
+                "kind": "linux-desktop",
+                "package_name": "AI-Book-Translator-0.9.5-linux-desktop-x86_64.tar.gz",
+                "record_sha256": "05016a68cb1ab71f8d970873004437ae6deab06d33afd43acc0f9e9362d74a3e",
+                "size": 15224198,
+                "package_sha256": "a020849e5078dfb5deba3efd2f6d519eecdf9ec6eea34cfc988da97529ba1516",
+                "cli_sha256": "4a0471b598ed4f530ef26deac9cd4dac0ed9a86fe55d63378a5eb5f54bf0cf12",
+                "desktop_sha256": "1b63a029f2f4711771a71861accdcb83431e824a6d1c11aebdb0c26e2d875233",
+                "file_count": 31,
+                "negative_controls": 2,
+                "os": "linux",
+                "architecture": "x86_64",
+                "operator_package_status": "NOT_RUN",
+                "operator_uat_executed": 0,
+                "merge_authorized": false,
+                "release_authorized": false
+              }
+            ],
+            "operator_package_status": "NOT_RUN",
+            "operator_uat_executed": 0,
+            "merge_authorized": false,
+            "release_authorized": false
+          }
+        }
+      ]
+    },
+    {
+      "id": 49204246955,
+      "workflow_id": 445228821,
+      "name": "Rust build and tests",
+      "attempt": 1,
+      "head": "05cf6d47f4942a18c618ca9405d34e8ab603b43b",
+      "tree": "2bb33b46ec5eab3423a8e44738d3798e20b2a2d9",
+      "result": "success",
+      "jobs": [
+        {
+          "id": 151368668581,
+          "name": "build (ubuntu-latest)",
+          "result": "success",
+          "log_lines": 2730,
+          "passed": 83,
+          "ignored": 5
+        },
+        {
+          "id": 151368668922,
+          "name": "build (windows-latest)",
+          "result": "success",
+          "log_lines": 1363,
+          "passed": 82,
+          "ignored": 5
+        }
+      ]
+    },
+    {
+      "id": 49204246878,
+      "workflow_id": 445228820,
+      "name": "Security gates",
+      "attempt": 1,
+      "head": "05cf6d47f4942a18c618ca9405d34e8ab603b43b",
+      "tree": "2bb33b46ec5eab3423a8e44738d3798e20b2a2d9",
+      "result": "success",
+      "jobs": [
+        {
+          "id": 151368667408,
+          "name": "secret-scan",
+          "result": "success",
+          "log_lines": 207,
+          "clean_scans": 2
+        },
+        {
+          "id": 151368667713,
+          "name": "dependency-policy",
+          "result": "success",
+          "log_lines": 6867,
+          "markers": [
+            "ABT-T007-COMMITTED-ICON-VENDOR-PASS 92 982f589e909363f90e2fb65506f854254fbf95fb5c9c7fc5cd2b13b00556d8d3 ac2231ef8e7cf59cf511418935bbeb232f073eaff583479aa2d493723c5735e4 6",
+            "ABT-T007-METADATA-EXACT-PASS all-targets 579 938c7c5fcb3a10855dc730a4e80b39d3e4926984a28e9159a3a9962a69923c94",
+            "ABT-LICENSE-SCOPE-PASS ['ai-book-translator', 'iced-design-framework', 'security-core', 'task-scheduler', 'translator-desktop'] CDLA only webpki-roots@1.0.12",
+            "ABT-CDLA-NOTICE-PASS 2371 e271993808fec50ab29350b39539cdec611a9103f827e0aa26d61da70e2d33f8",
+            "ABT-LICENSE-POLICY-UNCHANGED-PASS"
+          ],
+          "duplicate_warnings": 77
+        }
+      ]
+    }
+  ],
+  "checks": [
+    "All checkouts matched the run SHA. Windows skipped only Ubuntu prerequisites.",
+    "Both revisions: fmt, locked check, Clippy all targets -D warnings, workspace tests and build passed on Windows and Ubuntu.",
+    "Both revisions: audit --deny warnings (579), locked Deny default and workspace all features, license and CDLA notice guards, tracked files and lock unchanged, Gitleaks history and source clean.",
+    "Both Linux jobs: build/capture then separate copy inspect, sidecar cmp, native hashes and size checked against Rust, canonical roundtrip and malformed-record tests passed. Two digest controls per archive plus four outer rejections per kind, no success summary on rejected inputs. Tracked files preserved."
+  ],
+  "warnings": [
+    "Node.js 20 checkout deprecation",
+    "Deprecated APIs in fontdb, iced_winit and mundy",
+    "During cargo-audit / cargo-deny installation: yanked serde, serde_core, serde_derive 1.0.229 and pin-project-lite 0.2.17 (audit installation). Separate from project scan.",
+    "Deny duplicate and license-not-encountered warnings under existing policy"
+  ],
+  "limitations": [
+    "Same hosted runner. Static verification only. Hashes apply only to these builds.",
+    "Logs report counts and digests, not full file lists or raw records. No independent rehash of unpublished artifacts."
+  ],
+  "operator_packages": {
+    "passed": 0,
+    "total": 4,
+    "status": "NOT_RUN"
+  },
+  "physical_uat": {
+    "passed": 0,
+    "total": 14,
+    "status": "NOT_RUN"
+  },
+  "t008b": "OPEN",
+  "merge_authorized": false,
+  "release_authorized": false
+}

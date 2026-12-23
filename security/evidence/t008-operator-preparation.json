@@ -1,0 +1,238 @@
+{
+  "schema": 1,
+  "task": "T008A.0 operator preparation",
+  "status": "PREPARED_NOT_EXECUTED",
+  "candidate_sha": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+  "candidate_tree": "b2157293aae2eee023c58316d17a7e4082747bd6",
+  "date": "2026-12-10",
+  "technical_prerequisite": "security/evidence/t007c-904fe94-ci-final.json",
+  "operator_matrix": [
+    {
+      "platform": "windows",
+      "test_id": "UAT-01",
+      "status": "NOT_RUN",
+      "operator": null,
+      "date": null,
+      "environment": null,
+      "commands": [],
+      "observations": null,
+      "evidence": []
+    },
+    {
+      "platform": "windows",
+      "test_id": "UAT-02",
+      "status": "NOT_RUN",
+      "operator": null,
+      "date": null,
+      "environment": null,
+      "commands": [],
+      "observations": null,
+      "evidence": []
+    },
+    {
+      "platform": "windows",
+      "test_id": "UAT-03",
+      "status": "NOT_RUN",
+      "operator": null,
+      "date": null,
+      "environment": null,
+      "commands": [],
+      "observations": null,
+      "evidence": []
+    },
+    {
+      "platform": "windows",
+      "test_id": "UAT-04",
+      "status": "NOT_RUN",
+      "operator": null,
+      "date": null,
+      "environment": null,
+      "commands": [],
+      "observations": null,
+      "evidence": []
+    },
+    {
+      "platform": "windows",
+      "test_id": "UAT-05",
+      "status": "NOT_RUN",
+      "operator": null,
+      "date": null,
+      "environment": null,
+      "commands": [],
+      "observations": null,
+      "evidence": []
+    },
+    {
+      "platform": "windows",
+      "test_id": "UAT-06",
+      "status": "NOT_RUN",
+      "operator": null,
+      "date": null,
+      "environment": null,
+      "commands": [],
+      "observations": null,
+      "evidence": []
+    },
+    {
+      "platform": "windows",
+      "test_id": "UAT-07",
+      "status": "NOT_RUN",
+      "operator": null,
+      "date": null,
+      "environment": null,
+      "commands": [],
+      "observations": null,
+      "evidence": []
+    },
+    {
+      "platform": "linux-desktop",
+      "test_id": "UAT-01",
+      "status": "NOT_RUN",
+      "operator": null,
+      "date": null,
+      "environment": null,
+      "commands": [],
+      "observations": null,
+      "evidence": []
+    },
+    {
+      "platform": "linux-desktop",
+      "test_id": "UAT-02",
+      "status": "NOT_RUN",
+      "operator": null,
+      "date": null,
+      "environment": null,
+      "commands": [],
+      "observations": null,
+      "evidence": []
+    },
+    {
+      "platform": "linux-desktop",
+      "test_id": "UAT-03",
+      "status": "NOT_RUN",
+      "operator": null,
+      "date": null,
+      "environment": null,
+      "commands": [],
+      "observations": null,
+      "evidence": []
+    },
+    {
+      "platform": "linux-desktop",
+      "test_id": "UAT-04",
+      "status": "NOT_RUN",
+      "operator": null,
+      "date": null,
+      "environment": null,
+      "commands": [],
+      "observations": null,
+      "evidence": []
+    },
+    {
+      "platform": "linux-desktop",
+      "test_id": "UAT-05",
+      "status": "NOT_RUN",
+      "operator": null,
+      "date": null,
+      "environment": null,
+      "commands": [],
+      "observations": null,
+      "evidence": []
+    },
+    {
+      "platform": "linux-desktop",
+      "test_id": "UAT-06",
+      "status": "NOT_RUN",
+      "operator": null,
+      "date": null,
+      "environment": null,
+      "commands": [],
+      "observations": null,
+      "evidence": []
+    },
+    {
+      "platform": "linux-desktop",
+      "test_id": "UAT-07",
+      "status": "NOT_RUN",
+      "operator": null,
+      "date": null,
+      "environment": null,
+      "commands": [],
+      "observations": null,
+      "evidence": []
+    }
+  ],
+  "independent_packages": [
+    {
+      "kind": "windows-portable",
+      "status": "NOT_RUN",
+      "sha256": null,
+      "size": null,
+      "source_sha": null,
+      "evidence": []
+    },
+    {
+      "kind": "windows-installer",
+      "status": "NOT_RUN",
+      "sha256": null,
+      "size": null,
+      "source_sha": null,
+      "evidence": []
+    },
+    {
+      "kind": "linux-headless",
+      "status": "NOT_RUN",
+      "sha256": null,
+      "size": null,
+      "source_sha": null,
+      "evidence": []
+    },
+    {
+      "kind": "linux-desktop",
+      "status": "NOT_RUN",
+      "sha256": null,
+      "size": null,
+      "source_sha": null,
+      "evidence": []
+    }
+  ],
+  "reviews": [
+    {
+      "gate": "native_inventory",
+      "status": "NOT_RUN",
+      "evidence": []
+    },
+    {
+      "gate": "native_cve",
+      "status": "NOT_RUN",
+      "evidence": []
+    },
+    {
+      "gate": "worker_isolation",
+      "status": "NOT_RUN",
+      "evidence": []
+    },
+    {
+      "gate": "registry_native_notices",
+      "status": "NOT_RUN",
+      "evidence": []
+    },
+    {
+      "gate": "idp_provider_interoperability",
+      "status": "NOT_RUN",
+      "evidence": []
+    },
+    {
+      "gate": "independent_human_review",
+      "status": "NOT_RUN",
+      "evidence": []
+    }
+  ],
+  "blockers": [
+    "No physical Windows/Linux desktop access established",
+    "Packaging CI has no uploaded artifacts per prior evidence",
+    "Native transitive inventory and distribution obligations not fully reviewed"
+  ],
+  "merge_authorized": false,
+  "release_authorized": false
+}

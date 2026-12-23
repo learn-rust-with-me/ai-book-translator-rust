@@ -1,0 +1,185 @@
+{
+  "schema": 1,
+  "task": "T008A.2b.2 initial operator companion CI review and lint/format remediation",
+  "date": "2026-12-11",
+  "status": "REMEDIATION_REQUIRED",
+  "technical_head": "b14810bddfa91b56cd4fdc88c3396aba37891554",
+  "technical_tree": "08325404df4bb1530a10f316a580e0a291aba857",
+  "branch": "integration/t007-permanent-icon-vendor",
+  "frozen_candidate": "904fe94cbcd6cdc07852601a943e3ad8c55b496e",
+  "accepted_verifier": "8ed787260774975d0de6f1e261f852d63546778f",
+  "master": "3b4b54ef90cd16ca46dd31fe813fd8fe8564f9ff",
+  "pr5": {
+    "head": "784c0f2a89648747fb2613ddecf6f28fa3193eeb",
+    "state": "open",
+    "draft": true,
+    "merged": false
+  },
+  "counts": {
+    "workflows": 3,
+    "workflow_pass": 2,
+    "workflow_fail": 1,
+    "jobs": 6,
+    "job_pass": 4,
+    "job_fail": 2
+  },
+  "workflows": [
+    {
+      "id": 48726642305,
+      "head_sha": "b14810bddfa91b56cd4fdc88c3396aba37891554",
+      "attempt": 1,
+      "conclusion": "failure",
+      "jobs": [
+        {
+          "id": 149785632907,
+          "os": "Windows",
+          "conclusion": "failure",
+          "tests": {
+            "companion": 15,
+            "original": 11,
+            "failed": 0,
+            "ignored": 0
+          },
+          "synthetic_custody": [
+            "windows-portable",
+            "windows-installer"
+          ],
+          "clippy": "FAIL needless_bool",
+          "fmt": "SKIPPED",
+          "audit_deny": "OS_SKIPPED"
+        },
+        {
+          "id": 149785633241,
+          "os": "Linux",
+          "conclusion": "failure",
+          "tests": {
+            "companion": 15,
+            "original": 11,
+            "failed": 0,
+            "ignored": 0
+          },
+          "synthetic_custody": [
+            "linux-headless",
+            "linux-desktop"
+          ],
+          "clippy": "PASS",
+          "fmt": "FAIL operator.rs",
+          "audit_deny": "PASS exact policy"
+        }
+      ]
+    },
+    {
+      "id": 48726642311,
+      "head_sha": "b14810bddfa91b56cd4fdc88c3396aba37891554",
+      "attempt": 1,
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 149785632589,
+          "os": "Linux",
+          "passed": 83,
+          "failed": 0,
+          "ignored": 5
+        },
+        {
+          "id": 149785632832,
+          "os": "Windows",
+          "passed": 82,
+          "failed": 0,
+          "ignored": 5
+        }
+      ]
+    },
+    {
+      "id": 48726642276,
+      "head_sha": "b14810bddfa91b56cd4fdc88c3396aba37891554",
+      "attempt": 1,
+      "conclusion": "success",
+      "jobs": [
+        {
+          "id": 149785632799,
+          "name": "dependency-policy",
+          "conclusion": "success"
+        },
+        {
+          "id": 149785633056,
+          "name": "secret-scan",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ],
+  "log_review": {
+    "all_six_decoded_logs_reviewed": true,
+    "exact_checkout_all": true,
+    "verifier": {
+      "pins": 28,
+      "registry_identities": 15,
+      "committed_lock_sha256": "e8a489f9ad90cf1e42398f76575994e797e18ade45b16ef9895cdc34187c9858",
+      "accepted_core_and_lock_byte_comparison": "PASS both OS (custody regression step)",
+      "original_synthetic_native_formats": "PASS both OS",
+      "operator_custody": "PASS both OS; wrong record digest/schema/CLI hash, tampered package, exclusive record and Unix link rejection covered",
+      "marker": "ABT-T008-OPERATOR-TOOL-SYNTHETIC-REGRESSION-PASS"
+    },
+    "security": {
+      "root_audit": "PASS 579 dependencies",
+      "root_deny": "PASS",
+      "gitleaks": "no leaks found",
+      "standalone_audit": "PASS 16 packages",
+      "standalone_deny": "PASS ABT-T008-VERIFIER-EXACT-POLICY-DENY-PASS"
+    }
+  },
+  "failure": {
+    "windows": {
+      "file": "tools/t008-package-verifier/src/operator.rs",
+      "line": 212,
+      "lint": "clippy::needless_bool",
+      "cause": "Unix-only identity block removed by cfg, leaving if-return-false then true; strict -D warnings."
+    },
+    "linux": {
+      "file": "tools/t008-package-verifier/src/operator.rs",
+      "cause": "Rustfmt reported formatting differences only in companion source."
+    }
+  },
+  "remediation": {
+    "path": "tools/t008-package-verifier/src/operator.rs",
+    "actual_rustfmt_exports": {
+      "jobs": [
+        149785632907,
+        149785633241
+      ],
+      "bytes": 19696,
+      "byte_identical": true,
+      "normalized_source_matches": true
+    },
+    "predicate": "common_metadata_matches checks same length and modified().ok(); Unix adds same dev, ino, nlink; non-Unix returns common predicate. Equivalent boolean conjunction; no removed checks.",
+    "lint_suppression": false,
+    "dependencies_changed": false,
+    "original_core_changed": false,
+    "workflow_changed": false,
+    "policy_changed": false,
+    "existing_positive_negative_regressions_retained": true,
+    "fresh_ci_required": true
+  },
+  "hosted_packages": {
+    "total": 4,
+    "pass_at_247f978": 4
+  },
+  "operator_packages": {
+    "total": 4,
+    "not_run": 4
+  },
+  "operator_uat": {
+    "total": 14,
+    "not_run": 14
+  },
+  "accepted_technical": false,
+  "master_merge_authorized": false,
+  "release_authorized": false,
+  "limits": [
+    "Corrected source not yet tested at fresh exact head; no local Rust compilation claimed.",
+    "Synthetic custody fixtures do not prove actual independent operator custody or execution.",
+    "Windows NTFS link-count verification remains external; trusted local checkout/no concurrent mutation requirement unchanged.",
+    "Physical desktop, native security/distribution, Tiny-Skia exact archive identity and independent human review remain."
+  ]
+}

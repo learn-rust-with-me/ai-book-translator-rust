@@ -143,7 +143,7 @@ pub(crate) fn interact(a: &mut App, event: Event) -> Task<Message> {
             return crate::cover_job(a);
         }
         Event::Batch => {
-            a.reader.picking = !(a.reader.picking || !a.catalog.selected.is_empty());
+            a.reader.picking = !a.reader.picking && a.catalog.selected.is_empty();
             if !a.reader.picking {
                 a.catalog.selected.clear()
             }
@@ -565,6 +565,19 @@ pub(super) fn short(s: &str, limit: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn batch_toggle_enters_selection_or_clears_existing_books() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut app = App::from_root(dir.path().into());
+        let _ = interact(&mut app, Event::Batch);
+        assert!(app.reader.picking);
+        let _ = interact(&mut app, Event::Batch);
+        assert!(!app.reader.picking);
+        app.catalog.selected.insert("demo".into());
+        let _ = interact(&mut app, Event::Batch);
+        assert!(!app.reader.picking && app.catalog.selected.is_empty());
+    }
 
     #[test]
     fn preferences_follow_system_and_collapse_at_small_widths() {

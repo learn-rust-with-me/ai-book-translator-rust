@@ -96,6 +96,18 @@ Kiểm tra `systemctl show ... -p MemoryMax -p CPUQuotaPerSecUSec -p TasksMax`. 
 
 ## 5. Hiệu năng, CPU/RAM và AI Local
 
+Để dùng giao diện hằng ngày, chạy `cargo build --release --workspace --locked` một lần từ thư mục dự án. Lệnh này tạo cả giao diện và backend cùng phiên bản. Những lần sau mở trực tiếp `./target/release/translator-desktop` trên Linux hoặc `.\target\release\translator-desktop.exe` trên Windows. Lưu bản nháp và đóng cửa sổ cũ trước khi đổi bản chạy. Bản dựng cục bộ chưa được ký để phân phối.
+
+Khi chạy Cargo từ thư mục dự án, `.cargo/config.toml` tối ưu riêng các thư viện vẽ bằng CPU, xử lý ảnh và phông chữ cho bản phát triển. Lần biên dịch đầu có thể lâu hơn. Mã ứng dụng vẫn giữ cấu hình gỡ lỗi. Không cần bật GPU để dùng các thay đổi này.
+
+### Kiểm tra và giới hạn của thay đổi giao diện
+
+Thư viện dùng chung kết quả lọc cho số lượng, phân trang và thẻ sách. Thứ tự xếp hàng vẫn theo danh mục gốc. Lần quét đầu hiển thị trạng thái chờ gọn nhẹ. Các lần quét nền vẫn giữ nội dung hiện tại. Tiến độ và số liệu QA được đọc trong cùng một giao dịch SQLite chỉ đọc sau khi kiểm tra đường dẫn. Nếu sách cũ chưa có bảng QA, số liệu QA vẫn để trống. Không có thay đổi đối với quyền OAuth, giới hạn tác vụ, quy tắc lưu bản dịch hay cấu trúc dữ liệu.
+
+Số liệu có thể chậm một nhịp làm mới khi có người ghi đồng thời. Tệp PDF và bìa nằm ngoài giao dịch SQLite. Ổ đĩa chậm hoặc thư viện lớn vẫn có thể làm chậm lần quét đầu. Thời gian vẽ đo ở 1280 × 850 trên Linux không bao gồm thời gian mở cửa sổ của hệ điều hành. Cần đo riêng trên Windows và màn hình có tỷ lệ hiển thị cao.
+
+### Theo dõi tài nguyên
+
 - Dashboard Iced lấy CPU và RAM toàn máy qua `sysinfo` 0.33.1, sample CPU hai lần trong blocking task; hiển thị dữ liệu không có khi unsupported. Monitor chỉ lấy mẫu trên Tổng quan. Không lưu lịch sử telemetry hay gửi ra ngoài.
 - Thư viện refresh khoảng 3s nếu đang chạy worker/MCP hoặc ở trang Jobs, 15s khi idle, F5 để cập nhật thủ công. Không spawn CLI status định kỳ mỗi 3s; tiến độ dùng scan SQLite read-only.
 - `BOOK_MIN_AVAILABLE_MIB` mặc định 0 (tắt). Đặt 512 trên máy RAM thấp. Trước khi claim job, chạy khối direct CLI hoặc launch PDF worker, kiểm tra RAM khả dụng. Watch chờ 15s khi dưới ngưỡng; job đang chạy có thể pause tại ranh giới khối và cần resume thủ công. Không đo RAM riêng của cgroup, không phải hard RAM cap, không tự hủy request đang chạy, không can thiệp Ollama. Khi kiểm tra thất bại, không tiếp tục nhận việc.

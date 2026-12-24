@@ -1,0 +1,25 @@
+# Keep application code debuggable. The default CPU renderer otherwise spends
+# hundreds of milliseconds per redraw in unoptimized pixel and text loops.
+[profile.dev.package.tiny-skia]
+opt-level = 3
+
+[profile.dev.package.tiny-skia-path]
+opt-level = 3
+
+[profile.dev.package.iced_tiny_skia]
+opt-level = 3
+
+[profile.dev.package.image]
+opt-level = 2
+
+[profile.dev.package.png]
+opt-level = 2
+
+[profile.dev.package.cosmic-text]
+opt-level = 2
+
+[profile.dev.package.fontdb]
+opt-level = 2
+
+[profile.dev.package.swash]
+opt-level = 2

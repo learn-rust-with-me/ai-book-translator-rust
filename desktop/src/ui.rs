@@ -41,6 +41,7 @@ pub const PAGES: [(Page, &str); 9] = [
 
 /// Shared predicates for mouse actions and the keyboard command bar.
 pub(crate) struct Available {
+    registered: bool,
     pub idle: bool,
     pub register: bool,
     pub refresh: bool,
@@ -56,7 +57,8 @@ impl Available {
     pub fn new(a: &App) -> Self {
         let idle = !a.busy && a.child.is_none() && a.worker.is_none();
         let edit_book = !a.busy && a.worker.is_none();
-        let registered = resolve(&a.root, &a.work).join("config.json").is_file();
+        let registered = a.engine.engine != Engine::Workspace
+            && resolve(&a.root, &a.work).join("config.json").is_file();
         let model_ready = !a.engine.model.trim().is_empty();
         let consent_ready = if a.engine.engine.key().is_some() {
             a.cloud_consent
@@ -65,7 +67,14 @@ impl Available {
         } else {
             true
         };
+        let can_translate = idle
+            && a.engine.engine != Engine::Workspace
+            && model_ready
+            && consent_ready
+            && valid_limit(&a.engine.max_chunks)
+            && valid_limit(&a.engine.max_requests);
         Self {
+            registered,
             idle,
             edit_book,
             register: edit_book && !a.source.trim().is_empty(),
@@ -76,20 +85,10 @@ impl Available {
                     .as_ref()
                     .is_some_and(|p| p.total > 0 && p.remaining == 0 && !p.pdf_ready),
             open_pdf: a.progress.as_ref().is_some_and(|p| p.pdf_ready),
-            start_worker: idle
-                && registered
-                && a.engine.engine != Engine::Workspace
-                && model_ready
-                && consent_ready
-                && valid_limit(&a.engine.max_chunks)
-                && valid_limit(&a.engine.max_requests),
-            batch_worker: idle
-                && !a.catalog.ready_selection().is_empty()
-                && a.engine.engine != Engine::Workspace
-                && model_ready
-                && consent_ready
-                && valid_limit(&a.engine.max_chunks)
-                && valid_limit(&a.engine.max_requests),
+            start_worker: can_translate && registered,
+            batch_worker: can_translate
+                && !a.catalog.selected.is_empty()
+                && a.catalog.ready_selection().next().is_some(),
             start_tunnel: a.child.is_some() && a.healthy && a.oauth && !a.tunnel.active(),
             change_provider: idle && !a.tunnel.active(),
         }
@@ -815,7 +814,7 @@ fn ai_engine<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
                 Tone::Error,
             ));
         }
-        if !resolve(&a.root, &a.work).join("config.json").is_file() {
+        if !av.registered {
             form = form.push(muted(d, "Cần đăng ký sách trước khi bắt đầu dịch."));
         } else if a.child.is_some() {
             form = form.push(muted(
@@ -841,9 +840,7 @@ fn ai_engine<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
             true,
         ));
     } else if engine != Engine::Workspace {
-        if let Some(key) =
-            book_key(a).filter(|_| resolve(&a.root, &a.work).join("config.json").is_file())
-        {
+        if let Some(key) = book_key(a).filter(|_| av.registered) {
             form = form.push(muted(d, format!("Sách đang chọn · {key}")));
         }
         actions = actions.push(action(
@@ -1385,5 +1382,44 @@ fn job_label(j: &Job) -> (&'static str, Tone) {
         "cancelled" => ("Đã hủy job", Tone::Neutral),
         "completed" => ("Hoàn tất", Tone::Success),
         _ => ("Không rõ", Tone::Warning),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn quick_availability_checks_still_require_consent_and_valid_limits() {
+        let dir = tempfile::tempdir().unwrap();
+        let demo = dir.path().join("work/demo");
+        std::fs::create_dir_all(&demo).unwrap();
+        std::fs::write(demo.join("config.json"), r#"{"book_id":"demo"}"#).unwrap();
+        let mut a = App::from_root(dir.path().into());
+        a.work = "work/demo".into();
+        a.catalog.items = crate::catalog::scan(&dir.path().join("work")).unwrap();
+        a.catalog.selected.insert("demo".into());
+        a.engine.model = "demo".into();
+        a.catalog.items[0].progress = Ok(crate::Progress {
+            total: 1,
+            remaining: 1,
+            ..Default::default()
+        });
+        let enabled = |a: &App| {
+            let av = Available::new(a);
+            (av.start_worker, av.batch_worker)
+        };
+        assert_eq!(enabled(&a), (false, false)); // Workspace
+        a.engine.engine = Engine::Openai;
+        assert_eq!(enabled(&a), (false, false));
+        a.cloud_consent = true;
+        assert_eq!(enabled(&a), (true, true));
+        a.engine.max_chunks = "0".into();
+        assert_eq!(enabled(&a), (false, false));
+        a.engine.max_chunks = "5".into();
+        a.catalog.selected.clear();
+        assert_eq!(enabled(&a), (true, false));
+        std::fs::remove_file(demo.join("config.json")).unwrap();
+        assert_eq!(enabled(&a), (false, false));
     }
 }

@@ -220,7 +220,11 @@ fn backend_command(root: &Path, backend: &str) -> Result<Command, String> {
 }
 impl Default for App {
     fn default() -> Self {
-        let root = root();
+        Self::from_root(root())
+    }
+}
+impl App {
+    fn from_root(root: PathBuf) -> Self {
         let backend = std::env::current_exe()
             .unwrap_or_else(|_| root.join("target/debug/translator-desktop"))
             .with_file_name(if cfg!(windows) {
@@ -722,7 +726,10 @@ fn scan_job(a: &mut App) -> Task<Message> {
     )
 }
 fn cover_job(a: &mut App) -> Task<Message> {
-    if a.catalog.cover_busy || a.page != Page::Setup {
+    if a.catalog.cover_busy
+        || a.page != Page::Setup
+        || a.catalog.items.iter().all(|entry| entry.cover.is_some())
+    {
         return Task::none();
     }
     let featured = ui::featured(a);
@@ -730,7 +737,8 @@ fn cover_job(a: &mut App) -> Task<Message> {
         .into_iter()
         .chain(
             a.catalog
-                .visible()
+                .page_view()
+                .entries
                 .into_iter()
                 .filter(|e| featured.is_none_or(|f| f.key != e.key)),
         )
@@ -1023,7 +1031,7 @@ fn dispatch(a: &mut App, m: Message) -> Task<Message> {
             if !ui::Available::new(a).batch_worker {
                 return Task::none();
             }
-            let keys = a.catalog.ready_selection();
+            let keys = a.catalog.ready_selection().cloned().collect();
             return enqueue_job(a, keys);
         }
         Message::CommandInput(s) => a.command = s,

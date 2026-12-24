@@ -34,6 +34,12 @@ Add `--translated` for the current translated PDF. Output path must not already 
 
 The editor displays durable HTTP-attempt counters for the matching book identity from the currently loaded scheduler job list. It does not count all direct CLI/MCP requests, and is not token usage, billing or an estimate of USD cost. No automatic Review Agent, model routing, model discovery or per-model price catalog. Existing provider configuration is retained. This release prioritizes local review and document viewing. Native compilation, GUI, accessibility, end-to-end provider and PDF export validation remain release gates.
 
+## Scrolling long translations and glossaries
+
+The translation field and both glossary fields display whole lines and split leftover space between the top and bottom margins. Iced measures one extra logical pixel in the scrolling workspace to clip glyphs that extend beyond their line. Long words wrap visually. These layout changes leave the draft text, edit permissions, lease checks and save path unchanged.
+
+A Linux software-rendering check compared incremental frames with full redraws using synthetic Vietnamese text at 100%, 125%, 150% and 200% scale. It covered both field heights, short drafts, wrapped text and long strings without spaces. Recheck after changes to the font or Iced layout rules, especially if a parent constrains the field to its exact visible height. Windows, GPU rendering and live IME composition remain unverified.
+
 ## Tests
 
 `cargo test -p ai-book-translator --test workspace_review --locked`

@@ -540,6 +540,7 @@ fn columns(width: f32) -> usize {
 pub(super) fn view<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
     let d = a.visual();
     let c = &a.catalog;
+    let page = c.page_view();
     let mut content = column![row![
         title(d, "Thư viện sách").width(Length::Fill),
         container(
@@ -589,10 +590,24 @@ pub(super) fn view<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
 
     if let Some(e) = featured(a) {
         content = content.push(hero(a, e));
+    } else if c.loading() {
+        // Keep the first frame light and reserve the space for the featured book.
+        content = content.push(
+            container(
+                row![
+                    symbol(a, Icon::Books, true),
+                    heading(d, "Đang mở thư viện…")
+                ]
+                .spacing(12)
+                .align_y(Alignment::Center),
+            )
+            .padding([0, 26])
+            .width(Length::Fill)
+            .center_y(f32::from(pro::ui().library_cover_area))
+            .style(move |_| d.panel(false)),
+        );
     } else if c.scan_error.is_none() {
-        let prompt = if c.scanning {
-            "Đang đọc thư viện…"
-        } else if c.importing {
+        let prompt = if c.importing {
             "Đang thêm sách…"
         } else {
             "Thêm cuốn sách đầu tiên"
@@ -623,7 +638,7 @@ pub(super) fn view<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
         if active {
             label = label.push(
                 container(
-                    body(d, c.filtered().len().to_string())
+                    body(d, page.matches.to_string())
                         .size(12)
                         .color(d.primary()),
                 )
@@ -712,14 +727,14 @@ pub(super) fn view<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
                     format!(
                         "Đã chọn {} sách · {} đủ điều kiện",
                         c.selected.len(),
-                        c.ready_selection().len()
+                        c.ready_selection().count()
                     )
                 )
                 .width(Length::Fill),
                 action(
                     d,
                     "Chọn tất cả theo lọc",
-                    (!c.filtered().is_empty()).then_some(Message::SelectAllCatalog),
+                    (page.matches > 0).then_some(Message::SelectAllCatalog),
                     false,
                     false
                 ),
@@ -785,7 +800,7 @@ pub(super) fn view<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
             ));
         }
     }
-    let visible = c.visible();
+    let visible = page.entries;
     if visible.is_empty() && !c.items.is_empty() {
         content = content.push(muted(
             d,
@@ -806,7 +821,7 @@ pub(super) fn view<'a>(a: &'a App, av: &Available) -> Element<'a, Message> {
             content = content.push(iced::widget::rule::horizontal(1));
         }
     }
-    let pages = c.page_count();
+    let pages = page.pages;
     if pages > 1 {
         content = content.push(
             row![

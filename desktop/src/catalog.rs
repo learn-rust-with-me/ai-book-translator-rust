@@ -51,20 +51,7 @@ pub struct QualitySummary {
     pub flagged: u64,
     pub reused: u64,
 }
-fn quality_summary(dir: &Path) -> Option<QualitySummary> {
-    for f in [
-        "state.sqlite-wal",
-        "state.sqlite-shm",
-        "state.sqlite-journal",
-    ] {
-        security_core::checked_file(dir, f, true).ok()?;
-    }
-    let db = Connection::open_with_flags(
-        security_core::checked_file(dir, "state.sqlite", false).ok()?,
-        OpenFlags::SQLITE_OPEN_READ_ONLY,
-    )
-    .ok()?;
-    db.busy_timeout(Duration::from_millis(300)).ok()?;
+fn quality_summary(db: &Connection) -> Option<QualitySummary> {
     db.query_row("SELECT count(*),count(CASE WHEN warning_count>0 THEN 1 END),count(CASE WHEN method='memory' THEN 1 END) FROM quality_records",[],|r|Ok(QualitySummary{checked:r.get(0)?,flagged:r.get(1)?,reused:r.get(2)?})).ok()
 }
 impl Entry {
@@ -135,6 +122,7 @@ pub struct Catalog {
     pub filter: Filter,
     pub page: usize,
     pub scanning: bool,
+    has_snapshot: bool,
     pub generation: u64,
     pub scan_error: Option<String>,
     pub cover_busy: bool,
@@ -143,11 +131,23 @@ pub struct Catalog {
     pub import_summary: String,
     pub import_errors: Vec<String>,
 }
+
+pub struct PageView<'a> {
+    pub matches: usize,
+    pub pages: usize,
+    pub entries: Vec<&'a Entry>,
+}
+
 impl Catalog {
+    pub fn loading(&self) -> bool {
+        self.scanning && !self.has_snapshot && self.scan_error.is_none()
+    }
+
     pub fn set_parent(&mut self, parent: PathBuf) {
         if self.parent != parent {
             self.parent = parent;
             self.generation = self.generation.wrapping_add(1);
+            self.has_snapshot = false;
             self.items.clear();
             self.selected.clear();
             self.page = 0;
@@ -158,18 +158,18 @@ impl Catalog {
             // Keep outstanding task flags until their result arrives; stale results are ignored.
         }
     }
-    pub fn filtered(&self) -> Vec<&Entry> {
+    fn matching(&self) -> impl Iterator<Item = &Entry> {
         let query = self.query.trim().to_lowercase();
-        let mut entries: Vec<_> = self
-            .items
-            .iter()
-            .filter(|e| {
-                self.filter.matches(e)
-                    && (query.is_empty()
-                        || e.title.to_lowercase().contains(&query)
-                        || e.key.to_lowercase().contains(&query))
-            })
-            .collect();
+        self.items.iter().filter(move |e| {
+            self.filter.matches(e)
+                && (query.is_empty()
+                    || e.title.to_lowercase().contains(&query)
+                    || e.key.to_lowercase().contains(&query))
+        })
+    }
+    // The tab count, page controls and tiles share one filter and sort pass.
+    pub fn page_view(&self) -> PageView<'_> {
+        let mut entries: Vec<_> = self.matching().collect();
         // Scan order is alphabetical. Sorting the view must not reorder batch jobs.
         match self.sort {
             Sort::Title => (),
@@ -184,26 +184,27 @@ impl Catalog {
                 )
             }),
         }
-        entries
-    }
-    pub fn page_count(&self) -> usize {
-        self.filtered().len().div_ceil(PAGE_SIZE).max(1)
-    }
-    pub fn visible(&self) -> Vec<&Entry> {
-        self.filtered()
-            .into_iter()
-            .skip(self.page * PAGE_SIZE)
-            .take(PAGE_SIZE)
-            .collect()
+        let matches = entries.len();
+        let pages = matches.div_ceil(PAGE_SIZE).max(1);
+        let start = self.page.min(pages - 1) * PAGE_SIZE;
+        PageView {
+            matches,
+            pages,
+            entries: entries.into_iter().skip(start).take(PAGE_SIZE).collect(),
+        }
     }
     pub fn clamp_page(&mut self) {
-        self.page = self.page.min(self.page_count() - 1);
+        if self.page > 0 {
+            self.page = self
+                .page
+                .min(self.matching().count().saturating_sub(1) / PAGE_SIZE);
+        }
     }
     pub fn select_filtered(&mut self) {
-        let keys: Vec<_> = self.filtered().into_iter().map(|e| e.key.clone()).collect();
+        let keys: Vec<_> = self.matching().map(|e| e.key.clone()).collect();
         self.selected.extend(keys);
     }
-    pub fn ready_selection(&self) -> Vec<String> {
+    pub fn ready_selection(&self) -> impl Iterator<Item = &String> {
         self.items
             .iter()
             .filter(|e| {
@@ -212,26 +213,22 @@ impl Catalog {
                         .as_ref()
                         .is_ok_and(|p| p.total > 0 && !p.pdf_ready)
             })
-            .map(|e| e.key.clone())
-            .collect()
+            .map(|e| &e.key)
     }
-    pub fn accept_scan(&mut self, mut entries: Vec<Entry>) {
-        for entry in &mut entries {
-            if entry.cover.is_none() {
-                if let Ok(cached) = security_core::checked_file(&entry.directory, COVER, false) {
-                    entry.cover = Some(cached);
-                }
-            }
+    pub fn accept_scan(&mut self, entries: Vec<Entry>) {
+        // Filesystem checks belong to scan/render_covers on the blocking pool.
+        if !self.selected.is_empty() || !self.cover_errors.is_empty() {
+            let present: BTreeSet<_> = entries.iter().map(|e| &e.key).collect();
+            self.selected.retain(|k| present.contains(k));
+            self.cover_errors.retain(|k, _| present.contains(k));
         }
-        let present: BTreeSet<_> = entries.iter().map(|e| e.key.clone()).collect();
-        self.selected.retain(|k| present.contains(k));
-        self.cover_errors.retain(|k, _| present.contains(k));
         self.items = entries;
+        self.has_snapshot = true;
         self.scan_error = None;
         self.clamp_page();
     }
 }
-fn checkpoint_progress(dir: &Path) -> Result<Progress, String> {
+fn checkpoint_summary(dir: &Path) -> Result<(Progress, Option<QualitySummary>), String> {
     for f in [
         "state.sqlite-wal",
         "state.sqlite-shm",
@@ -239,26 +236,31 @@ fn checkpoint_progress(dir: &Path) -> Result<Progress, String> {
     ] {
         security_core::checked_file(dir, f, true).map_err(|e| e.to_string())?;
     }
-    let db = Connection::open_with_flags(
+    let mut db = Connection::open_with_flags(
         security_core::checked_file(dir, "state.sqlite", false).map_err(|e| e.to_string())?,
         OpenFlags::SQLITE_OPEN_READ_ONLY,
     )
     .map_err(|e| e.to_string())?;
     db.busy_timeout(Duration::from_millis(300))
         .map_err(|e| e.to_string())?;
-    let (total, completed): (u64, u64) = db
+    // Read both counts from one SQLite snapshot, even during an MCP save.
+    let snapshot = db.transaction().map_err(|e| e.to_string())?;
+    let (total, completed): (u64, u64) = snapshot
         .query_row("SELECT count(*),count(translation) FROM blocks", [], |r| {
             Ok((r.get(0)?, r.get(1)?))
         })
         .map_err(|e| e.to_string())?;
-    Ok(Progress {
+    let quality = quality_summary(&snapshot); // Older checkpoints may lack QA.
+    snapshot.commit().map_err(|e| e.to_string())?;
+    let progress = Progress {
         total,
         completed,
         remaining: total.saturating_sub(completed),
         pdf_ready: security_core::checked_file(dir, "book_vi.pdf", true)
             .map_err(|e| e.to_string())?
             .is_file(),
-    })
+    };
+    Ok((progress, quality))
 }
 pub fn scan(parent: &Path) -> Result<Vec<Entry>, String> {
     let dirs = match fs::read_dir(parent) {
@@ -300,15 +302,18 @@ pub fn scan(parent: &Path) -> Result<Vec<Entry>, String> {
             .ok()
             .and_then(|v| v["book_id"].as_str())
             .map(str::to_owned);
-        let progress = meta.and_then(|v| {
+        let summary = meta.and_then(|v| {
             if v["book_id"].as_str().filter(|s| !s.is_empty()).is_none() {
                 Err("config.json thiếu book_id".into())
             } else {
-                checkpoint_progress(&dir)
+                checkpoint_summary(&dir)
             }
         });
         let cover = security_core::checked_file(&dir, COVER, false).ok();
-        let quality = quality_summary(&dir);
+        let (progress, quality) = match summary {
+            Ok((progress, quality)) => (Ok(progress), quality),
+            Err(error) => (Err(error), None),
+        };
         result.push(Entry {
             book_id,
             added: fs::symlink_metadata(&config)
@@ -323,12 +328,7 @@ pub fn scan(parent: &Path) -> Result<Vec<Entry>, String> {
             quality,
         });
     }
-    result.sort_by(|a, b| {
-        a.title
-            .to_lowercase()
-            .cmp(&b.title.to_lowercase())
-            .then(a.key.cmp(&b.key))
-    });
+    result.sort_by_cached_key(|e| (e.title.to_lowercase(), e.key.clone()));
     Ok(result)
 }
 
@@ -511,18 +511,70 @@ mod tests {
         drop(db);
         let e = scan(&parent).unwrap();
         assert_eq!(e[0].title, "legacy");
+        assert!(e[0].quality.is_none());
         let p = e[0].progress.as_ref().unwrap();
         assert_eq!((p.completed, p.remaining), (1, 2));
         assert!(!p.pdf_ready);
         let mut catalog = Catalog::default();
         catalog.accept_scan(e);
         catalog.select_filtered();
-        assert_eq!(catalog.ready_selection(), vec!["legacy".to_string()]);
+        assert!(catalog.ready_selection().eq(["legacy"]));
         fs::remove_file(dir.join("state.sqlite")).unwrap();
         let e = scan(&parent).unwrap();
         assert!(e[0].progress.is_err());
         assert!(!dir.join("state.sqlite").exists());
         fs::remove_dir_all(parent).unwrap();
+    }
+    #[test]
+    fn scan_reads_committed_progress_and_qa_without_writing() {
+        let parent = tempfile::tempdir().unwrap();
+        let dir = parent.path().join("demo");
+        fs::create_dir(&dir).unwrap();
+        let config = dir.join("config.json");
+        fs::write(&config, r#"{"book_id":"demo"}"#).unwrap();
+        let path = dir.join("state.sqlite");
+        let db = Connection::open(&path).unwrap();
+        db.execute_batch(
+            "CREATE TABLE blocks(translation TEXT);
+             INSERT INTO blocks VALUES ('vi'), (NULL);
+             CREATE TABLE quality_records(warning_count INTEGER, method TEXT);
+             INSERT INTO quality_records VALUES (1, 'external');",
+        )
+        .unwrap();
+        let original = fs::read(&path).unwrap();
+        let read = || scan(parent.path()).unwrap().pop().unwrap();
+        let first = read();
+        let qa = first.quality.unwrap();
+        assert_eq!((qa.checked, qa.flagged, qa.reused), (1, 1, 0));
+        assert_eq!(fs::read(&path).unwrap(), original);
+        db.execute_batch(
+            "BEGIN IMMEDIATE;
+             UPDATE blocks SET translation='vi' WHERE translation IS NULL;
+             INSERT INTO quality_records VALUES (0, 'memory');",
+        )
+        .unwrap();
+        let during = read();
+        assert_eq!(during.progress.unwrap().completed, 1);
+        assert_eq!(during.quality.unwrap().checked, 1);
+        db.execute_batch("COMMIT").unwrap();
+        let after = read();
+        let p = after.progress.unwrap();
+        let qa = after.quality.unwrap();
+        assert_eq!((p.completed, p.remaining, p.pdf_ready), (2, 0, false));
+        assert_eq!((qa.checked, qa.flagged, qa.reused), (2, 1, 1));
+        fs::write(config, "{}").unwrap();
+        let invalid = read();
+        assert!(invalid.progress.is_err() && invalid.quality.is_none());
+    }
+
+    #[test]
+    fn invalid_checkpoint_sidecar_rejects_both_snapshots() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = Connection::open(dir.path().join("state.sqlite")).unwrap();
+        db.execute_batch("CREATE TABLE blocks(translation TEXT)")
+            .unwrap();
+        fs::create_dir(dir.path().join("state.sqlite-wal")).unwrap();
+        assert!(checkpoint_summary(dir.path()).is_err());
     }
     #[test]
     fn selection_and_pagination() {
@@ -544,21 +596,33 @@ mod tests {
         };
         let mut c = Catalog::default();
         c.accept_scan((0..25).map(entry).collect());
-        assert_eq!(c.page_count(), 3);
-        assert_eq!(c.visible()[0].key, "book-24");
+        let first = c.page_view();
+        assert_eq!(
+            (first.matches, first.pages, first.entries.len()),
+            (25, 3, PAGE_SIZE)
+        );
+        assert_eq!(first.entries[0].key, "book-24");
+        c.page = 2;
+        assert_eq!(c.page_view().entries.len(), 1);
+        c.page = 0;
         c.sort = Sort::Progress;
-        assert_eq!(c.visible()[0].key, "book-00");
-        c.sort = Sort::Title;
-        assert_eq!(c.visible()[1].key, "book-01");
+        assert_eq!(c.page_view().entries[0].key, "book-00");
         c.select_filtered();
+        assert_eq!(c.ready_selection().next().unwrap(), "book-01");
+        c.sort = Sort::Title;
+        assert_eq!(c.page_view().entries[1].key, "book-01");
         assert_eq!(c.selected.len(), 25);
-        assert_eq!(c.ready_selection().len(), 24);
+        assert_eq!(c.ready_selection().count(), 24);
+        c.page = usize::MAX;
         c.filter = Filter::Complete;
         c.clamp_page();
-        assert_eq!(c.visible().len(), 1);
+        assert_eq!(c.page, 0);
+        assert_eq!(c.page_view().entries.len(), 1);
         assert_eq!(c.selected.len(), 25);
         c.query = "not present".into();
-        assert!(c.visible().is_empty());
+        let empty = c.page_view();
+        assert_eq!((empty.matches, empty.pages), (0, 1));
+        assert!(empty.entries.is_empty());
         c.set_parent(PathBuf::from("another-library"));
         assert!(c.selected.is_empty());
     }
@@ -605,5 +669,21 @@ mod tests {
         )
         .unwrap()
         .is_empty());
+    }
+
+    #[test]
+    fn background_scan_keeps_the_empty_state_until_the_library_changes() {
+        let mut c = Catalog::default();
+        c.set_parent("first".into());
+        c.scanning = true;
+        assert!(c.loading());
+        c.scanning = false;
+        c.accept_scan(Vec::new());
+        c.scanning = true;
+        assert!(!c.loading());
+        c.set_parent("second".into());
+        assert!(c.loading());
+        c.scan_error = Some("unavailable".into());
+        assert!(!c.loading());
     }
 }

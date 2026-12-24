@@ -580,6 +580,51 @@ fn editor_style(
         selection: t.selection,
     }
 }
+
+// Iced scrolls the editor by line but only invalidates its inner rectangle.
+// A partial row can leave glyphs in the padding on incremental CPU redraws.
+// Keep the panel height fixed and split the unused space between both edges.
+fn editor_metrics(height: u16) -> (iced::Pixels, iced::Padding) {
+    let u = iced_design_framework::professional::ui();
+    let line = (f32::from(u.body_size) * 1.5).round().max(1.0);
+    let side = f32::from(u.input_padding);
+    let height = f32::from(height);
+    let rows = ((height - 2.0 * side) / line).floor().max(1.0);
+    let vertical = ((height - rows * line) / 2.0).max(0.0);
+    (iced::Pixels(line), iced::Padding::from([vertical, side]))
+}
+
+fn workspace_editor(
+    content: &text_editor::Content,
+    d: iced_design_framework::Design,
+    height: u16,
+    enabled: bool,
+    action: fn(text_editor::Action) -> Message,
+) -> Element<'_, AppMessage> {
+    let (line_height, padding) = editor_metrics(height);
+    let height = f32::from(height);
+    let editor = text_editor(content)
+        // In shrink mode Iced sizes the field to the measured rows plus
+        // padding. Give layout one extra pixel so the software renderer
+        // clips glyphs that overhang the text bounds (e.g. a leading '_').
+        .height(Length::Shrink)
+        .min_height(height - padding.y())
+        .max_height(height + 1.0)
+        .font(d.body())
+        .size(u32::from(
+            iced_design_framework::professional::ui().body_size,
+        ))
+        .line_height(line_height)
+        .wrapping(iced::widget::text::Wrapping::WordOrGlyph)
+        .padding(padding)
+        .style(move |_, status| editor_style(d, status));
+    if enabled {
+        editor.on_action(move |act| msg(action(act))).into()
+    } else {
+        editor.into()
+    }
+}
+
 pub fn view(a: &App) -> Element<'_, AppMessage> {
     let d = a.visual();
     let u = iced_design_framework::professional::ui();
@@ -674,28 +719,20 @@ pub fn view(a: &App) -> Element<'_, AppMessage> {
     }
     out = out.push(panel(d, book, false));
     if !s.glossary.is_null() {
-        let g = text_editor(&s.global)
-            .height(Length::Fixed(u.workspace_glossary_height as f32))
-            .font(d.body())
-            .size(u32::from(u.body_size))
-            .padding(u.input_padding)
-            .style(move |_, status| editor_style(d, status));
-        let g = if write {
-            g.on_action(|x| msg(Message::GlobalEdit(x)))
-        } else {
-            g
-        };
-        let b = text_editor(&s.terms)
-            .height(Length::Fixed(u.workspace_glossary_height as f32))
-            .font(d.body())
-            .size(u32::from(u.body_size))
-            .padding(u.input_padding)
-            .style(move |_, status| editor_style(d, status));
-        let b = if write {
-            b.on_action(|x| msg(Message::BookEdit(x)))
-        } else {
-            b
-        };
+        let g = workspace_editor(
+            &s.global,
+            d,
+            u.workspace_glossary_height,
+            write,
+            Message::GlobalEdit,
+        );
+        let b = workspace_editor(
+            &s.terms,
+            d,
+            u.workspace_glossary_height,
+            write,
+            Message::BookEdit,
+        );
         out = out.push(panel(
             d,
             column![
@@ -941,17 +978,13 @@ pub fn view(a: &App) -> Element<'_, AppMessage> {
         ]
         .spacing(8)
         .width(Length::FillPortion(1));
-        let edit = text_editor(&s.editor)
-            .height(Length::Fixed(u.workspace_editor_height as f32))
-            .font(d.body())
-            .size(u32::from(u.body_size))
-            .padding(u.input_padding)
-            .style(move |_, status| editor_style(d, status));
-        let edit = if write && editable {
-            edit.on_action(|act| msg(Message::Edit(act)))
-        } else {
-            edit
-        };
+        let edit = workspace_editor(
+            &s.editor,
+            d,
+            u.workspace_editor_height,
+            write && editable,
+            Message::Edit,
+        );
         let target = column![muted(d, "Bản dịch · Tiếng Việt").font(d.head()), edit]
             .spacing(8)
             .width(Length::FillPortion(1));
@@ -1102,6 +1135,31 @@ pub fn view(a: &App) -> Element<'_, AppMessage> {
 #[cfg(test)]
 mod editor_content_tests {
     use super::*;
+
+    #[test]
+    fn translation_and_glossaries_fit_whole_lines_when_scrolling() {
+        let u = iced_design_framework::professional::ui();
+        for height in [u.workspace_editor_height, u.workspace_glossary_height] {
+            let (line, padding) = editor_metrics(height);
+            let inner = f32::from(height) - padding.y();
+            assert!(line.0 > f32::from(u.body_size));
+            assert!(inner >= line.0 && inner % line.0 == 0.0);
+            assert_eq!(padding.top, padding.bottom);
+            assert_eq!(padding.left, f32::from(u.input_padding));
+            assert!(padding.top >= padding.left);
+        }
+    }
+
+    #[test]
+    fn incomplete_last_line_becomes_padding_instead_of_drawing_over_the_border() {
+        let height = iced_design_framework::professional::ui().workspace_editor_height;
+        let (line, padding) = editor_metrics(height);
+        let (next_line, next_padding) = editor_metrics(height + 1);
+        assert_eq!(next_line, line);
+        assert_eq!(next_padding.y(), padding.y() + 1.0);
+        let (_, short_padding) = editor_metrics(1);
+        assert_eq!(short_padding.y(), 0.0);
+    }
 
     #[test]
     fn navigation_preserves_filtered_order_and_stops_at_page_edges() {
